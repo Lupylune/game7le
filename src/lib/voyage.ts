@@ -5,7 +5,8 @@
  * jamais coupé par un changement d'écran.
  */
 import { AXE, HAUTEUR, LARGEUR, planche, SEMELLE, type Pose, type Regard } from './renard';
-import { dessineAir, dessineCoffre, FEU_X, gabarit, lieu, peintPlans, SANCTUAIRE, type Gabarit, type Plans, type Theme } from './paysage';
+import { momentPresent, type Moment } from './heure';
+import { airDuLieu, animeLieu, dessineAir, dessineCoffre, FEU_X, gabarit, peintPlans, SANCTUAIRE, type Gabarit, type Plans } from './paysage';
 import type { Verdict } from './verdicts';
 
 export interface Cadre {
@@ -82,22 +83,21 @@ const AME = [
 export class Metteur {
   private c: CanvasRenderingContext2D;
   private g: Gabarit;
-  private theme: Theme;
+  private moment: Moment = momentPresent();
   private plans = new Map<number, Plans>();
   /** Où était le renard à l'image précédente, et quand */
   private x: number | null = null;
   private quand = 0;
 
-  constructor(c: CanvasRenderingContext2D, L: number, H: number, theme: Theme) {
+  constructor(c: CanvasRenderingContext2D, L: number, H: number) {
     this.c = c;
     this.g = gabarit(L, H);
-    this.theme = theme;
   }
 
   /** Peint un lieu d'avance (10 à 40 ms) ; on ne garde que ceux qui servent. */
   prepare(i: number, garde: number[] = []) {
     for (const k of this.plans.keys()) if (k !== i && !garde.includes(k)) this.plans.delete(k);
-    if (!this.plans.has(i)) this.plans.set(i, peintPlans(i, this.g, this.theme));
+    if (!this.plans.has(i)) this.plans.set(i, peintPlans(i, this.g, this.moment));
     return this.plans.get(i)!;
   }
 
@@ -114,6 +114,12 @@ export class Metteur {
     const { c, g } = this;
     const { L, sol, M, MS } = g;
     const k = courant();
+    // l'heure a tourné : on repeint, mais jamais au milieu d'une course
+    const m = momentPresent();
+    if (m !== this.moment && !this.enMouvement(maintenant)) {
+      this.moment = m;
+      this.plans.clear();
+    }
     const t = fige ? 1e7 : Math.max(0, maintenant - depuis);
     const image = fige ? 0 : Math.floor((maintenant / 1000) * IPS);
 
@@ -138,8 +144,6 @@ export class Metteur {
       c.drawImage(b.ciel, 0, 0);
       c.globalAlpha = 1;
     }
-    const la = lieu(k.lieu, this.theme);
-    const lb = tr ? lieu(tr.vers, this.theme) : null;
     const plan = (n: 'loin' | 'milieu' | 'sol', d: number, marge: number) => {
       if (p < 1) c.drawImage(a[n], x(d) - marge, 0);
       if (b && p > 0) c.drawImage(b[n], x(d) + d - marge, 0);
@@ -147,8 +151,8 @@ export class Metteur {
     plan('loin', dLoin, M);
     plan('milieu', dMilieu, M);
     plan('sol', dSol, MS);
-    if (p < 1) la.vivant?.(c, g, image, x(dLoin), x(dMilieu), x(dSol));
-    if (b && lb && p > 0) lb.vivant?.(c, g, image, x(dLoin) + dLoin, x(dMilieu) + dMilieu, x(dSol) + dSol);
+    if (p < 1) animeLieu(k.lieu, this.moment, c, g, image, x(dLoin), x(dMilieu), x(dSol));
+    if (b && tr && p > 0) animeLieu(tr.vers, this.moment, c, g, image, x(dLoin) + dLoin, x(dMilieu) + dMilieu, x(dSol) + dSol);
 
     const arrive = !!tr && brut === 1;
     const ici = arrive ? tr.vers : k.lieu;
@@ -158,7 +162,7 @@ export class Metteur {
 
     this.renard(k, t, brut, arrive, image, fige, maintenant);
 
-    dessineAir(c, g, (p > 0.5 && lb ? lb : la).air, image, p * dMilieu);
+    dessineAir(c, g, airDuLieu(p > 0.5 && tr ? tr.vers : k.lieu, this.moment), image, p * dMilieu);
   }
 
   private renard(k: Cadre, t: number, brut: number, arrive: boolean, image: number, fige: boolean, maintenant: number) {

@@ -40,7 +40,7 @@ export default function Scene() {
       toile.height = H;
       toile.style.width = `${L * taille}px`;
       toile.style.height = `${H * taille}px`;
-      metteur = new Metteur(c, L, H, document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+      metteur = new Metteur(c, L, H);
       metteur.dessine(performance.now(), calme.matches);
     };
     const boucle = (t: number) => {
@@ -63,13 +63,13 @@ export default function Scene() {
     prepare();
     raf = requestAnimationFrame(boucle);
     const desabonne = ecouteCadre(maj);
-    const theme = new MutationObserver(prepare);
-    theme.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+    // sans animation, rien ne redessine : le ciel suit quand même l'heure
+    const horloge = window.setInterval(() => calme.matches && metteur.dessine(performance.now(), true), 60_000);
     window.addEventListener('resize', redimensionne);
     return () => {
       cancelAnimationFrame(raf);
       desabonne();
-      theme.disconnect();
+      clearInterval(horloge);
       window.removeEventListener('resize', redimensionne);
     };
   }, []);

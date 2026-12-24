@@ -1,22 +1,8 @@
 <!doctype html>
-<html lang="fr" data-theme="light">
+<html lang="fr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script>
-      (function () {
-        try {
-          var t = localStorage.getItem('game7le:theme') || 'light';
-          var base =
-            t === 'system'
-              ? window.matchMedia('(prefers-color-scheme: dark)').matches
-                ? 'dark'
-                : 'light'
-              : t;
-          document.documentElement.dataset.theme = base;
-        } catch (_) {}
-      })();
-    </script>
     <meta name="theme-color" content="#0d1720" />
     <link rel="icon" type="image/svg+xml" href="/g7.svg" />
     <meta

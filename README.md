@@ -126,7 +126,7 @@ ligne.
 | `/profil` | stats personnelles, badges, série, rang estimé |
 | `/comment-jouer` | règles |
 | `/a-propos` | crédits et sources |
-| `/parametres` | thème, pseudo, badge affiché, chrono visible |
+| `/parametres` | pseudo, badge affiché, chrono visible |
 
 ## Progression : profil, badges, statistiques
 

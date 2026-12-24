@@ -11,7 +11,7 @@ export default function Parametres() {
     saveSettings(next);
   };
 
-  // Le son et le thème se changent aussi depuis la barre du haut : sans cette
+  // Le son se change aussi depuis la barre du haut : sans cette
   // écoute, le prochain réglage d'ici écraserait ce qu'on vient d'y choisir.
   useEffect(() => {
     const relit = () => setSettings(loadSettings());
@@ -30,20 +30,6 @@ export default function Parametres() {
   return (
     <div className="prose" style={{ maxWidth: 560 }}>
       <h1>Paramètres</h1>
-      <div className="settings-row">
-        <label>
-          Thème
-          <span className="hint">L'heure qu'il est dans le décor.</span>
-        </label>
-        <select
-          value={settings.theme}
-          onChange={(e) => update({ theme: e.target.value as Settings['theme'] })}
-        >
-          <option value="dark">Nuit</option>
-          <option value="light">Crépuscule</option>
-          <option value="system">Système</option>
-        </select>
-      </div>
       <div className="settings-row">
         <label>
           Pseudo

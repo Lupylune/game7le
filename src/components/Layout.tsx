@@ -9,12 +9,6 @@ import Nouveautes from './Nouveautes';
 import PseudoModal from './PseudoModal';
 import Scene from './Scene';
 
-function toggleTheme() {
-  const s = loadSettings();
-  const cur = document.documentElement.dataset.theme ?? 'light';
-  saveSettings({ ...s, theme: cur === 'dark' ? 'light' : 'dark' });
-}
-
 function basculeSon() {
   const s = loadSettings();
   // rallumer après avoir tout décoché un à un doit bien rendre du son
@@ -67,11 +61,6 @@ export default function Layout() {
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M4 9.5 V14.5 H7.5 L12 18.5 V5.5 L7.5 9.5 Z" fill="currentColor" />
               {son ? <path d="M15.5 9 A4.2 4.2 0 0 1 15.5 15 M18.2 6.2 A8.2 8.2 0 0 1 18.2 17.8" /> : <path d="M16 9.5 L21 14.5 M21 9.5 L16 14.5" />}
-            </svg>
-          </button>
-          <button className="icon-btn" aria-label="Changer de thème" title="Changer de thème" onClick={toggleTheme}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
             </svg>
           </button>
           <Link to="/parametres" className="icon-btn" aria-label="Paramètres" title="Paramètres">

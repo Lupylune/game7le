@@ -24,7 +24,6 @@ export interface RunRecord {
 }
 
 export interface Settings {
-  theme: 'dark' | 'light' | 'system';
   pseudo: string;
   /** Badge choisi comme picto affiché à gauche du pseudo. Token `id` ou
    *  `id:niveau` (voir `lib/badges`). Vide = aucun. */
@@ -207,7 +206,6 @@ export function loadSettings(): Settings {
     /* défauts */
   }
   return {
-    theme: s.theme ?? 'light',
     pseudo: s.pseudo ?? 'Vous',
     badge: s.badge ?? '',
     chrono: s.chrono ?? true,
@@ -224,14 +222,6 @@ export const EV_SETTINGS = 'game7le:settings-change';
 
 export function saveSettings(s: Settings): void {
   localStorage.setItem(K_SETTINGS, JSON.stringify(s));
-  localStorage.setItem('game7le:theme', s.theme);
-  const base =
-    s.theme === 'system'
-      ? window.matchMedia('(prefers-color-scheme: dark)').matches
-        ? 'dark'
-        : 'light'
-      : s.theme;
-  document.documentElement.dataset.theme = base;
   window.dispatchEvent(new Event(EV_SETTINGS));
 }
 
@@ -240,6 +230,5 @@ export function resetAll(): void {
   localStorage.removeItem(K_DEFIS);
   localStorage.removeItem(K_ENCOURS);
   localStorage.removeItem(K_SETTINGS);
-  localStorage.removeItem('game7le:theme');
   resetEnregistrements();
 }

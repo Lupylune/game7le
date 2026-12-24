@@ -8,13 +8,18 @@
  * différentes. Les plans débordent de l'écran : leurs reliefs s'affaissent dans
  * cette marge, si bien que deux lieux voisins se raccordent sans couture.
  *
- * Aucune image à charger, et tout est seedé : un lieu est le même à chaque visite.
+ * L'heure réelle (`lib/heure.ts`) décide du ciel, de l'astre et de la lumière :
+ * chaque lieu donne trois ciels (jour, couchant, nuit), et ses teintes passent par
+ * un éclairage commun au moment d'être peintes.
+ *
+ * Aucune image à charger, et tout est seedé : un lieu est le même à chaque visite,
+ * à la lumière près.
  */
+import type { Moment } from './heure';
 import { seededRng, type RNG } from './rng';
 
 type Ctx = CanvasRenderingContext2D;
 type Teintes = readonly string[];
-export type Theme = 'light' | 'dark';
 
 /** Côté d'un pixel du décor, en pixels CSS. Entier : la grille reste nette. */
 export function taillePixel(): number {
@@ -37,8 +42,22 @@ export function toile(l: number, h: number): [HTMLCanvasElement, Ctx] {
   return [t, t.getContext('2d')!];
 }
 
+/** Éclairage en cours : chaque teinte peinte par `px` ou `degrade` y passe */
+type Eclairage = (teinte: string) => string;
+const TELLE_QUELLE: Eclairage = (t) => t;
+let eclaire = TELLE_QUELLE;
+function sous(e: Eclairage, peint: () => void) {
+  const avant = eclaire;
+  eclaire = e;
+  try {
+    peint();
+  } finally {
+    eclaire = avant;
+  }
+}
+
 const px = (c: Ctx, teinte: string, x: number, y: number, l = 1, h = 1) => {
-  c.fillStyle = teinte;
+  c.fillStyle = eclaire(teinte);
   c.fillRect(Math.round(x), Math.round(y), Math.round(l), Math.round(h));
 };
 
@@ -47,7 +66,7 @@ function degrade(c: Ctx, l: number, y0: number, y1: number, teintes: Teintes) {
   const h = Math.round(y1 - y0);
   if (h <= 0) return;
   const img = c.createImageData(l, h);
-  const t = teintes.map((hex) => parseInt(hex.slice(1), 16));
+  const t = teintes.map((hex) => parseInt(eclaire(hex).slice(1), 16));
   for (let y = 0; y < h; y++) {
     const p = (y / h) * (t.length - 1);
     const i = Math.floor(p);
@@ -167,6 +186,83 @@ function dissout(c: Ctx, bord: number, gaucheSeule = false) {
   c.putImageData(img, 0, 0);
 }
 
+/* ---------- La lumière du moment ---------- */
+
+type Ciels = Record<'jour' | 'couchant' | 'nuit', Teintes>;
+
+const rvb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const hexa = (v: number[]) => '#' + v.map((n) => Math.round(Math.min(255, Math.max(0, n))).toString(16).padStart(2, '0')).join('');
+/** Mélange de `a` vers `b` */
+const mele = (a: string, b: string, p: number) => {
+  const [u, v] = [rvb(a), rvb(b)];
+  return hexa(u.map((n, i) => n + (v[i] - n) * p));
+};
+/** Mélange des trois lumières, selon leurs parts du moment */
+const fondu = (m: Moment, jour: string, couchant: string, nuit: string) => {
+  const [a, b, c] = [rvb(jour), rvb(couchant), rvb(nuit)];
+  return hexa(a.map((n, i) => n * m.jour + b[i] * m.couchant + c[i] * m.nuit));
+};
+const cielDe = (l: Lieu, m: Moment): Teintes =>
+  l.ciel.jour.map((t, i) => fondu(m, t, m.matin ? mele(l.ciel.couchant[i], '#f4b6cc', 0.25) : l.ciel.couchant[i], l.ciel.nuit[i]));
+
+/** Ce qui luit de soi-même garde sa couleur à toute heure : fenêtres, lanternes, lave, œil du colosse, arbre d'or… */
+const LUEURS = new Set(
+  '#ffe48a #ffd86a #ffd23f #ffe9a0 #ffe08a #fff0a0 #fff0b0 #fff3c4 #ffb04a #ff9a4a #ff9a3a #ff8a2a #ff7a2a #e88a4a #e2552a #d8502a #c0482a #c0402a #ffe97a #7fe0c8 #c9fff0 #7fe8e0 #eaffff #c98aff #f6e6ff #ff5a4a #f4c84a #ffeaa0 #c98a2a #fff8d8 #e0a030'.split(' '),
+);
+
+/** L'éclairage d'un lieu : s'éclaircit le jour, se dore au couchant, bleuit la nuit */
+function eclairage(l: Lieu, m: Moment): Eclairage {
+  const { jour = 0, couchant = 1, nuit = 1 } = l.lumiere ?? {};
+  const [j, s, n] = [jour * m.jour, couchant * m.couchant, nuit * m.nuit];
+  if (j + s + n < 0.01) return TELLE_QUELLE;
+  const soir = m.matin ? [1, 0.86, 0.9] : [1.02, 0.84, 0.76];
+  const memo = new Map<string, string>();
+  return (t) => {
+    let r = memo.get(t);
+    if (r === undefined) {
+      const base = t.slice(0, 7);
+      r = LUEURS.has(base)
+        ? t
+        : hexa(rvb(base).map((v, i) => {
+            const clair = v + (255 - v) * j * [0.8, 0.78, 0.9][i];
+            const dore = clair * (1 + (soir[i] - 1) * s);
+            return dore * (1 - n) + (dore * [0.32, 0.37, 0.52][i] + [7, 11, 28][i]) * n;
+          })) + t.slice(7);
+      memo.set(t, r);
+    }
+    return r;
+  };
+}
+
+/** Où est l'astre : il monte à gauche, culmine, puis redescend à droite */
+function posAstre(L: number, horizon: number, m: Moment): [number, number] {
+  return [Math.round(L * (0.08 + 0.84 * m.course)), Math.round(horizon * (1.02 - 0.84 * Math.max(0, Math.sin(Math.PI * m.course)) ** 0.65))];
+}
+
+function etoiles(c: Ctx, L: number, horizon: number, m: Moment, rng: RNG) {
+  // elles s'allument une à une à mesure que la nuit tombe
+  for (let i = 0; i < L * 0.45; i++) {
+    const vive = rng() < 0.27, x = rng() * L, y = rng() ** 1.3 * horizon * 0.8;
+    if (rng() < m.nuit * 1.3 - 0.3) px(c, vive ? '#f4f4e4' : '#8ea0cc', x, y);
+  }
+}
+
+function astre(c: Ctx, L: number, horizon: number, m: Moment, l: Lieu, ciel: Teintes) {
+  const [x, y] = posAstre(L, horizon, m);
+  const fond = ciel[Math.min(ciel.length - 1, Math.max(0, Math.round((y / horizon) * (ciel.length - 1))))];
+  if (m.astre === 'soleil') {
+    const teinte = mele(m.matin ? '#ffe2c4' : '#ffd79a', '#fffbe2', m.jour);
+    disque(c, x, y, l.astres?.soleil ?? 12, teinte, mele(fond, teinte, 0.55));
+    return;
+  }
+  // dans le ciel encore clair, la lune est pâle
+  const r = l.astres?.lune ?? 11;
+  disque(c, x, y, r, mele(fond, '#f2f1de', 0.45 + 0.55 * m.nuit), mele(fond, '#c8d4ea', 0.28));
+  const mer = mele(fond, '#cfd0c8', 0.4 + 0.6 * m.nuit);
+  for (const [a, b, k] of [[-0.32, -0.24, 0.17], [0.27, 0.13, 0.22], [-0.1, 0.44, 0.12], [0.4, -0.38, 0.09]])
+    disque(c, Math.round(x + a * r), Math.round(y + b * r), Math.max(1, k * r), mer);
+}
+
 /* ---------- Un lieu ---------- */
 
 /** Dimensions communes, en pixels logiques */
@@ -196,8 +292,13 @@ type Air = { teintes: Teintes; n: number; vx: number; vy: number; zigzag: number
 export interface Lieu {
   id: string;
   nom: string;
-  ciel: Teintes;
-  fond?: (c: Ctx, g: Gabarit, rng: RNG) => void;
+  ciel: Ciels;
+  /** Rayons du soleil et de la lune, quand ce lieu les veut plus grands */
+  astres?: { soleil?: number; lune?: number };
+  /** Force de l'éclairage : 1 par défaut le soir et la nuit, 0 le jour. Un lieu peint
+   *  d'emblée au crépuscule ou de nuit s'en passe, et s'éclaircit le jour. */
+  lumiere?: { jour?: number; couchant?: number; nuit?: number };
+  fond?: (c: Ctx, g: Gabarit, rng: RNG, m: Moment) => void;
   loin: (c: Ctx, W: number, g: Gabarit, rng: RNG) => void;
   milieu: (c: Ctx, W: number, g: Gabarit, rng: RNG) => void;
   /** Sol : [crête claire, herbe, chemin clair, chemin, ombre du chemin, premier plan…] */
@@ -208,7 +309,7 @@ export interface Lieu {
   devant?: (c: Ctx, W: number, g: Gabarit, rng: RNG) => void;
   air: Air;
   /** Détails mobiles, calés sur le plan du milieu (`dx` : son décalage) */
-  vivant?: (c: Ctx, g: Gabarit, t: number, dxLoin: number, dxMilieu: number, dxSol: number) => void;
+  vivant?: (c: Ctx, g: Gabarit, t: number, dxLoin: number, dxMilieu: number, dxSol: number, m: Moment) => void;
 }
 
 /** Répartit des choses le long d'un plan : pas moyen, jamais deux fois le même écart */
@@ -236,9 +337,21 @@ function champignon(c: Ctx, x: number, bas: number, h: number, l: number, [chap,
 }
 
 const LAC = {
-  light: { ciel: ['#50608a', '#8a7391', '#cc8d80', '#efb983', '#f9dfa6'], astre: '#fff1c4', halo: '#fbe3ac', nuage: ['#e9b08d', '#f6cf9e'], loin: ['#8b7590', '#a88590', '#f3d5b5'], pres: ['#4f5a72', '#66708a'], eau: ['#d9b48d', '#7fa39c', '#3f7f85', '#2c6470'], reflet: '#fbe6b4', pierre: ['#8d8793', '#6c6779', '#4c4a5e'] },
-  dark: { ciel: ['#0b1020', '#131c38', '#1f2f55', '#33486e', '#4d6480'], astre: '#eef0dc', halo: '#3d5478', nuage: ['#263a5e', '#34496c'], loin: ['#253453', '#2f4164', '#9fb0c4'], pres: ['#16233a', '#1e2e49'], eau: ['#46607c', '#254560', '#17324a', '#102638'], reflet: '#c9d6dc', pierre: ['#5d6480', '#444b66', '#2e3450'] },
-} as const;
+  jour: { ciel: ['#4a86c4', '#74a8d8', '#a0c8e4', '#c8dfe6', '#eef0d8'], nuage: ['#cfe0ea', '#f8faf4'], loin: ['#6f8fae', '#8fb0c8', '#f4f8f8'], pres: ['#4a7078', '#5f8a88'], eau: ['#bfe0e0', '#6fb4c0', '#3f8fa4', '#2c7088'], reflet: '#f4fbf0', pierre: ['#b0aeb4', '#8a8894', '#646478'], pins: ['#24524a', '#357058'], rive: ['#3a7050', '#549060', '#8cbc68'], crete: ['#9ccc6c', '#5c9c5c', '#3a7050'], chemin: ['#d0ac7c', '#ac865c', '#7c6048'], avant: ['#3a7050', '#2c5648', '#1e3a3c', '#14262e'] },
+  couchant: { ciel: ['#50608a', '#8a7391', '#cc8d80', '#efb983', '#f9dfa6'], nuage: ['#e9b08d', '#f6cf9e'], loin: ['#8b7590', '#a88590', '#f3d5b5'], pres: ['#4f5a72', '#66708a'], eau: ['#d9b48d', '#7fa39c', '#3f7f85', '#2c6470'], reflet: '#fbe6b4', pierre: ['#8d8793', '#6c6779', '#4c4a5e'], pins: ['#1f3f3b', '#2b5347'], rive: ['#2f5a4b', '#3f7355', '#6d9a5c'], crete: ['#7fae63', '#4a8058', '#2f5a4b'], chemin: ['#b8956a', '#97744f', '#6d5340'], avant: ['#2f5a4b', '#24443f', '#182c33', '#101c26'] },
+  nuit: { ciel: ['#0b1020', '#131c38', '#1f2f55', '#33486e', '#4d6480'], nuage: ['#263a5e', '#34496c'], loin: ['#253453', '#2f4164', '#9fb0c4'], pres: ['#16233a', '#1e2e49'], eau: ['#46607c', '#254560', '#17324a', '#102638'], reflet: '#c9d6dc', pierre: ['#5d6480', '#444b66', '#2e3450'], pins: ['#0b1f26', '#12302f'], rive: ['#12302f', '#1a4039', '#2c5a48'], crete: ['#2c5a48', '#1a4039', '#12302f'], chemin: ['#4a4238', '#3a332f', '#2a2628'], avant: ['#12302f', '#102529', '#0d1a22', '#0b141c'] },
+};
+type PaletteLac = typeof LAC.jour;
+/** Les teintes du lac à ce moment ; il a ses trois palettes et se passe d'éclairage */
+function paletteLac(m: Moment): PaletteLac {
+  const { jour, couchant, nuit } = LAC;
+  const r: Record<string, string | string[]> = {};
+  for (const k of Object.keys(jour) as (keyof PaletteLac)[]) {
+    const [a, b, c] = [jour[k], couchant[k], nuit[k]];
+    r[k] = typeof a === 'string' ? fondu(m, a, b as string, c as string) : a.map((t, i) => fondu(m, t, b[i], c[i]));
+  }
+  return r as PaletteLac;
+}
 
 /** Bivouac de l'accueil, en coordonnées du plan de sol */
 export const FEU_X = 0.968;
@@ -251,17 +364,15 @@ const FEU = [
   ['..r.....', '..rr....', '.rror.r.', '.rooorr.', 'rrooyor.', 'rooyyoor', 'royywyor', '.oywwyo.'],
 ];
 
-function lac(theme: Theme): Lieu {
-  const P = LAC[theme];
-  const nuit = theme === 'dark';
+function lac(m: Moment): Lieu {
+  const P = paletteLac(m);
   return {
     id: 'lac',
     nom: 'Le lac du départ',
-    ciel: P.ciel,
+    ciel: { jour: LAC.jour.ciel, couchant: LAC.couchant.ciel, nuit: LAC.nuit.ciel },
+    lumiere: { couchant: 0, nuit: 0 },
     fond: (c, { L, H }, rng) => {
       const hz = H * HORIZON;
-      if (nuit) for (let i = 0; i < L * 0.4; i++) px(c, rng() < 0.25 ? '#e8ead8' : '#6f84a8', rng() * L, rng() ** 1.4 * hz * 0.85);
-      disque(c, Math.round(L * 0.27), Math.round(hz * (nuit ? 0.34 : 0.74)), 11, P.astre, P.halo);
       nuages(c, L, hz * 0.1, hz * 0.66, 9, P.nuage, rng, 4);
     },
     loin: (c, W, { H, M }, rng) => {
@@ -280,15 +391,14 @@ function lac(theme: Theme): Lieu {
       const hz = Math.round(H * HORIZON);
       const x = M + Math.round(L * 0.8);
       const y = hz + Math.round(H * 0.07);
-      const rive = nuit ? ['#12302f', '#1a4039', '#2c5a48'] : ['#2f5a4b', '#3f7355', '#6d9a5c'];
-      for (let j = 0; j < 7; j++) px(c, rive[j < 1 ? 2 : j < 3 ? 1 : 0], x - 17 - j * 2 + (j > 4 ? 6 : 0), y - 1 + j, 35 + j * 4 - (j > 4 ? 12 : 0));
+      for (let j = 0; j < 7; j++) px(c, P.rive[j < 1 ? 2 : j < 3 ? 1 : 0], x - 17 - j * 2 + (j > 4 ? 6 : 0), y - 1 + j, 35 + j * 4 - (j > 4 ? 12 : 0));
       const ht = 49;
       px(c, P.pierre[1], x - 6, y - ht, 13, ht);
       px(c, P.pierre[0], x - 6, y - ht, 4, ht);
       px(c, P.pierre[2], x + 5, y - ht, 2, ht);
       for (let k = 0; k < 7; k++) {
         px(c, P.pierre[2], x - 6, y - ht + k * 7 + 6, 13);
-        px(c, nuit ? '#ffd23f' : '#ffe48a', x + (k % 2 ? 1 : -2), y - ht + k * 7 + 2, 2, 3);
+        px(c, m.nuit > 0.5 ? '#ffd23f' : '#ffe48a', x + (k % 2 ? 1 : -2), y - ht + k * 7 + 2, 2, 3);
       }
       for (let j = 0; j < 11; j++) {
         px(c, '#7a3a33', x - j * 0.85, y - ht - 11 + j, j * 1.7 + 1);
@@ -296,23 +406,19 @@ function lac(theme: Theme): Lieu {
       }
       px(c, P.pierre[0], x, y - ht - 17, 1, 7);
       px(c, '#ffd23f', x + 1, y - ht - 17, 5, 2);
-      const pins = nuit ? ['#0b1f26', '#12302f'] : ['#1f3f3b', '#2b5347'];
-      pin(c, x - 14, y + 1, 12, pins);
-      pin(c, x + 13, y + 1, 16, pins);
+      pin(c, x - 14, y + 1, 12, P.pins);
+      pin(c, x + 13, y + 1, 16, P.pins);
       for (let j = 0; j < 24; j += 2) px(c, j % 4 ? P.pierre[1] : '#ffe48a', x - 5 + rng() * 3, y + 9 + j, 8 - j / 4);
     },
-    terre: nuit
-      ? { crete: ['#2c5a48', '#1a4039', '#12302f'], chemin: ['#4a4238', '#3a332f', '#2a2628'], avant: ['#12302f', '#102529', '#0d1a22', '#0b141c'] }
-      : { crete: ['#7fae63', '#4a8058', '#2f5a4b'], chemin: ['#b8956a', '#97744f', '#6d5340'], avant: ['#2f5a4b', '#24443f', '#182c33', '#101c26'] },
+    terre: { crete: P.crete, chemin: P.chemin, avant: P.avant },
     bord: (c, W, { sol, L, MS }, rng) => {
-      const pins = nuit ? ['#0b1f26', '#12302f'] : ['#1f3f3b', '#2b5347'];
       seme(W, 15, rng, (x) => {
         // le centre de l'écran reste ouvert sur le lac
         const e = Math.abs((x - MS) / L - 0.5);
         if (e < 0.3) return;
-        pin(c, x, sol + 1, 24 + rng() * 34 * Math.min(1.3, e * 2), pins);
+        pin(c, x, sol + 1, 24 + rng() * 34 * Math.min(1.3, e * 2), P.pins);
       });
-      seme(W, 22, rng, (x) => touffe(c, x, sol, nuit ? ['#2c5a48', '#1a4039'] : ['#7fae63', '#4a8058'], rng, 3));
+      seme(W, 22, rng, (x) => touffe(c, x, sol, [P.crete[0], P.crete[1]], rng, 3));
       const xf = MS + Math.round(L * FEU_X);
       px(c, '#4a2c1c', xf - 5, sol, 11, 2);
       px(c, '#7a4a2c', xf - 4, sol - 1, 9);
@@ -321,9 +427,11 @@ function lac(theme: Theme): Lieu {
     vivant: (c, { L, H, sol }, t, dxLoin, _m, dxSol) => {
       const hz = Math.round(H * HORIZON);
       if (dxLoin === 0) {
+        // le reflet suit l'astre
+        const [xa] = posAstre(L, hz, m);
         for (let y = hz + 1; y < sol - 6; y += 2) {
           const l = 2 + ((y * 7 + (t >> 2) * 5) % 9);
-          px(c, P.reflet, Math.round(L * 0.27) - l / 2 + ((y * 3 + (t >> 2)) % 5) - 2, y, l);
+          px(c, P.reflet, xa - l / 2 + ((y * 3 + (t >> 2)) % 5) - 2, y, l);
         }
         for (let i = 0; i < L / 9; i++) if ((i * 13 + (t >> 1)) % 11 < 3) px(c, P.reflet, (i * 53) % L, hz + 3 + ((i * 29) % (sol - hz - 12)), 2);
       }
@@ -356,7 +464,11 @@ function tronc(c: Ctx, x: number, bas: number, l: number, [sombre, corps, clair]
 const foret: Lieu = {
   id: 'foret',
   nom: 'La forêt aux lucioles',
-  ciel: ['#123038', '#1f4f52', '#3d7d6c', '#86b884', '#cfe0a0'],
+  ciel: {
+    jour: ['#2f6a6a', '#4f9480', '#86bf90', '#c2e0a0', '#eef2c0'],
+    couchant: ['#2a3a44', '#5a5a50', '#a87a50', '#e0a860', '#f6d890'],
+    nuit: ['#081820', '#0e2a34', '#1a444a', '#2e6460', '#4f8a78'],
+  },
   loin: (c, W, { H, sol, M }, rng) => {
     seme(W, 26, rng, (x) => {
       const a = affaisse(x, W, M);
@@ -420,7 +532,11 @@ const MOULINS: [number, number][] = [[0.3, 1], [0.52, 0.7], [0.72, 1.15]];
 const moulins: Lieu = {
   id: 'moulins',
   nom: 'La plaine des moulins',
-  ciel: ['#4a7fc0', '#7fb0dc', '#b8d9e0', '#f2ecc6'],
+  ciel: {
+    jour: ['#4a7fc0', '#7fb0dc', '#b8d9e0', '#f2ecc6'],
+    couchant: ['#50608a', '#a8748c', '#e8926e', '#fbd090'],
+    nuit: ['#0c1430', '#18284e', '#2c4470', '#4a6488'],
+  },
   fond: (c, { L, sol }, rng) => {
     cumulus(c, L * 0.06, sol * 0.42, 90, ['#b9cfe0', '#f2f6f4', '#ffffff'], rng);
     cumulus(c, L * 0.58, sol * 0.3, 120, ['#b9cfe0', '#f2f6f4', '#ffffff'], rng);
@@ -481,12 +597,13 @@ const moulins: Lieu = {
 const desert: Lieu = {
   id: 'desert',
   nom: 'Le désert des colosses',
-  ciel: ['#7a3f68', '#b85a62', '#e88f5c', '#f8c476', '#fdeab0'],
-  fond: (c, { L, sol }) => {
-    disque(c, Math.round(L * 0.68), Math.round(sol * 0.5), 30, '#fff3cc', '#fbd890');
-    disque(c, Math.round(L * 0.2), Math.round(sol * 0.2), 8, '#e8a890');
-    disque(c, Math.round(L * 0.2) + 3, Math.round(sol * 0.2) - 2, 7, '#a85464');
+  ciel: {
+    jour: ['#3f86c0', '#78b4d4', '#b8d8d4', '#f0e4b8', '#fdf0c8'],
+    couchant: ['#7a3f68', '#b85a62', '#e88f5c', '#f8c476', '#fdeab0'],
+    nuit: ['#120c2c', '#281a48', '#4a2c5c', '#74446a', '#a86a74'],
   },
+  astres: { soleil: 24, lune: 14 },
+  lumiere: { jour: 0.12, couchant: 0 },
   loin: (c, W, { sol, M }, rng) => {
     seme(W - 2 * M, 95, rng, (x0) => {
       // mesas
@@ -565,7 +682,11 @@ const PIERRES_ILE = ['#6fae6a', '#b8e08c', '#a88fa8', '#75628c'];
 const iles: Lieu = {
   id: 'iles',
   nom: 'Les îles célestes',
-  ciel: ['#5a78cc', '#92a8e8', '#d0b8ea', '#fbd4dc', '#fff0dc'],
+  ciel: {
+    jour: ['#4f8ae0', '#84b4f0', '#b8d4f8', '#e4e4fa', '#fff4e8'],
+    couchant: ['#5a5aa8', '#a07cc8', '#e09cc0', '#fbc0b0', '#ffe4c0'],
+    nuit: ['#10143c', '#20265c', '#3c3c80', '#645a9c', '#9080b4'],
+  },
   fond: (c, { L, sol }, rng) => {
     cumulus(c, L * 0.02, sol * 0.55, 110, ['#c8b4e0', '#f6e6f4', '#ffffff'], rng);
     cumulus(c, L * 0.62, sol * 0.72, 150, ['#d8bcdc', '#fbe9f0', '#ffffff'], rng);
@@ -642,14 +763,18 @@ const GLACE = ['#e8ffff', '#8fd8ea', '#4a94bc'];
 const givre: Lieu = {
   id: 'givre',
   nom: 'Les cimes de givre',
-  ciel: ['#0e1a40', '#1c3a70', '#356f9c', '#7fbccc', '#d6eef0'],
-  fond: (c, { L, sol }, rng) => {
-    for (let i = 0; i < L * 0.3; i++) px(c, rng() < 0.3 ? '#ffffff' : '#7f9fd0', rng() * L, rng() * sol * 0.45);
-    // aurore : trois rideaux
-    [['#6ff0c0', 0.12, 0], ['#5fc0f0', 0.2, 2], ['#c08af0', 0.07, 4]].forEach(([t, p, f]) => {
+  ciel: {
+    jour: ['#3a78b8', '#6aa4d4', '#9cc8e4', '#cce4ee', '#f0f8fa'],
+    couchant: ['#3a4a8a', '#7a6aa8', '#c088b0', '#f0b0b0', '#fde0d0'],
+    nuit: ['#0e1a40', '#1c3a70', '#356f9c', '#7fbccc', '#d6eef0'],
+  },
+  lumiere: { couchant: 0.6, nuit: 0.4 },
+  fond: (c, { L, sol }, _rng, m) => {
+    // aurore : trois rideaux, qui ne se lèvent qu'à la nuit
+    if (m.nuit > 0) [['#6ff0c0', 0.12, 0], ['#5fc0f0', 0.2, 2], ['#c08af0', 0.07, 4]].forEach(([t, p, f]) => {
       for (let x = 0; x < L; x++) {
         const y = sol * (+p + 0.06 * Math.sin(x / 34 + +f) + 0.03 * Math.sin(x / 13 + +f)), h = sol * 0.2 + 9 * Math.sin(x / 6);
-        for (let j = 0; j < h; j++) if (trame(x, j) > 0.35 + (j / h) * 0.65) px(c, t as string, x, y + j);
+        for (let j = 0; j < h; j++) if (trame(x, j) > 1.35 - m.nuit + (j / h) * 0.65) px(c, t as string, x, y + j);
       }
     });
   },
@@ -676,9 +801,9 @@ const givre: Lieu = {
   },
   devant: (c, W, { H }, rng) => seme(W, 60, rng, (x) => cristal(c, x, H, 16 + rng() * 16, 10, ['#5f94b8', '#3a668c', '#264a6c'], rng() * 0.4 - 0.2)),
   air: { teintes: ['#ffffff', '#d6f2ff'], n: 60, vx: -0.18, vy: 0.55, zigzag: 4, taille: 2 },
-  vivant: (c, { L, sol }, t, dxLoin, dx) => {
+  vivant: (c, { L, sol }, t, dxLoin, dx, _s, m) => {
     // l'aurore ondule : des colonnes claires qui se déplacent
-    if (dxLoin === 0) for (let x = 0; x < L; x += 2) {
+    if (dxLoin === 0 && m.nuit > 0.6) for (let x = 0; x < L; x += 2) {
       const v = Math.sin(x / 21 + t / 11) + Math.sin(x / 9 - t / 17);
       if (v < 0.9) continue;
       const y = sol * (0.14 + 0.06 * Math.sin(x / 34)), h = sol * 0.12 * v;
@@ -698,7 +823,13 @@ const givre: Lieu = {
 const braise: Lieu = {
   id: 'braise',
   nom: 'Les terres de braise',
-  ciel: ['#180d18', '#3c1424', '#7c2428', '#c84a28', '#f6a048'],
+  ciel: {
+    jour: ['#4a2a30', '#7c4240', '#b06048', '#dc8c50', '#f8c070'],
+    couchant: ['#180d18', '#3c1424', '#7c2428', '#c84a28', '#f6a048'],
+    nuit: ['#0c0710', '#200c1a', '#48141e', '#84281f', '#c4582c'],
+  },
+  astres: { soleil: 15 },
+  lumiere: { jour: 0.16, couchant: 0, nuit: 0.3 },
   fond: (c, { L, sol }, rng) => nuages(c, L, sol * 0.02, sol * 0.4, 14, ['#2a1420', '#4a1c28'], rng, 9),
   loin: (c, W, { sol, M, L }, rng) => {
     // le grand volcan
@@ -760,11 +891,14 @@ const DRAGON = [
 const citadelle: Lieu = {
   id: 'citadelle',
   nom: 'La citadelle du dragon',
-  ciel: ['#0e0a24', '#231648', '#50287a', '#9a4590', '#e88a9c'],
+  ciel: {
+    jour: ['#6a64b8', '#9484cc', '#bca4dc', '#e0c4e4', '#f8dce0'],
+    couchant: ['#3a2468', '#74388c', '#b8549a', '#ec8490', '#fcc090'],
+    nuit: ['#0e0a24', '#231648', '#50287a', '#9a4590', '#e88a9c'],
+  },
+  astres: { lune: 34 },
+  lumiere: { jour: 0.3, couchant: 0, nuit: 0 },
   fond: (c, { L, sol }, rng) => {
-    for (let i = 0; i < L * 0.35; i++) px(c, rng() < 0.3 ? '#ffffff' : '#a48fd8', rng() * L, rng() * sol * 0.6);
-    disque(c, Math.round(L * 0.7), Math.round(sol * 0.36), 38, '#ffe6d6', '#b46aa8');
-    [[-12, -9, 6], [10, 5, 8], [-4, 16, 4], [15, -14, 3]].forEach(([x, y, r]) => disque(c, Math.round(L * 0.7) + x, Math.round(sol * 0.36) + y, r, '#f0c4c4'));
     nuages(c, L, sol * 0.3, sol * 0.6, 8, ['#50287a', '#7a3a8c'], rng, 4);
   },
   loin: (c, W, { sol, M }, rng) => crete(c, W, M, sol, sol * 0.4, 34, ['#3a2060', '#54307c'], rng, 0, 1.35),
@@ -806,11 +940,16 @@ const citadelle: Lieu = {
 const aube: Lieu = {
   id: 'aube',
   nom: "Le sanctuaire de l'aube",
-  ciel: ['#6a8fd0', '#a8b8e0', '#f6c8b0', '#ffdf9a', '#fff6d0'],
+  ciel: {
+    jour: ['#5a98e0', '#94c0ec', '#c8dcec', '#f6ecc8', '#fff8dc'],
+    couchant: ['#6a8fd0', '#a8b8e0', '#f6c8b0', '#ffdf9a', '#fff6d0'],
+    nuit: ['#141a44', '#2a2f68', '#564a84', '#90688c', '#d09c88'],
+  },
+  lumiere: { couchant: 0.3, nuit: 0.8 },
   fond: (c, { L, sol }, rng) => {
+    // des rayons partent de l'arbre d'or, à toute heure
     const x = Math.round(L * 0.5), y = Math.round(sol * 0.62);
     for (let a = 0; a < 18; a++) { const w = (a / 18) * Math.PI * 2; for (let r = 30; r < L * 0.6; r++) for (let e = -r * 0.05; e < r * 0.05; e++) if (trame(r, Math.round(e) + 40) > 0.62) px(c, '#fff8dc', x + Math.cos(w) * r - Math.sin(w) * e, y + Math.sin(w) * r + Math.cos(w) * e); }
-    disque(c, x, y, 26, '#fffdf0', '#fff0b8');
     cumulus(c, L * 0.03, sol * 0.5, 100, ['#e8b8b0', '#ffe9d8', '#ffffff'], rng); cumulus(c, L * 0.7, sol * 0.42, 110, ['#e8b8b0', '#ffe9d8', '#ffffff'], rng);
   },
   loin: (c, W, { sol, M }, rng) => { crete(c, W, M, sol, sol * 0.3, 52, ['#c89ab0', '#e8b8b8', '#fff4e0'], rng, 0.4, 0.95); collines(c, W, M, sol, sol * 0.12, 40, ['#a8b878', '#d4dc98'], rng); },
@@ -831,7 +970,7 @@ const aube: Lieu = {
       const a = (t * 0.9 + i * 11) % 120;
       px(c, i % 3 ? '#f4c84a' : '#fff0a8', L * 0.5 + ((i * 37) % 110) - 55 + a * 0.35 + Math.sin(a / 8 + i) * 6 + dx, sol * 0.4 + (a / 120) * sol * 0.6, (t + i) % 6 < 3 ? 3 : 2, (t + i) % 6 < 3 ? 1 : 2);
     }
-    // le soleil respire derrière lui
+    // son halo respire
     if (dxLoin === 0) for (let a = 0; a < 48; a++) {
       const w = (a / 48) * Math.PI * 2, r = 34 + Math.sin(t / 9) * 3 + (a % 2) * 5;
       px(c, '#fffbe0', L * 0.5 + Math.cos(w) * r, sol * 0.62 + Math.sin(w) * r, 1, 1);
@@ -845,28 +984,46 @@ const CONTREES = [foret, moulins, desert, iles, givre, braise, citadelle, aube];
 export const SANCTUAIRE = CONTREES.length;
 export const NOMS_LIEUX = ['Le lac du départ', ...CONTREES.map((l) => l.nom)];
 
-export function lieu(i: number, theme: Theme): Lieu {
-  return i === 0 ? lac(theme) : CONTREES[i - 1];
+const eclaires = new Map<number, { cle: number; l: Lieu; lum: Eclairage }>();
+/** Un lieu à la lumière d'un moment ; gardé en mémoire, l'animation le relit à chaque image */
+function aLHeure(i: number, m: Moment) {
+  let e = eclaires.get(i);
+  if (e?.cle !== m.cle) {
+    const l = i === 0 ? lac(m) : CONTREES[i - 1];
+    const lum = eclairage(l, m);
+    // ce qui clignote luit ; pétales, sable et neige prennent la lumière du lieu
+    const air = l.air.clignote ? l.air : { ...l.air, teintes: l.air.teintes.map(lum) };
+    e = { cle: m.cle, l: { ...l, air }, lum };
+    eclaires.set(i, e);
+  }
+  return e;
 }
 
-/** Voile bleu des contrées en thème nuit ; le lac a sa propre palette nocturne */
-const NUIT = '#6070b8';
+export const airDuLieu = (i: number, m: Moment): Air => aLHeure(i, m).l.air;
 
-export function peintPlans(i: number, g: Gabarit, theme: Theme): Plans {
-  const l = lieu(i, theme);
+export function animeLieu(i: number, m: Moment, c: Ctx, g: Gabarit, t: number, dxLoin: number, dxMilieu: number, dxSol: number) {
+  const { l, lum } = aLHeure(i, m);
+  sous(lum, () => l.vivant?.(c, g, t, dxLoin, dxMilieu, dxSol, m));
+}
+
+export function peintPlans(i: number, g: Gabarit, m: Moment): Plans {
+  const { l, lum } = aLHeure(i, m);
   const { L, H, sol, M, MS } = g;
   const rng = (plan: string) => seededRng(`game7le:lieu:${l.id}:${plan}`);
   const [ciel, cc] = toile(L, H);
-  degrade(cc, L, 0, i === 0 ? H * HORIZON : sol, l.ciel);
-  if (i === 0) px(cc, l.ciel[l.ciel.length - 1], 0, H * HORIZON, L, H);
-  else px(cc, l.terre.avant[0], 0, sol, L, H);
-  l.fond?.(cc, g, rng('fond'));
+  const horizon = i === 0 ? H * HORIZON : sol;
+  const teintes = cielDe(l, m);
+  degrade(cc, L, 0, horizon, teintes);
+  etoiles(cc, L, horizon, m, rng('etoiles'));
+  astre(cc, L, horizon, m, l, teintes);
+  px(cc, i === 0 ? teintes[teintes.length - 1] : lum(l.terre.avant[0]), 0, horizon, L, H);
+  sous(lum, () => l.fond?.(cc, g, rng('fond'), m));
 
   const W = L + 2 * M;
   const [loin, cl] = toile(W, H);
-  l.loin(cl, W, g, rng('loin'));
+  sous(lum, () => l.loin(cl, W, g, rng('loin')));
   const [milieu, cm] = toile(W, H);
-  l.milieu(cm, W, g, rng('milieu'));
+  sous(lum, () => l.milieu(cm, W, g, rng('milieu')));
   dissout(cl, M * 0.5);
   dissout(cm, M * 0.5);
 
@@ -874,34 +1031,25 @@ export function peintPlans(i: number, g: Gabarit, theme: Theme): Plans {
   const [terre, ct] = toile(WS, H);
   const rs = rng('sol');
   const chemin = Math.max(9, Math.round(H * 0.05));
-  degrade(ct, WS, sol + 3 + chemin, H, l.terre.avant);
-  l.bord(ct, WS, g, rs);
-  for (let x = 0; x < WS; x++) {
-    const { crete: k, chemin: ch } = l.terre;
-    px(ct, k[1], x, sol, 1, 4);
-    if (rs() < 0.6) px(ct, k[0], x, sol - (rs() < 0.3 ? 1 : 0), 1, 2);
-    px(ct, ch[1], x, sol + 3, 1, chemin);
-    px(ct, ch[0], x, sol + 3 + (rs() < 0.5 ? 1 : 0), 1, 2);
-    if (rs() < 0.09) px(ct, ch[rs() < 0.5 ? 0 : 2], x, sol + 5 + rs() * (chemin - 5), 2 + rs() * 5, 1);
-    px(ct, ch[2], x, sol + 1 + chemin, 1, 2);
-    px(ct, k[2], x, sol + 3 + chemin - (rs() < 0.3 ? 1 : 0), 1, 3);
-    if (rs() < 0.35) px(ct, k[1], x, sol + 3 + chemin - (rs() < 0.5 ? 2 : 1), 1, 2);
-  }
-  l.devant?.(ct, WS, g, rs);
+  sous(lum, () => {
+    degrade(ct, WS, sol + 3 + chemin, H, l.terre.avant);
+    l.bord(ct, WS, g, rs);
+    for (let x = 0; x < WS; x++) {
+      const { crete: k, chemin: ch } = l.terre;
+      px(ct, k[1], x, sol, 1, 4);
+      if (rs() < 0.6) px(ct, k[0], x, sol - (rs() < 0.3 ? 1 : 0), 1, 2);
+      px(ct, ch[1], x, sol + 3, 1, chemin);
+      px(ct, ch[0], x, sol + 3 + (rs() < 0.5 ? 1 : 0), 1, 2);
+      if (rs() < 0.09) px(ct, ch[rs() < 0.5 ? 0 : 2], x, sol + 5 + rs() * (chemin - 5), 2 + rs() * 5, 1);
+      px(ct, ch[2], x, sol + 1 + chemin, 1, 2);
+      px(ct, k[2], x, sol + 3 + chemin - (rs() < 0.3 ? 1 : 0), 1, 3);
+      if (rs() < 0.35) px(ct, k[1], x, sol + 3 + chemin - (rs() < 0.5 ? 2 : 1), 1, 2);
+    }
+    l.devant?.(ct, WS, g, rs);
+  });
   // à gauche seulement : le sol suivant fond par-dessus la fin du précédent
   dissout(ct, 26, true);
 
-  if (theme === 'dark' && i > 0)
-    for (const c of [cc, cl, cm, ct]) {
-      // `source-atop` : la teinte ne touche que ce qui est peint
-      c.globalCompositeOperation = 'source-atop';
-      c.globalAlpha = 0.42;
-      c.fillStyle = c === cc ? '#0c1233' : '#141c44';
-      c.fillRect(0, 0, c.canvas.width, c.canvas.height);
-      c.globalAlpha = 0.12;
-      c.fillStyle = NUIT;
-      c.fillRect(0, 0, c.canvas.width, c.canvas.height);
-    }
   return { ciel, loin, milieu, sol: terre };
 }
 

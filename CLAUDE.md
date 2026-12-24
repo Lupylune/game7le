@@ -254,10 +254,16 @@ per épreuve, 8 (`SANCTUAIRE`) the dawn shrine with the chest. Épreuve `n` is p
 a fox runs there during the transition that precedes it (and sleeps by the fire on the home page). No image assets, all seeded.
 
 - `paysage.ts` — each `Lieu` is a palette plus painters for transparent planes (`ciel`, `loin`,
-  `milieu`, `sol`), painted once per size/theme. Planes overflow the screen (`Gabarit.M` / `MS`) and
+  `milieu`, `sol`), repainted every five minutes. Planes overflow the screen (`Gabarit.M` / `MS`) and
   their reliefs sink or dissolve in that margin, which is what makes two places join seamlessly.
-  To add one: append to `CONTREES` **and** to `MORCEAUX` in `son.ts` (same order). Night theme tints
-  every place except the lake, which has its own palette.
+  To add one: append to `CONTREES` **and** to `MORCEAUX` in `son.ts` (same order).
+- `heure.ts` — there is no light/dark theme: `momentPresent()` turns the device's clock (and season,
+  for a sun in the middle of France) into shares of `jour` / `couchant` / `nuit` plus the sun's or
+  moon's progress along its arc. Each `Lieu` gives three skies (same number of colours) and is painted
+  through a common lighting (`eclairage()`, applied inside `px`), tuned by `Lieu.lumiere`; colours in
+  `LUEURS` (windows, lava, lanterns) are never dimmed. The lake has three full palettes instead. Never
+  draw a sun, moon or stars in a place: `peintPlans()` does. A change of hour waits for the end of a run
+  between places.
 - `renard.ts` — the manga-style fox, built from shapes rasterized without anti-aliasing, then
   outlined; every pose (gallop, lying down with a movable head and an expression, flat on
   the ground) comes from the same few functions, cached per pose. Poses only: the timelines
