@@ -76,13 +76,22 @@ const ONGLETS: {
   },
 ];
 
+/** Classements déjà lus : y revenir est immédiat, le temps qu'ils se rafraîchissent */
+const dejaLus = new Map<string, Board>();
+
 export default function Classement() {
   const date = todayStr();
   const lundi = lundiStr();
   const pseudo = usePseudo();
   const [params, setParams] = useSearchParams();
   const p = params.get('onglet');
-  const onglet: Onglet = ONGLETS.some((o) => o.id === p) ? (p as Onglet) : 'jour';
+  const demande: Onglet = ONGLETS.some((o) => o.id === p) ? (p as Onglet) : 'jour';
+  // L'onglet demandé s'allume tout de suite, mais le classement affiché reste le
+  // précédent tant que le nouveau n'est pas lu : le panneau passe d'une hauteur à
+  // l'autre d'un coup, sans gabarit de chargement plus grand que les deux.
+  const [vue, setVue] = useState<{ onglet: Onglet; board: Board } | null>(null);
+  const onglet = vue?.onglet ?? demande;
+  const board = vue?.board ?? null;
   // Semaine, mois et général agrègent plusieurs jours : même règle de tri
   // (régularité puis temps moyen) et même détail dépliable côté « moi ».
   const agregat = onglet === 'semaine' || onglet === 'mois' || onglet === 'general';
@@ -100,29 +109,33 @@ export default function Classement() {
   }, [agregat, historique, onglet, semaine, date]);
   const myRun = onglet === 'defi' ? myDefi : myRunJour;
   const aCouru = agregat ? mesRunsAgreges.length > 0 : !!myRun;
-  const [board, setBoard] = useState<Board | null>(null);
   const badges = useBadgesJoueurs(board ? board.entries.map((e) => e.pseudo) : []);
   const podium = usePodiumSemaine();
   const monBadge = useBadgeEpingle(pseudo);
 
   useEffect(() => {
     let vivant = true;
-    setBoard(null);
+    const cle = `${demande}:${demande === 'defi' ? lundi : date}`;
+    const lu = dejaLus.get(cle);
+    if (lu) setVue({ onglet: demande, board: lu });
     const promesse =
-      onglet === 'defi'
+      demande === 'defi'
         ? classementDefi(lundi, 100)
-        : onglet === 'semaine'
+        : demande === 'semaine'
           ? classementSemaine(date, 100)
-          : onglet === 'mois'
+          : demande === 'mois'
             ? classementMois(date, 100)
-            : onglet === 'general'
+            : demande === 'general'
               ? classementGeneral(100)
               : classementJour(date, 100);
-    promesse.then((b) => vivant && setBoard(b));
+    promesse.then((b) => {
+      dejaLus.set(cle, b);
+      if (vivant) setVue({ onglet: demande, board: b });
+    });
     return () => {
       vivant = false;
     };
-  }, [date, lundi, onglet]);
+  }, [date, lundi, demande]);
 
   // Runs qui ont un enregistrement (jour ou défi seulement) : l'icône « revoir »
   // n'apparaît que sur eux, plutôt que de mener à « pas d'enregistrement ».
@@ -137,8 +150,8 @@ export default function Classement() {
         <button
           key={o.id}
           role="tab"
-          aria-selected={onglet === o.id}
-          className={`lb-tab${onglet === o.id ? ' actif' : ''}`}
+          aria-selected={demande === o.id}
+          className={`lb-tab${demande === o.id ? ' actif' : ''}`}
           onClick={() => setParams(o.id === 'jour' ? {} : { onglet: o.id }, { replace: true })}
         >
           {o.label}
@@ -153,9 +166,8 @@ export default function Classement() {
         <h2>{infos.titre}</h2>
         {onglets}
         <ol aria-hidden className="lb-skeleton mt-4">
-          {Array.from({ length: 8 }, (_, i) => (
-            <li className="row" key={i} />
-          ))}
+          {/* une seule ligne : le panneau grandit avec la liste, il ne rétrécit jamais */}
+          <li className="row" />
         </ol>
       </div>
     );
@@ -195,7 +207,7 @@ export default function Classement() {
   }
 
   return (
-    <div className="lb" style={{ marginTop: 0 }}>
+    <div className="lb" style={{ marginTop: 0 }} aria-busy={demande !== onglet}>
       <h2>{infos.titre}</h2>
       {onglets}
       {!aCouru && (
@@ -204,7 +216,7 @@ export default function Classement() {
         </p>
       )}
       {all.length === 0 && <BalleDeFoin />}
-      <ol className="mt-4">
+      <ol className="mt-4" key={onglet}>
         {all.map((e, i) => (
           <LigneClassement
             key={`${e.pseudo}-${i}`}
