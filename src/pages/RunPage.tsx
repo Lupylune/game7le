@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { jeuxDefiSemaine, jeuxDuJour, JEUX_PAR_JOUR } from '../games';
 import type { GameResult } from '../games/types';
@@ -30,6 +30,7 @@ import {
   type JournalEpreuve,
 } from '../lib/enregistrement';
 import { VERDICTS, type Verdict } from '../lib/verdicts';
+import { ambianceLieu, joue } from '../lib/son';
 import { useChronoVisible } from '../lib/usePseudo';
 import GameIcon, { SymEtincelle } from '../components/GameIcon';
 import { prewarmAtlas } from '../games/Atlas';
@@ -38,6 +39,8 @@ import Solutions from '../components/Solutions';
 import SplitsRun from '../components/SplitsRun';
 import LecteurRun from '../components/LecteurRun';
 import Reserve from '../components/Reserve';
+import { NOMS_LIEUX, SANCTUAIRE } from '../lib/paysage';
+import { poseCadre } from '../lib/voyage';
 
 const FLAWLESS_MS = 5 * 60 * 1000;
 // Épreuves corsées : le sans-faute du défi difficile laisse 8 minutes
@@ -49,6 +52,7 @@ const PENALITE_SKIP_DEFI_S = 180;
 // coûte 8 min pour décourager le skip sur les épreuves les plus longues.
 const PENALITE_SKIP_DEFI_LONG_S = 480;
 const SKIP_DEFI_LONG = new Set(['sudoku', 'croises', 'nonogramme']);
+const SON_VERDICT = { success: 'victoire', skip: 'passe', fail: 'defaite' } as const;
 const COUNTDOWN_S = 3;
 const RECAP_MS = 2400; // durée de l'écran récap avant le compte à rebours
 
@@ -270,6 +274,48 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
     return () => clearInterval(t);
   }, [phase, index, trans]);
 
+  // Sons de la transition : le verdict, puis un bip par seconde
+  useEffect(() => {
+    if (!trans) return;
+    if (trans.phase === 'countdown') joue('decompte');
+    else if (trans.verdict) joue(SON_VERDICT[trans.verdict]);
+  }, [trans]);
+
+  // Le voyage : l'épreuve `n` se joue dans le lieu `n + 1`, on y va pendant la
+  // transition qui la précède, et la dernière mène au sanctuaire. Le cadre ne
+  // dépend que du début et de la fin d'une transition, pas de ses phases : un
+  // seul trajet du verdict au décompte.
+  const enTrajet = trans != null;
+  const final = trans?.final ?? false;
+  const verdictTrajet = trans?.verdict ?? null;
+  const depart = reprise ? Math.min(reprise.lines.length, jeux.length - 1) : 0;
+  const destination = phase === 'intro' ? depart : phase === 'results' || final ? SANCTUAIRE : index + 1;
+  useLayoutEffect(() => {
+    if (phase === 'intro') poseCadre({ lieu: destination, renard: 'entre', voile: 0.1 });
+    else if (phase === 'results') poseCadre({ lieu: SANCTUAIRE, renard: 'la', voile: 0.25, humeur: 'success' });
+    else if (enTrajet)
+      poseCadre({
+        lieu: destination - 1,
+        renard: 'la',
+        voile: 0,
+        humeur: verdictTrajet,
+        trajet: {
+          vers: destination,
+          // le temps d'un sourire (ou d'une chute) avant de repartir
+          delai: verdictTrajet ? (final ? 1000 : 1900) : 0,
+          // on arrive un peu avant la fin : le lieu se pose avant de jouer
+          duree: (verdictTrajet ? RECAP_MS : 0) + (final ? 0 : COUNTDOWN_S * 1000) - (final ? 500 : 250),
+        },
+      });
+    else poseCadre({ lieu: destination, renard: 'la', voile: 0.56 });
+  }, [phase, enTrajet, final, verdictTrajet, destination]);
+  useEffect(() => () => poseCadre(null), []);
+
+  // Un air par lieu, dès qu'on se met en route vers lui
+  const jeuEnCours = phase === 'playing' && !final ? jeu.id : null;
+  useEffect(() => ambianceLieu(destination, jeuEnCours), [destination, jeuEnCours]);
+  useEffect(() => () => ambianceLieu(0, null), []);
+
   // Transition : d'abord le récap, puis le compte à rebours
   useEffect(() => {
     if (!trans) return;
@@ -295,6 +341,7 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
         gameStartRef.current = performance.now() - gameOffsetRef.current;
         setGameElapsedS(gameOffsetRef.current / 1000);
         setTrans(null);
+        joue('depart');
       }
     }, 1000);
     return () => clearTimeout(t);
@@ -317,6 +364,16 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
     setAdjustMs(adjustRef.current);
     setMotif(label);
   }, []);
+
+  // Ajustement signalé en cours de jeu : il s'entend — sauf chrono masqué, où le
+  // joueur a demandé à ne rien savoir de ses bonus et malus avant la fin.
+  const onAdjust = useCallback(
+    (ms: number, label: string) => {
+      addAdjust(ms, label);
+      if (chronoVisible && ms !== 0) joue(ms < 0 ? 'bonus' : 'malus');
+    },
+    [addAdjust, chronoVisible],
+  );
 
   const start = () => {
     // Aucune reprise en attente ici (sinon l'intro propose de reprendre), mais on
@@ -485,6 +542,7 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
   useEffect(() => {
     if (phase === 'results' && !savedRef.current && lines.length === jeux.length) {
       savedRef.current = true;
+      joue(flawless ? 'sansfaute' : 'fin');
       clearEnCours(date, defi); // le run a abouti : plus rien à reprendre
       setReprise(null);
       const run = {
@@ -692,50 +750,55 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
         )}
         <SkipControl skip={skipEff} elapsedS={gameElapsedS} paused={!!trans} onSkip={onSkip} />
       </div>
-      {trans && trans.phase === 'recap' && trans.verdict && trans.line ? (
-        <div className="transition recap">
-          <p className="verdict" style={{ color: VERDICTS[trans.verdict].color }}>
-            {VERDICTS[trans.verdict].label}
-          </p>
-          <p className="recap-jeu">
-            <GameIcon id={trans.line.id} /> {trans.line.nom}
-          </p>
-          {trans.line.detail && <p className="muted">{trans.line.detail}</p>}
-          {chronoVisible && (
-            <div className="recap-stats">
-              <div className="recap-stat">
-                <span className="recap-label">Temps sur l'épreuve</span>
-                <span className="recap-val">{formatMs(trans.dureeMs)}</span>
-              </div>
-              <div className="recap-stat">
-                <span className="recap-label">
-                  {trans.line.adjustMs < 0
-                    ? 'Temps gagné'
-                    : trans.line.adjustMs > 0
-                      ? 'Temps perdu'
-                      : 'Ajustement'}
-                </span>
-                <span
-                  className={`recap-val ${
-                    trans.line.adjustMs < 0 ? 'bonus' : trans.line.adjustMs > 0 ? 'malus' : ''
-                  }`}
-                >
-                  {trans.line.adjustMs === 0 ? '—' : formatAdjust(trans.line.adjustMs)}
-                </span>
+      {trans ? (
+        <>
+          {trans.phase === 'recap' && trans.verdict && trans.line ? (
+            <div className="transition recap">
+              <p className="verdict" style={{ color: VERDICTS[trans.verdict].color }}>
+                {VERDICTS[trans.verdict].label}
+              </p>
+              <p className="recap-jeu">
+                <GameIcon id={trans.line.id} /> {trans.line.nom}
+              </p>
+              {trans.line.detail && <p className="muted">{trans.line.detail}</p>}
+              {chronoVisible && (
+                <div className="recap-stats">
+                  <div className="recap-stat">
+                    <span className="recap-label">Temps sur l'épreuve</span>
+                    <span className="recap-val">{formatMs(trans.dureeMs)}</span>
+                  </div>
+                  <div className="recap-stat">
+                    <span className="recap-label">
+                      {trans.line.adjustMs < 0
+                        ? 'Temps gagné'
+                        : trans.line.adjustMs > 0
+                          ? 'Temps perdu'
+                          : 'Ajustement'}
+                    </span>
+                    <span
+                      className={`recap-val ${
+                        trans.line.adjustMs < 0 ? 'bonus' : trans.line.adjustMs > 0 ? 'malus' : ''
+                      }`}
+                    >
+                      {trans.line.adjustMs === 0 ? '—' : formatAdjust(trans.line.adjustMs)}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="transition">
+              {!trans.verdict && <p className="verdict">Prêt·e ?</p>}
+              <p className="lieu-nom">{NOMS_LIEUX[index + 1]}</p>
+              <p className="next-up">
+                Épreuve {index + 1} / {jeux.length} : <GameIcon id={jeu.id} /> <strong>{jeu.nom}</strong>
+              </p>
+              <div className="countdown" key={trans.count}>
+                {trans.count}
               </div>
             </div>
           )}
-        </div>
-      ) : trans ? (
-        <div className="transition">
-          {!trans.verdict && <p className="verdict">Prêt·e ?</p>}
-          <p className="next-up">
-            Épreuve {index + 1} / {jeux.length} : <GameIcon id={jeu.id} /> <strong>{jeu.nom}</strong>
-          </p>
-          <div className="countdown" key={trans.count}>
-            {trans.count}
-          </div>
-        </div>
+        </>
       ) : (
         <>
           <p className="game-rules">{(defi && jeu.reglesDifficile) || jeu.regles}</p>
@@ -745,7 +808,7 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
               key={`${date}-${jeu.id}`}
               rng={rng}
               difficile={defi}
-              onAdjust={addAdjust}
+              onAdjust={onAdjust}
               onDone={onDone}
             />
           </div>

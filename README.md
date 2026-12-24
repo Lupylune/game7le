@@ -314,4 +314,4 @@ chaque grille est vérifiée à solution unique avant d'être servie.
 | [Mapillary](https://www.mapillary.com) + [Leaflet](https://leafletjs.com) / OpenStreetMap | Atlas | API et tuiles publiques ; bibliothèques auto-hébergées |
 | [Lireer/ricochet-robot-solver](https://github.com/Lireer/ricochet-robot-solver) | relevé des quadrants du plateau Ricochet | MIT |
 
-Polices : Rubik Mono One, Lexend, Chivo Mono (Google Fonts).
+Polices : Pixelify Sans, IBM Plex Mono (Google Fonts).

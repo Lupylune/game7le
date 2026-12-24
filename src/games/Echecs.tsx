@@ -1,13 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PUZZLES, PUZZLES_DIFFICILES } from '../data/echecs';
+import Sprite from '../components/Sprite';
+import type { NomSprite } from '../lib/sprites';
 import type { GameProps } from './types';
 
 /** Échiquier en tableau de 64 cases, index 0 = a8 … 63 = h1. */
 type Board = string[];
 
-export const GLYPHES: Record<string, string> = {
+/** Glyphes de la notation écrite ; sur l'échiquier, les pièces sont des sprites. */
+const GLYPHES: Record<string, string> = {
   k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟',
 };
+
+const FIGURINES: Record<string, NomSprite> = {
+  k: 'roi', q: 'dame', r: 'tour', b: 'fou', n: 'cavalier', p: 'pion',
+};
+
+/** Une pièce : ivoire pour les Blancs, ardoise violette pour les Noirs. */
+export function Piece({ p }: { p: string }) {
+  return <Sprite nom={FIGURINES[p.toLowerCase()]} teinte={estBlanche(p) ? '#f1e3c4' : '#4b4263'} />;
+}
 
 function idx(sq: string): number {
   return (8 - Number(sq[1])) * 8 + (sq.charCodeAt(0) - 97);
@@ -280,7 +292,7 @@ export default function Echecs({ rng, difficile, onAdjust, onDone }: GameProps) 
                   className={`chess-piece ${estBlanche(p) ? 'w' : 'b'}${enMain ? ' en-main' : ''}`}
                   key={p + i}
                 >
-                  {GLYPHES[p.toLowerCase()]}
+                  <Piece p={p} />
                 </span>
               )}
             </div>
@@ -292,7 +304,7 @@ export default function Echecs({ rng, difficile, onAdjust, onDone }: GameProps) 
           className={`chess-piece chess-drag ${estBlanche(board[drag.from]) ? 'w' : 'b'}`}
           style={{ left: drag.x, top: drag.y }}
         >
-          {GLYPHES[board[drag.from].toLowerCase()]}
+          <Piece p={board[drag.from]} />
         </span>
       )}
       <div className="game-actions">

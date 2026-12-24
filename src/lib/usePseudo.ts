@@ -24,3 +24,8 @@ export function useChronoVisible(): boolean {
 export function useConsignesVisibles(): boolean {
   return useSyncExternalStore(abonne, () => loadSettings().consignes);
 }
+
+/** Le son est-il allumé (haut-parleur de la barre du haut) ? Réactif. */
+export function useSonActif(): boolean {
+  return useSyncExternalStore(abonne, () => loadSettings().son);
+}

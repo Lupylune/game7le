@@ -1,6 +1,8 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { shuffle, type RNG } from '../lib/rng';
+import Sprite from '../components/Sprite';
 import { SymDrapeau, SymMine, SymPioche } from '../components/GameIcon';
+import { joueEpreuve } from '../lib/son';
 import type { GameProps } from './types';
 
 /**
@@ -179,6 +181,10 @@ export default function Demineur({ rng, difficile, onDone }: GameProps) {
   // décompte), donc `performance.now()` ici ≈ départ du chrono de l'épreuve.
   const startRef = useRef(performance.now());
 
+  useEffect(() => {
+    if (boom !== null) joueEpreuve('demineur', 'explosion');
+  }, [boom]);
+
   function finish(win: boolean) {
     if (doneRef.current) return;
     doneRef.current = true;
@@ -249,6 +255,7 @@ export default function Demineur({ rng, difficile, onDone }: GameProps) {
   return (
     <div className="game-area">
       <div
+        data-mode={mode}
         className={`cellgrid ms-grid${difficile ? ' grand' : ''}`}
         style={{ gridTemplateColumns: `repeat(${N}, 1fr)` }}
         onContextMenu={(e) => e.preventDefault()}
@@ -274,9 +281,9 @@ export default function Demineur({ rng, difficile, onDone }: GameProps) {
             ) : s === 'open' ? (
               mines[i] ? <SymMine size={16} /> : adj[i] > 0 ? adj[i] : ''
             ) : !commence && i === depart ? (
-              <svg className="ms-croix" viewBox="0 0 24 24" aria-hidden>
-                <path d="M4 4 L20 20 M20 4 L4 20" />
-              </svg>
+              <span className="ms-croix">
+                <Sprite nom="croix" teinte="#e2574c" />
+              </span>
             ) : (
               ''
             )}

@@ -35,6 +35,13 @@ export interface Settings {
   /** Afficher les consignes pendant un run et à l'entraînement : la ligne de
    *  règles au-dessus du plateau et les rappels d'aide dans les épreuves. */
   consignes: boolean;
+  /** Son général : le haut-parleur de la barre du haut coupe tout d'un geste,
+   *  sans perdre le choix fait entre musique et bruitages. */
+  son: boolean;
+  musique: boolean;
+  bruitages: boolean;
+  /** 0 à 100 */
+  volume: number;
 }
 
 const K_RUNS = 'game7le:runs';
@@ -203,11 +210,15 @@ export function loadSettings(): Settings {
     /* défauts */
   }
   return {
-    theme: s.theme ?? 'dark',
+    theme: s.theme ?? 'light',
     pseudo: s.pseudo ?? 'Vous',
     badge: s.badge ?? '',
     chrono: s.chrono ?? true,
     consignes: s.consignes ?? true,
+    son: s.son ?? true,
+    musique: s.musique ?? true,
+    bruitages: s.bruitages ?? true,
+    volume: s.volume ?? 60,
   };
 }
 

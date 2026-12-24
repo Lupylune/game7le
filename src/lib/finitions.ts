@@ -11,7 +11,6 @@ import { useEffect, useLayoutEffect, type RefObject } from 'react';
 
 /** Blocs qui se dévoilent en entrant dans la fenêtre. */
 const SELECTEUR_REVELATION = [
-  '.accueil-defi',
   '.lb',
   '.rule-card',
   '.stat-tile',
@@ -34,7 +33,7 @@ const EXCLUS = '.game-area, .zone-epreuve, .lecteur, .solutions-a-onglets';
 
 /** Cartes qui portent la lueur au survol — garder aligné avec styles.css. */
 const SELECTEUR_LUEUR =
-  '.tirage-carte, .accueil-defi, .rule-card, .stat-tile, .game-card, .badge-carte, .nouveaute-item';
+  '.tirage-carte, .rule-card, .stat-tile, .game-card, .badge-carte, .nouveaute-item';
 
 /** Au-delà, les blocs entrés ensemble arrivent tous au même retard. */
 const DECALAGE_MAX = 8;

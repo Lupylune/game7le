@@ -1,13 +1,19 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
+const lettres = {
+  x: 300,
+  textAnchor: 'middle' as const,
+  style: { fontFamily: "'Pixelify Sans', monospace", fontSize: 140, fontWeight: 700 },
+};
+
 /**
- * Logotype « Game7le » avec dégradé braise, repris du site original.
+ * Logotype « Game7le » en lettres pixel (couleurs : `.logo-*`, styles.css).
  *
  * Centré (par défaut), le mot flotte au milieu d'un cadre de 600 × 190 qui lui
  * laisse de l'air de chaque côté. Aligné à gauche (`centre={false}`), ces
  * marges décaleraient le mot par rapport au texte qui l'accompagne : le cadre
  * est alors recadré sur le mot lui-même (mesuré une fois la police chargée),
- * et `height` devient la hauteur des lettres. Le halo déborde (`overflow`).
+ * et `height` devient la hauteur des lettres. Le contour déborde (`overflow`).
  */
 export default function Logo({ height = 90, centre = true }: { height?: number; centre?: boolean }) {
   const motRef = useRef<SVGTextElement>(null);
@@ -43,38 +49,13 @@ export default function Logo({ height = 90, centre = true }: { height?: number; 
         overflow: 'visible',
       }}
     >
-      <defs>
-        <linearGradient id="braise" x1="0" y1="170" x2="0" y2="60" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#9a1808" />
-          <stop offset="28%" stopColor="#d44418" />
-          <stop offset="58%" stopColor="#f29028" />
-          <stop offset="85%" stopColor="#fcd040" />
-          <stop offset="100%" stopColor="#fff5a0" />
-        </linearGradient>
-        <filter id="halo" x="-15%" y="-60%" width="130%" height="220%">
-          <feGaussianBlur stdDeviation="11" />
-        </filter>
-      </defs>
-      <text
-        x="300"
-        y="150"
-        textAnchor="middle"
-        fill="url(#braise)"
-        filter="url(#halo)"
-        opacity="0.7"
-        style={{ fontFamily: 'var(--font-display)', fontSize: 92 }}
-      >
+      {/* Extrusion en marches de 7 unités (un « pixel » de la fonte à cette
+          taille), puis les lettres cernées. Le 7 porte la braise. */}
+      <text {...lettres} y="157" className="logo-ombre" aria-hidden>
         Game7le
       </text>
-      <text
-        ref={motRef}
-        x="300"
-        y="150"
-        textAnchor="middle"
-        fill="url(#braise)"
-        style={{ fontFamily: 'var(--font-display)', fontSize: 92 }}
-      >
-        Game7le
+      <text {...lettres} ref={motRef} y="150" className="logo-mot">
+        Game<tspan className="logo-sept">7</tspan>le
       </text>
     </svg>
   );

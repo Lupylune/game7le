@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { pick, shuffle } from '../lib/rng';
 import { SOL6, DICO6, SOL8, DICO8 } from '../data/lexique';
+import { joueEpreuve } from '../lib/son';
 import type { GameProps } from './types';
 
 const norm = (w: string) => w.split('').sort().join('');
@@ -63,6 +64,10 @@ export default function Melimelo({ rng, difficile, onAdjust, onDone }: GameProps
       setInput('');
     }
   }
+
+  useEffect(() => {
+    if (revealIdx >= 0 && revealIdx < letters.length) joueEpreuve('melimelo', 'carte');
+  }, [revealIdx, letters.length]);
 
   return (
     <div className="game-area">

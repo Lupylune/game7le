@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import { pick, randInt } from '../lib/rng';
 import type { RNG } from '../lib/rng';
+import { formePixel, traitPixel } from '../lib/pixels';
 import type { GameProps } from './types';
 
 const W = 340;
@@ -135,6 +136,19 @@ type Result = {
   nn: Pt; // normale unitaire de la coupe (direction d'écartement de la partie 1)
 };
 
+/** Un bloc de matière en pixels ; ne se redessine pas pendant le tracé de la coupe. */
+const Bloc = memo(function Bloc({ contours, teinte }: { contours: Pt[][]; teinte: string }) {
+  const f = useMemo(() => formePixel(contours, W, H), [contours]);
+  return (
+    <>
+      <path d={f.encre} fill="#1b1016" />
+      <path d={f.corps} fill={teinte} />
+      <path d={f.clair} style={{ fill: `color-mix(in srgb, ${teinte} 55%, #fffbe8)` }} />
+      <path d={f.ombre} style={{ fill: `color-mix(in srgb, ${teinte} 68%, #2a1238)` }} />
+    </>
+  );
+});
+
 export default function Ratiole({ rng, onAdjust, onDone }: GameProps) {
   const formes = useMemo(() => Array.from({ length: N_FORMES }, () => makeShape(rng)), [rng]);
 
@@ -208,12 +222,10 @@ export default function Ratiole({ rng, onAdjust, onDone }: GameProps) {
     }
   }
 
-  // Chemin SVG multi-contours (evenodd) : extérieur + trous.
-  const pathOf = (contours: Pt[][]) =>
-    contours
-      .filter((c) => c.length >= 3)
-      .map((c) => 'M' + c.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L') + 'Z')
-      .join(' ');
+  // Un contour réduit à rien (trou resté d'un seul côté) est ignoré au rendu.
+  const entiere = useMemo(() => [outer, ...holes], [outer, holes]);
+  const morceau1 = useMemo(() => (result ? [result.p1o, ...result.p1h] : []), [result]);
+  const morceau2 = useMemo(() => (result ? [result.p2o, ...result.p2h] : []), [result]);
 
   const ECART = 20;
   const gStyle = (dir: 1 | -1): React.CSSProperties => ({
@@ -221,26 +233,7 @@ export default function Ratiole({ rng, onAdjust, onDone }: GameProps) {
       ? `translate(${result!.nn[0] * ECART * dir}px, ${result!.nn[1] * ECART * dir}px)`
       : 'translate(0px, 0px)',
     transition: 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)',
-    opacity: 0.6,
   });
-
-  // Un morceau : remplissage evenodd (trous inclus) + contour clippé à la
-  // matière. Sans le clip, l'arête de coupe de l'extérieur traverserait le vide
-  // du trou en ligne droite et ce segment resterait tracé dans les deux
-  // morceaux ; en clippant le tracé à la région pleine, la portion qui passe
-  // sur le trou disparaît, et le bord du trou reçoit son propre contour.
-  const morceau = (o: Pt[], h: Pt[][], couleur: string, id: string) => {
-    const d = pathOf([o, ...h]);
-    return (
-      <>
-        <clipPath id={id}>
-          <path d={d} fillRule="evenodd" />
-        </clipPath>
-        <path d={d} fillRule="evenodd" fill={couleur} />
-        <path d={d} fill="none" stroke={couleur} strokeWidth={2} clipPath={`url(#${id})`} />
-      </>
-    );
-  };
 
   return (
     <div className="game-area">
@@ -266,28 +259,21 @@ export default function Ratiole({ rng, onAdjust, onDone }: GameProps) {
           setDrag(null);
         }}
       >
-        {!result && (
-          <path d={pathOf([outer, ...holes])} fillRule="evenodd" fill="var(--accent)" opacity={0.55} stroke="var(--accent)" strokeWidth={2} />
-        )}
+        {!result && <Bloc contours={entiere} teinte="#e9b44c" />}
         {result && (
           <>
-            <g style={gStyle(1)}>{morceau(result.p1o, result.p1h, 'var(--success)', 'ratio-clip-1')}</g>
-            <g style={gStyle(-1)}>{morceau(result.p2o, result.p2h, 'var(--warning)', 'ratio-clip-2')}</g>
-            <text x={W / 2} y={24} textAnchor="middle" fill="var(--text)" fontWeight={700}>
+            <g style={gStyle(1)}><Bloc contours={morceau1} teinte="#6fbf73" /></g>
+            <g style={gStyle(-1)}><Bloc contours={morceau2} teinte="#ef8f4a" /></g>
+            <text x={W / 2} y={24} textAnchor="middle" className="draw-texte">
               {Math.round(result.frac * 100)} % / {Math.round((1 - result.frac) * 100)} %
             </text>
           </>
         )}
         {drag && (
-          <line
-            x1={drag.a[0]}
-            y1={drag.a[1]}
-            x2={drag.b[0]}
-            y2={drag.b[1]}
-            stroke="var(--text)"
-            strokeWidth={2}
-            strokeDasharray="6 4"
-          />
+          <>
+            <path d={traitPixel([drag.a, drag.b], 3)} fill="#1b1016" />
+            <path d={traitPixel([drag.a, drag.b], 1, 4)} fill="#fffbe8" />
+          </>
         )}
       </svg>
       <p className="muted game-aide" style={{ fontSize: 'var(--text-sm)' }}>

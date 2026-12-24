@@ -56,6 +56,26 @@ export function durees(rng: RNG, difficile = false): number[] {
 const fmt = (ms: number) => `${(ms / 1000).toFixed(2).replace('.', ',')} s`;
 const fmtPts = (p: number) => p.toFixed(1).replace('.', ',');
 
+/** Le soleil de la pulsation : trois anneaux de pixels, teintés en CSS. */
+const COTE_DISQUE = 28;
+const ANNEAUX = [14, 12.6, 9.4].map((rayon) => {
+  let d = '';
+  for (let y = 0; y < COTE_DISQUE; y++) {
+    const dy = y + 0.5 - COTE_DISQUE / 2;
+    if (Math.abs(dy) >= rayon) continue;
+    const l = Math.round(Math.sqrt(rayon * rayon - dy * dy));
+    if (l > 0) d += `M${COTE_DISQUE / 2 - l} ${y}h${2 * l}v1h${-2 * l}z`;
+  }
+  return d;
+});
+const Disque = () => (
+  <svg viewBox={`0 0 ${COTE_DISQUE} ${COTE_DISQUE}`} shapeRendering="crispEdges">
+    {ANNEAUX.map((d, i) => (
+      <path key={i} className={`anneau-${i}`} d={d} />
+    ))}
+  </svg>
+);
+
 export default function Tempo({ rng, difficile, onDone }: GameProps) {
   // Tirées une fois pour toutes : mêmes durées pour tous les joueurs du jour
   const cibles = useMemo(() => durees(rng, difficile), [rng, difficile]);
@@ -205,7 +225,9 @@ export default function Tempo({ rng, difficile, onDone }: GameProps) {
         tabIndex={-1}
         aria-label="Maintenez pour reproduire la durée"
       >
-        <span className="tempo-pulse" aria-hidden />
+        <span className="tempo-pulse" aria-hidden>
+          <Disque />
+        </span>
         <span className="tempo-texte">
           {phase === 'pulsation' && 'mémorisez…'}
           {phase === 'pret' && (

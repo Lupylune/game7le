@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Sprite from '../components/Sprite';
 import type { RNG } from '../lib/rng';
 import { useVerrou } from '../lib/useVerrou';
 import type { GameProps } from './types';
@@ -8,7 +9,10 @@ const N = 6;
 const VERROU_S = 30;
 type Cons = Map<string, 'e' | 'd'>; // '=' ou '×' entre deux cases adjacentes
 
-const SYM = ['★', '●'];
+/** ★ et ● en sprites, partagés avec la carte de solution ; teintes posées en CSS. */
+export const SymPaire = ({ v }: { v: number }) => (
+  <Sprite nom={v === 0 ? 'etoile' : 'perle'} teinte="currentColor" />
+);
 
 function ok(g: number[], i: number, v: number, cons: Cons): boolean {
   const r = Math.floor(i / N);
@@ -175,10 +179,10 @@ export default function Paire({ rng, onAdjust, onDone }: GameProps) {
             >
               {v !== -1 &&
                 (givens.has(i) ? (
-                  <span className={`paire-sym ${v === 0 ? 'star' : 'circle'}`}>{SYM[v]}</span>
+                  <span className={`paire-sym ${v === 0 ? 'star' : 'circle'}`}><SymPaire v={v} /></span>
                 ) : (
                   <span className={`cell-pop paire-sym ${v === 0 ? 'star' : 'circle'}`} key={v}>
-                    {SYM[v]}
+                    <SymPaire v={v} />
                   </span>
                 ))}
               {right && <span className="paire-mark right">{right === 'e' ? '=' : '×'}</span>}

@@ -21,6 +21,7 @@ import {
 } from '../lib/ricochet';
 import { formatAdjust } from '../lib/time';
 import { useChronoVisible } from '../lib/usePseudo';
+import { Traces } from '../components/Sprite';
 import type { GameProps } from './types';
 
 /** Pénalités : un indice, un retour au départ de la manche. */
@@ -65,6 +66,38 @@ const TOUCHES: Record<string, Direction> = {
   ArrowDown: 'bas',
   ArrowLeft: 'gauche',
 };
+
+/** Formes des cibles, en pixels (huit de côté). */
+const FORMES: Record<string, string> = Object.fromEntries(
+  Object.entries({
+    '●': ['..####..', '.######.', '########', '########', '########', '########', '.######.', '..####..'],
+    '▲': ['...##...', '...##...', '..####..', '..####..', '.######.', '.######.', '########', '########'],
+    '■': ['########', '########', '########', '########', '########', '########', '########', '########'],
+    '⬢': ['...##...', '.######.', '########', '########', '########', '########', '.######.', '...##...'],
+    '✺': ['#..##..#', '.#.##.#.', '..####..', '########', '########', '..####..', '.#.##.#.', '#..##..#'],
+  }).map(([s, carte]) => [
+    s,
+    carte
+      .flatMap((l, y) => [...l.matchAll(/#+/g)].map((m) => `M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`))
+      .join(''),
+  ]),
+);
+
+/** Un robot, dans une case unité (partagé avec la relecture de la solution). */
+export function Robot({ i }: { i: number }) {
+  return (
+    // Trois éléments, comme les trois cercles d'avant : les runs déjà enregistrés
+    // désignent un robot par le rang de l'élément cliqué. Le dernier, transparent,
+    // rend toute la case cliquable.
+    <>
+      <rect className="ric-ombre" x={0.14} y={0.84} width={0.72} height={0.1} />
+      <g transform="translate(0.5 0.49) scale(0.0625) translate(-7 -6)" shapeRendering="crispEdges">
+        <Traces nom="robot" teinte={TEINTES[COULEURS[i]]} />
+      </g>
+      <rect x={0} y={0} width={1} height={1} fill="transparent" />
+    </>
+  );
+}
 
 /** Teinte d'une cible, vortex compris. */
 function teinteCible(cible: Cible): string {
@@ -142,7 +175,7 @@ export function DecorPlateau({
         y={taille / 2 - 1}
         width={2}
         height={2}
-        rx={0.18}
+        rx={0}
       />
 
       {/* Les seize autres cibles restent visibles mais en retrait, comme sur
@@ -161,7 +194,7 @@ export function DecorPlateau({
                 y={y + 0.02}
                 width={0.96}
                 height={0.96}
-                rx={0.2}
+                rx={0}
                 stroke={teinte}
               />
             )}
@@ -170,23 +203,31 @@ export function DecorPlateau({
               y={y + 0.08}
               width={0.84}
               height={0.84}
-              rx={0.16}
+              rx={0}
               fill={teinte}
               stroke={teinte}
             />
-            <text x={x + 0.5} y={y + 0.5} fill={teinte}>
-              {c.symbole}
-            </text>
+            <path
+              className="ric-forme"
+              d={FORMES[c.symbole]}
+              transform={`translate(${x + 0.22} ${y + 0.22}) scale(0.07)`}
+              fill={teinte}
+            />
           </g>
         );
       })}
 
       <g className="ric-murs">
+        {/* L'encre de tous les murs d'abord, la pierre ensuite : les angles se
+            raccordent sans liseré au milieu. */}
+        {murs.map((s, i) => (
+          <line key={`e${i}`} className="encre" x1={s[0]} y1={s[1]} x2={s[2]} y2={s[3]} />
+        ))}
         {murs.map((s, i) => (
           <line key={i} x1={s[0]} y1={s[1]} x2={s[2]} y2={s[3]} />
         ))}
       </g>
-      <rect className="ric-bord" x={0} y={0} width={taille} height={taille} rx={0.1} />
+      <rect className="ric-bord" x={0} y={0} width={taille} height={taille} />
     </>
   );
 }
@@ -386,9 +427,9 @@ export default function Ricochet({ rng, difficile, onAdjust, onDone }: GameProps
           </>
         )}
         Amenez <strong style={{ color: teinteCible(cible) }}>{robotAttendu(cible)}</strong> sur{' '}
-        <span className="ric-symbole" style={{ color: teinteCible(cible) }}>
-          {cible.symbole}
-        </span>{' '}
+        <svg className="ric-symbole" viewBox="0 0 8 8" role="img" aria-label={cible.symbole}>
+          <path d={FORMES[cible.symbole]} fill={teinteCible(cible)} />
+        </svg>{' '}
         · coups joués <strong className={surplus > 0 ? 'malus' : ''}>{coups}</strong>
         {/* Ce qui est encore en jeu fond à vue d'œil : c'est le seul retour
             immédiat sur un coup perdu, l'optimum lui-même n'étant jamais
@@ -460,14 +501,14 @@ export default function Ricochet({ rng, difficile, onAdjust, onDone }: GameProps
                     y={ligneDe(m.pos, taille) + 0.06}
                     width={0.88}
                     height={0.88}
-                    rx={0.12}
                   />
-                  <circle cx={x2} cy={y2} r={0.15} fill={teinte} />
-                  <circle
+                  <rect x={x2 - 0.14} y={y2 - 0.14} width={0.28} height={0.28} fill={teinte} />
+                  <rect
                     className="ric-anneau"
-                    cx={x2}
-                    cy={y2}
-                    r={0.38}
+                    x={x2 - 0.36}
+                    y={y2 - 0.36}
+                    width={0.72}
+                    height={0.72}
                     fill="none"
                     stroke={teinte}
                   />
@@ -489,13 +530,11 @@ export default function Ricochet({ rng, difficile, onAdjust, onDone }: GameProps
               if (e.key === 'Enter' || e.key === ' ') setSel(sel === i ? null : i);
             }}
           >
-            <circle className="ric-ombre" cx={0.5} cy={0.58} r={0.33} />
-            <circle cx={0.5} cy={0.5} r={0.33} fill={TEINTES[COULEURS[i]]} />
-            <circle className="ric-reflet" cx={0.41} cy={0.41} r={0.1} />
+            <Robot i={i} />
             {sel === i && (
-              <circle className="ric-halo" cx={0.5} cy={0.5} r={0.46} stroke={TEINTES[COULEURS[i]]} />
+              <rect className="ric-halo" x={0.02} y={0.02} width={0.96} height={0.96} stroke={TEINTES[COULEURS[i]]} />
             )}
-            <circle className="ric-focus" cx={0.5} cy={0.5} r={0.44} />
+            <rect className="ric-focus" x={0.06} y={0.06} width={0.88} height={0.88} />
           </g>
         ))}
       </svg>

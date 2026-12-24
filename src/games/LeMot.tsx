@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { pick } from '../lib/rng';
 import { SOL5, DICO5_SET, SOL8, DICO8_SET } from '../data/lexique';
+import { joueEpreuve } from '../lib/son';
 import type { GameProps } from './types';
 
 type LetterState = 'correct' | 'present' | 'absent';
@@ -113,6 +114,11 @@ export default function LeMot({ rng, difficile, onDone }: GameProps) {
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
   }, [onKey]);
+
+  const essais = guesses.length;
+  useEffect(() => {
+    if (essais > 0) joueEpreuve('lemot', L === 8 ? 'rangee8' : 'rangee');
+  }, [essais, L]);
 
   return (
     <div className="game-area">

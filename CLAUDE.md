@@ -138,8 +138,19 @@ the player's own wrong marks light up and a correct one never does. Echecs uses 
 highlights the piece to play for the next expected move for ~2.5s (+15s) instead of revealing the
 full line. Follow whichever pattern fits when adding a new puzzle-type game.
 
-`GameIcon.tsx` renders a hand-drawn SVG glyph per game `id` (no emoji) — add a new `case` there for
-any new game id.
+`GameIcon.tsx` renders a 12×12 one-colour pixel map per game `id` (no emoji) — add a new `PICTOS`
+entry there for any new game id.
+
+**Board look.** The « Plateaux » section at the end of `styles.css` is the single material system:
+a notched wooden frame (`--cadre`, pure box-shadows, so it never affects `--case`), parchment for
+what is read or played, stone for what is given, a hollow for what is left to fill. Reuse those
+tokens for a new game. Board letters and digits use `--font-plateau` (Press Start 2P, loaded with a
+`text=` subset: extend it in `index.html` if a board needs another glyph). Pieces and symbols are
+`src/lib/sprites.ts` character maps (draw the silhouette only, outline and shading are derived),
+rendered by `components/Sprite.tsx` and recoloured in CSS through `--sp` or `currentColor`; Reines'
+region patterns live there too. Ratiole and Tracé are drawn through `src/lib/pixels.ts`, for display
+only: scoring stays on the exact geometry. Do not remove or reorder existing children of clickable
+elements: recorded runs address them by child index.
 
 **Board sizing (`.game-area` in `src/styles.css`).** Every game's root element carries
 `.game-area`, which breaks out of the 860px reading column (`width: var(--jeu-l)` + symmetric
@@ -233,6 +244,50 @@ result differs from the recorded line. A run resumed after an interruption keeps
 épreuves already closed (`game7le:enregistrements-encours`); the current one restarts, marked
 `reprise`. Local recordings: `game7le:enregistrements`, 30 most recent, saved only when the run is
 the one kept for its slot (`saveRun`/`saveDefi` now return whether they stored it).
+
+### Pixel-art scenery and the journey (`src/lib/paysage.ts`, `renard.ts`, `voyage.ts`, `src/components/Scene.tsx`)
+
+One low-resolution canvas scaled up with `image-rendering: pixelated` sits behind the whole app
+(`taillePixel()` = CSS px per logical px). It shows one of **nine places**: 0 the home lake, 1–7 one
+per épreuve, 8 (`SANCTUAIRE`) the dawn shrine with the chest. Épreuve `n` is played in place `n + 1`;
+a fox runs there during the transition that precedes it (and sleeps by the fire on the home page). No image assets, all seeded.
+
+- `paysage.ts` — each `Lieu` is a palette plus painters for transparent planes (`ciel`, `loin`,
+  `milieu`, `sol`), painted once per size/theme. Planes overflow the screen (`Gabarit.M` / `MS`) and
+  their reliefs sink or dissolve in that margin, which is what makes two places join seamlessly.
+  To add one: append to `CONTREES` **and** to `MORCEAUX` in `son.ts` (same order). Night theme tints
+  every place except the lake, which has its own palette.
+- `renard.ts` — the manga-style fox, built from shapes rasterized without anti-aliasing, then
+  outlined; every pose (gallop, lying down with a movable head and an expression, flat on
+  the ground) comes from the same few functions, cached per pose. Poses only: the timelines
+  (`repose`, `gagne`, `perd`, `dort`) live in `voyage.ts`, and a win or a loss must fit in the
+  `trajet.delai` that `RunPage` leaves before the fox runs off.
+- `voyage.ts` — pages declare a `Cadre` (place, fox, veil, optional `trajet`) with `poseCadre()`;
+  `null` hands back to the page default. `Metteur` draws it, each plane scrolling at its own speed.
+  The next place is painted during the verdict pause so nothing hitches mid-scroll.
+- `Scene.tsx` — 60 fps while the fox runs or reacts to a loss (8 s), 8 fps otherwise **including during an épreuve** (idle fox,
+  `Lieu.vivant` and `Lieu.air`; keep `vivant` cheap, it runs next to a timed game), static under
+  `prefers-reduced-motion`.
+
+Place backgrounds can be very bright: text over them needs a panel (`.run-header`, `.transition`,
+`.prose`…) or the veil. Visual rules: 2px radii, hard offset shadows only, display font for titles and
+buttons, mono for reading. Pixelify Sans' own digits are ambiguous (5/S, 2/8), so `--font-display`
+takes its digits from Silkscreen, loaded with `text=0123456789`.
+
+### Sound (`src/lib/son.ts`, `bruitages.ts`, `synthe.ts`)
+
+Music and effects are synthesized with Web Audio — no audio files, everything original. `MORCEAUX`
+holds one tune per place, in journey order, as text (one token per eighth note; the bar length is
+`arpege.length`, and `basse`, `rythme` and every bar of `chant` must match it), scheduled 350 ms
+ahead. `ambianceLieu(place, jeu)` picks the tune, lowers it during an épreuve, and silences it for
+Tempo, where a beat would give durations away. Each game has its own
+material (`bruitages.ts`: earth, wood, chalk, glass…): `duGeste()` / `duTexte()` map a pointer
+gesture or a key to a sound from the DOM *before* the game handles it, so a new game needs a recipe
+plus a `case` in those two; sounds that no gesture starts (mine, revealed letter, flipped row) go
+through `joueEpreuve()`, silent during replays. Rules: board sounds, heard hundreds of times per
+run, stay short and quiet, and never tell whether a move is right or wrong; adjustment sounds stay silent when the stopwatch is hidden; only trusted events make
+noise, so run replays are mute. Settings: `son` (master, top-bar button), `musique`, `bruitages`,
+`volume`.
 
 ### Optional Supabase backend (`src/lib/supabase.ts`, `src/lib/sync.ts`, `supabase/schema.sql`)
 
@@ -328,7 +383,7 @@ banded; the smoothing never replaces the raw data, the tooltip and the table giv
 counts) and `CourbeJours` — hand-rolled inline SVG (no charting dependency). Conventions to
 preserve when touching them: **`--chart-com` (blue) is always
 the community and `--chart-moi` (terracotta) always you** — the pair is *computed*, not eyeballed
-(lightness band, chroma floor, protan/deutan ΔE ≥ 15, ≥ 3:1 on the card surface, in both themes),
+(lightness band, chroma floor, protan/deutan ΔE ≥ 15, ≥ 3:1 on the panel surface),
 so don't hand-tune the hex values; thin marks (2px lines, r=4 dots ringed with 2px of background,
 bars ≤ 24px with a 2px background gap and a rounded top only), solid hairline grid in `--border`,
 direct labels only on series ends (with a collision guard) and reference lines, `tabular-nums` text

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { JEUX, JEU_PAR_ID } from '../games';
 import { todayStr } from '../lib/rng';
@@ -6,6 +6,9 @@ import type { GameDef, GameResult } from '../games/types';
 import { seededRng } from '../lib/rng';
 import { formatAdjust, formatMs } from '../lib/time';
 import { VERDICTS } from '../lib/verdicts';
+import { SANCTUAIRE } from '../lib/paysage';
+import { ambianceLieu, joue } from '../lib/son';
+import { poseCadre } from '../lib/voyage';
 import GameIcon from '../components/GameIcon';
 
 /**
@@ -118,12 +121,28 @@ export function EntrainementJeu() {
   // Compte à rebours de 3 s avant le début, comme dans le run
   useEffect(() => {
     if (count <= 0) return;
+    joue('decompte');
     const t = setTimeout(() => {
-      if (count === 1) setStartAt(performance.now());
+      if (count === 1) {
+        setStartAt(performance.now());
+        joue('depart');
+      }
       setCount((c) => c - 1);
     }, 1000);
     return () => clearTimeout(t);
   }, [count]);
+
+  // Chaque jeu s'entraîne dans son propre lieu, avec le renard et l'air du coin
+  const decor = jeu ? 1 + (JEUX.indexOf(jeu) % (SANCTUAIRE - 1)) : 0;
+  const enPause = count > 0 || !!result;
+  const humeur = result?.status ?? null;
+  useLayoutEffect(() => {
+    if (decor) poseCadre({ lieu: decor, renard: 'la', voile: enPause ? 0.1 : 0.62, humeur });
+  }, [decor, enPause, humeur]);
+  useEffect(() => () => poseCadre(null), []);
+  const jeuEnCours = result ? null : (jeu?.id ?? null);
+  useEffect(() => ambianceLieu(decor, jeuEnCours), [decor, jeuEnCours]);
+  useEffect(() => () => ambianceLieu(0, null), []);
 
   if (!jeu)
     return (
@@ -203,8 +222,11 @@ export function EntrainementJeu() {
             key={`${nonce}-${difficile}`}
             rng={rng}
             difficile={difficile}
-            onAdjust={() => {}}
-            onDone={(r) => setResult({ ...r, ms: performance.now() - startAt })}
+            onAdjust={(ms) => ms !== 0 && joue(ms < 0 ? 'bonus' : 'malus')}
+            onDone={(r) => {
+              joue(r.status === 'success' ? 'victoire' : r.status === 'fail' ? 'defaite' : 'passe');
+              setResult({ ...r, ms: performance.now() - startAt });
+            }}
           />
         </>
       )}

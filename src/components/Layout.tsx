@@ -1,17 +1,25 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useEnteteDefilee, useLueur, useRevelations } from '../lib/finitions';
+import { brancheSon } from '../lib/son';
 import { loadSettings, saveSettings } from '../lib/storage';
-import { useConsignesVisibles, usePseudo } from '../lib/usePseudo';
+import { useConsignesVisibles, usePseudo, useSonActif } from '../lib/usePseudo';
 import { useBadgeEpingle } from '../lib/useBadges';
-import Braises from './Braises';
 import Nouveautes from './Nouveautes';
 import PseudoModal from './PseudoModal';
+import Scene from './Scene';
 
 function toggleTheme() {
   const s = loadSettings();
-  const cur = document.documentElement.dataset.theme ?? 'dark';
+  const cur = document.documentElement.dataset.theme ?? 'light';
   saveSettings({ ...s, theme: cur === 'dark' ? 'light' : 'dark' });
+}
+
+function basculeSon() {
+  const s = loadSettings();
+  // rallumer après avoir tout décoché un à un doit bien rendre du son
+  const muet = !s.musique && !s.bruitages;
+  saveSettings({ ...s, son: !s.son, ...(!s.son && muet ? { musique: true, bruitages: true } : {}) });
 }
 
 export default function Layout() {
@@ -34,9 +42,11 @@ export default function Layout() {
   useEnteteDefilee(enteteRef);
   useRevelations(contenuRef, pathname);
   useLueur();
+  const son = useSonActif();
+  useEffect(() => brancheSon(), []);
   return (
     <div className={consignes ? 'page' : 'page sans-consignes'}>
-      <Braises />
+      <Scene />
       <PseudoModal />
       <header className="top-bar" ref={enteteRef}>
         <Link to="/" className="marque">
@@ -50,6 +60,18 @@ export default function Layout() {
               <path d="M4.5 20.5 C5.5 16.5 8.5 14.5 12 14.5 C15.5 14.5 18.5 16.5 19.5 20.5" />
             </svg>
           </Link>
+          <button
+            className="icon-btn"
+            aria-label="Son"
+            aria-pressed={son}
+            title={son ? 'Couper le son' : 'Remettre le son'}
+            onClick={basculeSon}
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 9.5 V14.5 H7.5 L12 18.5 V5.5 L7.5 9.5 Z" fill="currentColor" />
+              {son ? <path d="M15.5 9 A4.2 4.2 0 0 1 15.5 15 M18.2 6.2 A8.2 8.2 0 0 1 18.2 17.8" /> : <path d="M16 9.5 L21 14.5 M21 9.5 L16 14.5" />}
+            </svg>
+          </button>
           <button className="icon-btn" aria-label="Changer de thème" title="Changer de thème" onClick={toggleTheme}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />

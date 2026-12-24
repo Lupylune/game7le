@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { pick } from '../lib/rng';
+import { traitPixel } from '../lib/pixels';
 import type { GameProps } from './types';
 
 // « Comète » qui parcourt la forme : taille du segment visible et durée du tour
@@ -209,8 +210,6 @@ export default function Trace({ rng, onAdjust, onDone }: GameProps) {
     );
   }
 
-  const path = (pts: Pt[]) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
-
   return (
     <div className="game-area">
       <svg
@@ -233,14 +232,14 @@ export default function Trace({ rng, onAdjust, onDone }: GameProps) {
         }}
       >
         {segment.length > 1 && (
-          <path d={path(segment)} fill="none" stroke="var(--text-muted)" strokeWidth={2.5} strokeLinecap="round" />
+          <path d={traitPixel(segment, 3)} fill="#f3e8cf" />
         )}
         {acc !== null && (
-          <path d={path(shape.pts)} fill="none" stroke="var(--text-muted)" strokeWidth={2.5} strokeLinecap="round" strokeDasharray="6 6" opacity={0.7} />
+          <path d={traitPixel([...shape.pts, shape.pts[0]], 2, 5)} fill="#f3e8cf" opacity={0.75} />
         )}
-        {stroke.length > 1 && <path d={path(stroke)} fill="none" stroke="var(--accent)" strokeWidth={3} strokeLinecap="round" />}
+        {stroke.length > 1 && <path d={traitPixel(stroke, 3)} fill="var(--accent)" />}
         {acc !== null && (
-          <text x={CX} y={30} textAnchor="middle" fill="var(--text)" fontWeight={700} fontSize={22}>
+          <text x={CX} y={30} textAnchor="middle" className="draw-texte">
             {acc.toFixed(0)} %
           </text>
         )}

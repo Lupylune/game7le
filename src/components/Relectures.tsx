@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { GLYPHES, estBlanche, lectureEchecs } from '../games/Echecs';
-import { DecorPlateau } from '../games/Ricochet';
+import { Piece, estBlanche, lectureEchecs } from '../games/Echecs';
+import { DecorPlateau, Robot } from '../games/Ricochet';
 import { COULEURS, TEINTES, colDe, deplace, ligneDe, type Enigme } from '../lib/ricochet';
 import { useLecture } from '../lib/useLecture';
 
@@ -82,7 +82,7 @@ export function RelectureEchecs({ rng, defi }: { rng: () => number; defi: boolea
             className={`chess-piece relecture-piece ${estBlanche(p) ? 'w' : 'b'}`}
             style={{ '--col': vue(sq) % 8, '--lig': Math.floor(vue(sq) / 8) } as React.CSSProperties}
           >
-            {GLYPHES[p.toLowerCase()]}
+            <Piece p={p} />
           </span>
         ))}
       </div>
@@ -152,9 +152,7 @@ export function RelectureRicochet({ enigme }: { enigme: Enigme }) {
             className="ric-robot relecture-robot"
             transform={`translate(${colDe(pos, taille)} ${ligneDe(pos, taille)})`}
           >
-            <circle className="ric-ombre" cx={0.5} cy={0.58} r={0.33} />
-            <circle cx={0.5} cy={0.5} r={0.33} fill={TEINTES[COULEURS[i]]} />
-            <circle className="ric-reflet" cx={0.41} cy={0.41} r={0.1} />
+            <Robot i={i} />
           </g>
         ))}
       </svg>

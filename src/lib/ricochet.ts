@@ -47,10 +47,10 @@ export type Couleur = (typeof COULEURS)[number];
 
 /** Teintes reprises de la palette des régions de Reines : lisibles sur les deux thèmes. */
 export const TEINTES: Record<Couleur, string> = {
-  rouge: '#c45a5a',
-  vert: '#7aa05a',
-  bleu: '#5a7fc4',
-  jaune: '#c4a45a',
+  rouge: '#e8604f',
+  vert: '#7cc455',
+  bleu: '#5f9cf0',
+  jaune: '#f2c23e',
 };
 
 /** Symboles du plateau officiel, plus le vortex atteignable par n'importe quel robot. */
@@ -63,7 +63,7 @@ const SYMBOLES = {
 } as const;
 
 /** Couleur neutre du vortex : il n'appartient à aucun robot. */
-export const TEINTE_VORTEX = '#8d8d8d';
+export const TEINTE_VORTEX = '#c9b8d8';
 
 export interface Cible {
   /** Case visée, indexée par `ligne * TAILLE + colonne`. */

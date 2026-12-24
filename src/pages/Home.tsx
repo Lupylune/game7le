@@ -4,6 +4,7 @@ import Logo from '../components/Logo';
 import HauteurFluide from '../components/HauteurFluide';
 import GameIcon, { SymChrono, SymEtincelle, SymFlamme } from '../components/GameIcon';
 import BalleDeFoin from '../components/BalleDeFoin';
+import IconePixel from '../components/IconePixel';
 import CompteARebours from '../components/CompteARebours';
 import CompteurMs from '../components/CompteurMs';
 import LigneClassement from '../components/LigneClassement';
@@ -98,35 +99,10 @@ export default function Home() {
 
   return (
     <div>
-      <section className="accueil-hero">
-        <div className="accueil-intro">
-          <Logo height={56} centre={false} />
+      <header className="accueil-tete">
+        <Logo height={120} />
+        <div className="accueil-legende">
           <p className="tagline">{tagline}</p>
-          {myRun ? (
-            <div className="accueil-fait">
-              <span className="muted">Votre temps du jour</span>
-              <span className="time">
-                {formatMs(myRun.totalMs)} {myRun.flawless && <SymEtincelle size={22} />}
-              </span>
-              <button
-                type="button"
-                className="btn btn-primary btn-accueil"
-                aria-expanded={solJour}
-                onClick={garde(() => setSolJour((v) => !v))}
-              >
-                {solJour ? 'Revoir le tirage' : 'Voir les solutions'}
-              </button>
-            </div>
-          ) : (
-            <div className="accueil-actions">
-              <Link to="/jouer" className="btn btn-primary btn-accueil">
-                {enCours ? 'Reprendre le Game7le du jour' : 'Lancer le Game7le du jour'}
-              </Link>
-              <Link to="/comment-jouer" className="btn btn-contour btn-accueil">
-                Comment jouer
-              </Link>
-            </div>
-          )}
           <p className="hero-date">
             {formatDateCourte(date)}
             {streak > 0 && (
@@ -143,6 +119,84 @@ export default function Home() {
             )}
           </p>
         </div>
+      </header>
+
+      <section className="accueil-jeu" aria-label="Jouer">
+        <div className="touches">
+          {myRun ? (
+            <button
+              type="button"
+              className="touche accueil-fait"
+              aria-expanded={solJour}
+              onClick={garde(() => setSolJour((v) => !v))}
+            >
+              <IconePixel dessin="solution" />
+              <span className="touche-nom time">
+                {formatMs(myRun.totalMs)} {myRun.flawless && <SymEtincelle size={20} />}
+              </span>
+              <span className="touche-aide">
+                {solJour ? 'votre temps · revoir le tirage' : 'votre temps · voir les solutions'}
+              </span>
+            </button>
+          ) : (
+            <Link to="/jouer" className="touche">
+              <IconePixel dessin="jouer" />
+              <span className="touche-nom">Défi du jour</span>
+              <span className="touche-aide">
+                {enCours ? 'reprendre le run en cours' : `${JEUX_PAR_JOUR} épreuves, un seul chrono`}
+              </span>
+            </Link>
+          )}
+          {myDefi ? (
+            <button
+              type="button"
+              className="touche touche-brique"
+              aria-expanded={solDefi}
+              onClick={garde(() => setSolDefi((v) => !v))}
+            >
+              <IconePixel dessin="defi" />
+              <span className="touche-nom">
+                {formatMs(myDefi.totalMs)} {myDefi.flawless && <SymEtincelle size={20} />}
+              </span>
+              <span className="touche-aide">
+                {solDefi ? 'défi difficile · masquer' : 'défi difficile · solutions'}
+              </span>
+            </button>
+          ) : (
+            <Link to="/defi" className="touche touche-brique">
+              <IconePixel dessin="defi" />
+              <span className="touche-nom">Défi difficile</span>
+              <span className="touche-aide">
+                {enCoursDefi ? (
+                  'reprendre le run en cours'
+                ) : (
+                  <CompteARebours cible={prochainDefi} libelle="de la semaine, encore" court />
+                )}
+              </span>
+            </Link>
+          )}
+          <Link to="/entrainement" className="touche touche-mousse">
+            <IconePixel dessin="cible" />
+            <span className="touche-nom">Entraînement</span>
+            <span className="touche-aide">chaque jeu à volonté</span>
+          </Link>
+          <Link to="/classement" className="touche touche-lagune">
+            <IconePixel dessin="coupe" />
+            <span className="touche-nom">Classement</span>
+            <span className="touche-aide">jour, semaine, mois</span>
+          </Link>
+        </div>
+
+        <HauteurFluide>
+          {solDefi && myDefi && (
+            <div className={`tirage-carte${entree}`}>
+              <div className="tirage-entete">
+                <span>Solutions du défi difficile</span>
+              </div>
+              <Solutions date={lundi} ids={jeuxDefiSemaine(lundi).map((j) => j.id)} defi onglets />
+            </div>
+          )}
+        </HauteurFluide>
 
         <HauteurFluide className="accueil-tirage">
           {solJour && myRun ? (
@@ -210,58 +264,9 @@ export default function Home() {
               {!myRun && (
                 <p className="tirage-legende">
                   Les épreuves se révèlent une à une, chrono lancé. Bonus et pénalités s’ajoutent au
-                  temps total.
+                  temps total. <Link to="/comment-jouer">Comment jouer</Link>
                 </p>
               )}
-            </div>
-          )}
-        </HauteurFluide>
-      </section>
-
-      <section className="accueil-defi" aria-label="Défi difficile de la semaine">
-        <div className="accueil-defi-ligne">
-          <SymFlamme size={26} />
-          <div className="accueil-defi-texte">
-            <h2>Défi difficile de la semaine</h2>
-            <p>
-              {myDefi ? (
-                <>
-                  Votre temps :{' '}
-                  <strong className="accueil-defi-temps">
-                    {formatMs(myDefi.totalMs)} {myDefi.flawless && <SymEtincelle size={14} />}
-                  </strong>
-                </>
-              ) : (
-                <>
-                  {JEUX_PAR_JOUR} épreuves en variante corsée, même tirage jusqu'à lundi. Seuil
-                  SANS-FAUTE à 8 min.
-                </>
-              )}
-            </p>
-          </div>
-          <div className="accueil-defi-echeance">
-            <span>Nouveau défi dans</span>
-            <CompteARebours cible={prochainDefi} libelle="" court />
-          </div>
-          {myDefi ? (
-            <button
-              type="button"
-              className="btn btn-defi-contour"
-              aria-expanded={solDefi}
-              onClick={garde(() => setSolDefi((v) => !v))}
-            >
-              {solDefi ? 'Masquer les solutions' : 'Solutions'}
-            </button>
-          ) : (
-            <Link to="/defi" className="btn btn-defi-contour">
-              {enCoursDefi ? 'Reprendre le défi' : 'Relever le défi'}
-            </Link>
-          )}
-        </div>
-        <HauteurFluide>
-          {solDefi && myDefi && (
-            <div className={`accueil-defi-solutions${entree}`}>
-              <Solutions date={lundi} ids={jeuxDefiSemaine(lundi).map((j) => j.id)} defi onglets />
             </div>
           )}
         </HauteurFluide>

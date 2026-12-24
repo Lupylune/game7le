@@ -1,16 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Favicon « G7 » : dégradé braise du logotype sur fond sombre du site. -->
-  <defs>
-    <linearGradient id="braise" x1="0" y1="54" x2="0" y2="14" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#9a1808"/>
-      <stop offset="28%" stop-color="#d44418"/>
-      <stop offset="58%" stop-color="#f29028"/>
-      <stop offset="85%" stop-color="#fcd040"/>
-      <stop offset="100%" stop-color="#fff5a0"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="#1c1e26"/>
-  <text x="32" y="45" text-anchor="middle"
-    font-family="'Rubik Mono One', ui-monospace, Menlo, 'DejaVu Sans Mono', monospace"
-    font-weight="700" font-size="34" letter-spacing="-2" fill="url(#braise)">G7</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <!-- Favicon : le 7 braise du logotype, en pixels. -->
+  <path fill="#141a22" d="M0 0h16v16H0z"/>
+  <path fill="#24506a" d="M1 1h14v14H1z"/>
+  <path fill="#141a22" d="M3 3h10v5h-1v2h-1v2h-1v2H5v-3h1V9h1V8H3z"/>
+  <path fill="#ff8a2a" d="M4 4h8v3h-1v2h-1v2H9v2H6v-2h1V9h1V7H4z"/>
 </svg>

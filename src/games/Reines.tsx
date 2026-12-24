@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { shuffle, type RNG } from '../lib/rng';
 import { SymCouronne } from '../components/GameIcon';
+import Sprite from '../components/Sprite';
+import { styleRegion } from '../lib/sprites';
 import type { GameProps } from './types';
 
 const N_NORMAL = 6;
@@ -186,10 +188,9 @@ export default function Reines({ rng, difficile, onAdjust, onDone }: GameProps) 
         {grid.map((v, i) => (
           <div
             key={i}
+            data-v={v}
             className={`cell${wrong.has(i) ? ' error' : ''}`}
-            style={{
-              background: `color-mix(in srgb, var(--queens-r${regions[i] + 1}) 55%, var(--bg))`,
-            }}
+            style={styleRegion(regions, i, N)}
             onClick={() =>
               setGrid((g) => {
                 const n = g.slice();
@@ -201,7 +202,7 @@ export default function Reines({ rng, difficile, onAdjust, onDone }: GameProps) 
           >
             {v !== 0 && (
               <span className="cell-pop" key={v}>
-                {v === 1 ? '×' : <SymCouronne />}
+                {v === 1 ? <Sprite nom="croix" teinte="#f3e8cf" /> : <SymCouronne />}
               </span>
             )}
           </div>

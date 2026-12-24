@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { loadSettings, resetAll, saveSettings, type Settings } from '../lib/storage';
+import { useEffect, useState } from 'react';
+import { EV_SETTINGS, loadSettings, resetAll, saveSettings, type Settings } from '../lib/storage';
 
 export default function Parametres() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
@@ -11,20 +11,36 @@ export default function Parametres() {
     saveSettings(next);
   };
 
+  // Le son et le thème se changent aussi depuis la barre du haut : sans cette
+  // écoute, le prochain réglage d'ici écraserait ce qu'on vient d'y choisir.
+  useEffect(() => {
+    const relit = () => setSettings(loadSettings());
+    window.addEventListener(EV_SETTINGS, relit);
+    return () => window.removeEventListener(EV_SETTINGS, relit);
+  }, []);
+
+  // Son coupé en haut : allumer un canal rallume le son avec ce seul canal.
+  const basculeCanal = (canal: 'musique' | 'bruitages') =>
+    update(
+      settings.son
+        ? { [canal]: !settings[canal] }
+        : { son: true, musique: false, bruitages: false, [canal]: true },
+    );
+
   return (
     <div className="prose" style={{ maxWidth: 560 }}>
       <h1>Paramètres</h1>
       <div className="settings-row">
         <label>
           Thème
-          <span className="hint">Sombre par défaut, comme il se doit.</span>
+          <span className="hint">L'heure qu'il est dans le décor.</span>
         </label>
         <select
           value={settings.theme}
           onChange={(e) => update({ theme: e.target.value as Settings['theme'] })}
         >
-          <option value="dark">Sombre</option>
-          <option value="light">Clair</option>
+          <option value="dark">Nuit</option>
+          <option value="light">Crépuscule</option>
           <option value="system">Système</option>
         </select>
       </div>
@@ -38,6 +54,56 @@ export default function Parametres() {
           value={settings.pseudo}
           maxLength={20}
           onChange={(e) => update({ pseudo: e.target.value })}
+        />
+      </div>
+      <div className="settings-row">
+        <label id="label-musique">
+          Musique
+          <span className="hint">Un air à l'accueil, puis un par lieu traversé pendant les épreuves.</span>
+        </label>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={settings.son && settings.musique}
+          aria-labelledby="label-musique"
+          className={`switch${settings.son && settings.musique ? ' actif' : ''}`}
+          onClick={() => basculeCanal('musique')}
+        >
+          <span className="switch-etat">{settings.son && settings.musique ? 'Oui' : 'Non'}</span>
+          <span className="switch-piste" aria-hidden>
+            <span className="switch-pastille" />
+          </span>
+        </button>
+      </div>
+      <div className="settings-row">
+        <label id="label-bruitages">
+          Bruitages
+          <span className="hint">Touches, compte à rebours, verdicts.</span>
+        </label>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={settings.son && settings.bruitages}
+          aria-labelledby="label-bruitages"
+          className={`switch${settings.son && settings.bruitages ? ' actif' : ''}`}
+          onClick={() => basculeCanal('bruitages')}
+        >
+          <span className="switch-etat">{settings.son && settings.bruitages ? 'Oui' : 'Non'}</span>
+          <span className="switch-piste" aria-hidden>
+            <span className="switch-pastille" />
+          </span>
+        </button>
+      </div>
+      <div className="settings-row">
+        <label htmlFor="volume">Volume</label>
+        <input
+          id="volume"
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={settings.volume}
+          onChange={(e) => update({ volume: Number(e.target.value) })}
         />
       </div>
       <div className="settings-row">

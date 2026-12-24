@@ -4,11 +4,12 @@ import { JEU_PAR_ID } from '../games';
 import { SOL5, SOL6, DICO6, SOL8, DICO8 } from '../data/lexique';
 import { CROISES } from '../data/croises';
 import { genCroise } from '../lib/croisesgen';
-import { generate as genPaire } from '../games/Paire';
+import { SymPaire, generate as genPaire } from '../games/Paire';
 import { generate as genSudoku } from '../games/Sudoku';
 import { generate as genReines } from '../games/Reines';
 import { generate as genNono } from '../games/Nonogramme';
 import { cibleDe } from '../lib/geo';
+import { styleRegion } from '../lib/sprites';
 import { genRicochet } from '../lib/ricochet';
 import { POKEMONS } from '../data/pokemon';
 import GameIcon, { SymCouronne } from './GameIcon';
@@ -71,7 +72,7 @@ function solutionDe(id: string, date: string, defi: boolean): ReactNode | null {
           n={6}
           cells={sol.map((v) => ({
             contenu: (
-              <span className={`paire-sym ${v === 0 ? 'star' : 'circle'}`}>{v === 0 ? '★' : '●'}</span>
+              <span className={`paire-sym ${v === 0 ? 'star' : 'circle'}`}><SymPaire v={v} /></span>
             ),
           }))}
         />
@@ -91,9 +92,9 @@ function solutionDe(id: string, date: string, defi: boolean): ReactNode | null {
       return (
         <MiniGrille
           n={N}
-          cells={regions.map((reg, i) => ({
+          cells={regions.map((_, i) => ({
             contenu: sol.has(i) ? <SymCouronne size={14} /> : '',
-            style: { background: `color-mix(in srgb, var(--queens-r${reg + 1}) 55%, var(--bg))` },
+            style: styleRegion(regions, i, N),
           }))}
         />
       );
@@ -103,7 +104,7 @@ function solutionDe(id: string, date: string, defi: boolean): ReactNode | null {
       return (
         <MiniGrille
           n={N}
-          cells={pattern.map((v) => ({ style: v === 1 ? { background: 'var(--text)' } : undefined }))}
+          cells={pattern.map((v) => ({ classe: v === 1 ? 'plein' : '' }))}
         />
       );
     }

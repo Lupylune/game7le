@@ -52,6 +52,11 @@ export default function APropos() {
         </a>
         .
       </p>
+      <h2>Son</h2>
+      <p className="muted">
+        La musique et les bruitages sont originaux, écrits pour Game7le et synthétisés en direct par
+        votre navigateur.
+      </p>
       <h2>Sources lexicales</h2>
       <p className="muted">
         Les mots de « Le Mot », « Mélimélo » et des « Mini Croisés » proviennent de{' '}
