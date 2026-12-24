@@ -138,7 +138,7 @@ export default function Home() {
               </span>
             </button>
           ) : (
-            <Link to="/jouer" className="touche">
+            <Link to="/jouer" state={{ lancer: true }} className="touche">
               <IconePixel dessin="jouer" />
               <span className="touche-nom">Défi du jour</span>
               <span className="touche-aide">
@@ -162,7 +162,7 @@ export default function Home() {
               </span>
             </button>
           ) : (
-            <Link to="/defi" className="touche touche-brique">
+            <Link to="/defi" state={{ lancer: true }} className="touche touche-brique">
               <IconePixel dessin="defi" />
               <span className="touche-nom">Défi difficile</span>
               <span className="touche-aide">

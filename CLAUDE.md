@@ -171,6 +171,9 @@ any class (`.dactylo-phrase`, `.ric-consigne`…) still decides its own width.
 ### Run flow (`src/pages/RunPage.tsx`)
 
 Central state machine: `intro` → `playing` → `results`, driving through `jeux` (the day's 7 draw).
+The home page's two buttons skip the intro (`state={{ lancer: true }}` on the link, erased from history
+as soon as read): they go straight to the countdown, or resume the run in progress. Every other way in
+(URL, reload, archives, other pages) keeps the intro.
 Notable mechanics:
 
 - The global stopwatch pauses during the 3-second transition screen shown between games (verdict

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { jeuxDefiSemaine, jeuxDuJour, JEUX_PAR_JOUR } from '../games';
 import type { GameResult } from '../games/types';
 import { lundiStr, seededRng, todayStr } from '../lib/rng';
@@ -191,6 +191,7 @@ function SkipControl({
 export default function RunPage({ defi = false }: { defi?: boolean }) {
   const params = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   // Défi hebdomadaire difficile : identifié par le lundi de la semaine en cours
   const date = defi ? lundiStr() : params.date ?? todayStr();
   const isToday = date === todayStr();
@@ -418,6 +419,20 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
     setPhase('playing');
     beginTransition(null, null, 0);
   };
+
+  // Venu des boutons de l'accueil (`state.lancer`) : pas d'écran d'intro, on file
+  // au décompte. Le drapeau est effacé de l'historique aussitôt lu, sinon un
+  // rechargement ou un retour arrière relancerait le chrono sans prévenir.
+  const lanceRef = useRef(false);
+  useLayoutEffect(() => {
+    if (lanceRef.current || !(location.state as { lancer?: boolean } | null)?.lancer) return;
+    lanceRef.current = true;
+    navigate(location.pathname, { replace: true, state: null });
+    if (reprise) reprendre();
+    else start();
+    // une seule fois, au montage
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const nextGame = useCallback(
     (line: Omit<GameLine, 'ms' | 'adjustMs'>) => {

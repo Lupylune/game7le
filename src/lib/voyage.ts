@@ -178,7 +178,7 @@ export class Metteur {
     // arrivé ne le fait pas sauter : il finit d'arriver en route.
     const dt = Math.min(100, maintenant - this.quand);
     this.quand = maintenant;
-    if (fige || (this.x === null && k.renard === 'la')) this.x = place;
+    if (fige || (this.x === null && k.renard === 'la' && !k.trajet)) this.x = place;
     else if (this.x === null) this.x = -AXE;
     const reste = place - this.x;
     if (reste !== 0) this.x = Math.min(place, this.x + ((dt * (place + AXE)) / ENTREE_MS) * Math.min(1, 0.4 + reste / 50));
