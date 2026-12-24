@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import Logo from '../components/Logo';
 import HauteurFluide from '../components/HauteurFluide';
 import GameIcon, { SymChrono, SymEtincelle, SymFlamme } from '../components/GameIcon';
-import BalleDeFoin from '../components/BalleDeFoin';
 import IconePixel from '../components/IconePixel';
 import CompteARebours from '../components/CompteARebours';
 import CompteurMs from '../components/CompteurMs';
@@ -272,77 +271,59 @@ export default function Home() {
         </HauteurFluide>
       </section>
 
-      <section className="lb" aria-label="Top 5 du jour">
-        <h2>Le top 5 du jour</h2>
-        {board && board.entries.length === 0 ? (
-          <BalleDeFoin />
-        ) : board ? (
-          <>
-            <ol>
-              {board.entries.map((e, i) => (
-                <LigneClassement
-                  key={e.pseudo}
-                  e={avecBadge(e)}
-                  rank={i + 1}
-                  deverrouille={!!myRun}
-                  podium={podium}
-                  profil={board.reel || e.pseudo === pseudo}
-                  revoir={revoyables.has(e.pseudo) ? lienRevoir(date, false, e.pseudo) : false}
-                  messageVerrou="Terminez le défi du jour pour voir le détail des temps."
-                />
-              ))}
-            </ol>
-            <p className="global-avg">
-              Moyenne du jour : {formatLong(board.avgMs)} sur{' '}
-              {board.runs.toLocaleString('fr-FR')} run{board.runs > 1 ? 's' : ''}.
-            </p>
-            <Link to="/classement" className="see-more">
-              Voir le classement complet →
-            </Link>
-          </>
-        ) : (
-          <ol aria-hidden className="lb-skeleton">
-            {Array.from({ length: 5 }, (_, i) => (
-              <li className="row" key={i} />
+      {/* Rien tant que personne n'a joué, ni pendant le chargement : un cadre
+          d'attente qui disparaît ensuite se verrait plus que son absence. */}
+      {board && board.entries.length > 0 && (
+        <section className="lb" aria-label="Top 5 du jour">
+          <h2>Le top 5 du jour</h2>
+          <ol>
+            {board.entries.map((e, i) => (
+              <LigneClassement
+                key={e.pseudo}
+                e={avecBadge(e)}
+                rank={i + 1}
+                deverrouille={!!myRun}
+                podium={podium}
+                profil={board.reel || e.pseudo === pseudo}
+                revoir={revoyables.has(e.pseudo) ? lienRevoir(date, false, e.pseudo) : false}
+                messageVerrou="Terminez le défi du jour pour voir le détail des temps."
+              />
             ))}
           </ol>
-        )}
-      </section>
+          <p className="global-avg">
+            Moyenne du jour : {formatLong(board.avgMs)} sur{' '}
+            {board.runs.toLocaleString('fr-FR')} run{board.runs > 1 ? 's' : ''}.
+          </p>
+          <Link to="/classement" className="see-more">
+            Voir le classement complet →
+          </Link>
+        </section>
+      )}
 
-      <section className="lb" aria-label="Top 5 de la semaine">
-        <h2>Le top 5 de la semaine</h2>
-        {semaine && semaine.entries.length === 0 ? (
-          <BalleDeFoin />
-        ) : semaine ? (
-          <>
-            <ol>
-              {semaine.entries.map((e, i) => (
-                <LigneClassement
-                  key={e.pseudo}
-                  e={avecBadge(e)}
-                  rank={i + 1}
-                  deverrouille={!!myRun}
-                  podium={podium}
-                  profil={semaine.reel || e.pseudo === pseudo}
-                  messageVerrou="Terminez le défi du jour pour voir le détail des temps."
-                />
-              ))}
-            </ol>
-            <p className="global-avg">
-              Moyenne de la semaine, classé par régularité.
-            </p>
-            <Link to="/classement?onglet=semaine" className="see-more">
-              Voir le classement complet →
-            </Link>
-          </>
-        ) : (
-          <ol aria-hidden className="lb-skeleton">
-            {Array.from({ length: 5 }, (_, i) => (
-              <li className="row" key={i} />
+      {semaine && semaine.entries.length > 0 && (
+        <section className="lb" aria-label="Top 5 de la semaine">
+          <h2>Le top 5 de la semaine</h2>
+          <ol>
+            {semaine.entries.map((e, i) => (
+              <LigneClassement
+                key={e.pseudo}
+                e={avecBadge(e)}
+                rank={i + 1}
+                deverrouille={!!myRun}
+                podium={podium}
+                profil={semaine.reel || e.pseudo === pseudo}
+                messageVerrou="Terminez le défi du jour pour voir le détail des temps."
+              />
             ))}
           </ol>
-        )}
-      </section>
+          <p className="global-avg">
+            Moyenne de la semaine, classé par régularité.
+          </p>
+          <Link to="/classement?onglet=semaine" className="see-more">
+            Voir le classement complet →
+          </Link>
+        </section>
+      )}
     </div>
   );
 }
