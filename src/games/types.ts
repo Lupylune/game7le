@@ -32,9 +32,14 @@ export interface Fenetre {
 export interface GameDef {
   id: string;
   nom: string;
-  regles: string; // une ligne, affichée pendant la partie
+  regles: string; // une phrase : popup « ? » de l'épreuve, liste d'entraînement
   /** Règles de la variante difficile quand elles diffèrent (défi hebdomadaire). */
   reglesDifficile?: string;
+  /** Comment on joue (gestes, code couleur…), une ligne par point, sous la règle
+   *  dans le popup « ? ». */
+  aide?: string[];
+  /** Remplace `aide` dans la variante difficile. */
+  aideDifficile?: string[];
   scoring: string; // description du barème (page « Comment jouer »)
   skip: { apresS: number; penaliteS: number } | null;
   /** Présence dans le tirage quotidien (comparée à la date du jour joué). */

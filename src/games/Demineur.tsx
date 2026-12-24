@@ -297,7 +297,7 @@ export default function Demineur({ rng, difficile, onDone }: GameProps) {
         </button>
         <span className="muted" style={{ fontSize: 'var(--text-sm)', alignSelf: 'center' }}>
           {commence
-            ? `${MINES - states.filter((s) => s === 'flag').length} mines restantes · clic droit = drapeau`
+            ? `${MINES - states.filter((s) => s === 'flag').length} mines restantes`
             : 'Creusez la case marquée pour ouvrir la grille'}
         </span>
       </div>

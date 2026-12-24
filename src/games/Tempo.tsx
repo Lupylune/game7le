@@ -269,15 +269,6 @@ export default function Tempo({ rng, difficile, onDone }: GameProps) {
           );
         })}
       </div>
-      <p className="muted game-aide" style={{ fontSize: 'var(--text-sm)' }}>
-        {phase === 'attente' || phase === 'pulsation'
-          ? 'Ressentez la durée de la pulsation — aucun décompte.'
-          : phase === 'pret' || phase === 'appui'
-            ? `Maintenez le clic (ou la barre d’espace) exactement aussi longtemps${
-                compteur ? '.' : ', à l’aveugle.'
-              }`
-            : 'Plus votre durée est proche de la cible, plus la manche rapporte.'}
-      </p>
     </div>
   );
 }

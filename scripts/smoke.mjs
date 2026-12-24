@@ -108,7 +108,7 @@ await check('/jouer', '.interstitial', 'Run — intro');
 await page.click('button.btn-primary');
 try {
   await page.waitForSelector('.transition .countdown', { timeout: 4000 });
-  await page.waitForSelector('.game-rules', { timeout: 8000 });
+  await page.waitForSelector('.game-area', { timeout: 8000 });
   const nom = (await page.textContent('.game-name'))?.trim();
   console.log(`✓ Run — première épreuve du tirage (${nom}), chrono :`, await page.textContent('.timer'));
 } catch {
@@ -121,7 +121,7 @@ await check('/defi', '.interstitial', 'Défi difficile — intro');
 await page.click('button.btn-primary');
 try {
   await page.waitForSelector('.transition .countdown', { timeout: 4000 });
-  await page.waitForSelector('.game-rules', { timeout: 8000 });
+  await page.waitForSelector('.game-area', { timeout: 8000 });
   const nom = (await page.textContent('.game-name'))?.trim();
   console.log(`✓ Défi difficile — première épreuve du tirage (${nom})`);
 } catch {

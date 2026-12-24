@@ -32,6 +32,7 @@ import {
 import { VERDICTS, type Verdict } from '../lib/verdicts';
 import { ambianceLieu, joue } from '../lib/son';
 import { useChronoVisible } from '../lib/usePseudo';
+import AideJeu from '../components/AideJeu';
 import GameIcon, { SymEtincelle } from '../components/GameIcon';
 import { prewarmAtlas } from '../games/Atlas';
 import { preconnecteAtlas } from '../lib/geo';
@@ -726,13 +727,16 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
   return (
     <div>
       <div className="run-header">
-        <div>
-          <div className="game-name">
-            <GameIcon id={jeu.id} /> {jeu.nom}
+        <div className="run-titre">
+          <div>
+            <div className="game-name">
+              <GameIcon id={jeu.id} /> {jeu.nom}
+            </div>
+            <div className="step">
+              Épreuve {index + 1} / {jeux.length}
+            </div>
           </div>
-          <div className="step">
-            Épreuve {index + 1} / {jeux.length}
-          </div>
+          <AideJeu key={jeu.id} jeu={jeu} difficile={defi} chrono={!trans} />
         </div>
         {/* Placeholder quand le chrono est masqué : la grille garde ses trois
             colonnes, donc le contrôle de passe reste aligné à droite. */}
@@ -801,7 +805,6 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
         </>
       ) : (
         <>
-          <p className="game-rules">{(defi && jeu.reglesDifficile) || jeu.regles}</p>
           {/* Enveloppe neutre (display: contents) : racine des chemins enregistrés */}
           <div ref={zoneRef} className="zone-epreuve">
             <jeu.Component

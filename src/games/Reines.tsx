@@ -208,10 +208,9 @@ export default function Reines({ rng, difficile, onAdjust, onDone }: GameProps) 
           </div>
         ))}
       </div>
-      <p className="muted game-aide" style={{ fontSize: 'var(--text-sm)' }}>
-        Une reine par ligne, colonne et région colorée · jamais deux reines qui se touchent (même
-        en diagonale) · clic : vide → reine → croix → vide
-      </p>
+      {/* Place de l'ancien rappel d'aide : les runs enregistrés désignent les
+          éléments par leur rang. */}
+      <p hidden />
       <div className="game-actions">
         <button className="btn btn-sm" onClick={verifier}>
           Vérifier (+20 s)

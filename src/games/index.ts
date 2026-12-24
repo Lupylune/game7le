@@ -45,6 +45,11 @@ export const JEUX: GameDef[] = [
     nom: 'Le Mot',
     regles: 'Devinez le mot de 5 lettres en 6 essais maximum.',
     reglesDifficile: 'Devinez le mot de 8 lettres en 6 essais maximum.',
+    aide: [
+      'Vert = lettre bien placée.',
+      'Orange = lettre présente, mais ailleurs dans le mot.',
+      'Gris = lettre absente du mot.',
+    ],
     scoring: 'Trouvé en 1–3 essais : −15 s · 4 essais : −10 s · 5 essais : −5 s · échec : +60 s',
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -67,6 +72,9 @@ export const JEUX: GameDef[] = [
     id: 'paire',
     nom: 'Paire',
     regles: '3 ★ et 3 ● par ligne et colonne, jamais 3 identiques à la suite. « = » impose l’égalité, « × » la différence.',
+    aide: [
+      'Clic sur une case : vide → ★ → ● → vide.',
+    ],
     scoring: 'Résolu : −10 s · vérification : +20 s (disponible après 30 s)',
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -89,6 +97,10 @@ export const JEUX: GameDef[] = [
     regles: 'Placez 6 reines : une par ligne, colonne et région colorée, jamais deux qui se touchent.',
     reglesDifficile:
       'Placez 8 reines : une par ligne, colonne et région colorée, jamais deux qui se touchent.',
+    aide: [
+      'Deux reines ne se touchent jamais, même en diagonale.',
+      'Clic sur une case : vide → reine → croix → vide.',
+    ],
     scoring: 'Résolu : −5 s · vérification : +20 s',
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -102,6 +114,10 @@ export const JEUX: GameDef[] = [
       'Grille 12×12, 20 mines. Creusez la case marquée en premier : la grille est la même pour tous. Tout se déduit ensuite, aucun pari nécessaire.',
     reglesDifficile:
       'Grille 24×24, 80 mines. Creusez la case marquée en premier : la grille est la même pour tous. Tout se déduit ensuite, aucun pari nécessaire.',
+    aide: [
+      'Clic droit, ou mode « drapeau » : marquer une mine.',
+      'Clic sur un chiffre qui a tous ses drapeaux : ouvrir les cases autour.',
+    ],
     scoring: 'Grille nettoyée : −15 s (−30 s au défi) · mine touchée : de +120 s (dès le début) à +30 s (dégressif)',
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -114,6 +130,11 @@ export const JEUX: GameDef[] = [
     regles: 'Noircissez les cases selon les indices de chaque ligne et colonne.',
     reglesDifficile:
       'Noircissez les cases selon les indices de chaque ligne et colonne — grille 15×15.',
+    aide: [
+      'Clic : remplir.',
+      'Clic droit : poser une croix.',
+      'Maintenez et glissez pour peindre plusieurs cases.',
+    ],
     scoring: 'Résolu : −10 s · vérification : +20 s (disponible après 30 s)',
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -124,6 +145,10 @@ export const JEUX: GameDef[] = [
     id: 'ratiole',
     nom: 'Ratiole',
     regles: 'Coupez chaque forme d’un trait droit pour atteindre son ratio cible — 3 formes à la suite.',
+    aide: [
+      'Tracez une droite qui coupe la forme selon le ratio cible.',
+      'Une seule tentative par forme.',
+    ],
     scoring: 'Par coupe : de −7 s (parfait) à +15 s (très raté) · une seule tentative par forme',
     skip: null,
     tirage: { depuis: LANCEMENT },
@@ -158,6 +183,10 @@ export const JEUX: GameDef[] = [
     nom: 'Tracé',
     regles:
       'Un segment dessine la forme puis s’efface : reproduisez-la de mémoire, d’un seul trait.',
+    aide: [
+      'Attendez la fin du segment avant de dessiner.',
+      'Une seule tentative.',
+    ],
     scoring: 'De −40 s (100 % de précision) à +90 s (0 %) · une seule tentative · revoir +10 s',
     skip: null,
     tirage: { depuis: LANCEMENT },
@@ -170,6 +199,9 @@ export const JEUX: GameDef[] = [
     regles: 'Recopiez la phrase le plus vite possible — seule la bonne lettre fait avancer.',
     reglesDifficile:
       'Recopiez la phrase (deux fois plus longue) le plus vite possible — seule la bonne lettre fait avancer.',
+    aide: [
+      'Chaque erreur compte.',
+    ],
     scoring: 'Sans faute : −15 s · 5 fautes ou moins : −10 s · au-delà : −5 s',
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -182,6 +214,10 @@ export const JEUX: GameDef[] = [
     regles: 'Un puzzle Lichess : l’adversaire vient de jouer, menez l’attaque jusqu’au mat.',
     reglesDifficile:
       'Un puzzle Lichess corsé : l’adversaire vient de jouer, menez l’attaque jusqu’au mat.',
+    aide: [
+      'Glissez la pièce, ou cliquez son départ puis son arrivée.',
+      'Mauvais coup : +10 s.',
+    ],
     scoring: 'Mat trouvé : −15 s (davantage si plusieurs coups) · mauvais coup : +10 s · indice : +15 s',
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -195,6 +231,18 @@ export const JEUX: GameDef[] = [
       'Devinez le Pokémon (génération 1) en 8 essais : chaque proposition révèle type, stade, couleur et habitat.',
     reglesDifficile:
       'Devinez le Pokémon (toutes générations) en 12 essais : chaque proposition révèle type, stade, couleur et génération.',
+    aide: [
+      'Vert = exact.',
+      'Orange (types) = ce type est dans l’autre emplacement.',
+      '↑ / ↓ = valeur cible plus haute / plus basse.',
+      'Génération 1 uniquement.',
+    ],
+    aideDifficile: [
+      'Vert = exact.',
+      'Orange (types) = ce type est dans l’autre emplacement.',
+      '↑ / ↓ = valeur cible plus haute / plus basse.',
+      'Toutes générations.',
+    ],
     scoring:
       'Trouvé en 1–3 essais : −15 s · 4–5 : −10 s · 6–8 : −5 s · échec : +60 s (défi difficile : 12 essais, paliers 1–4 / 5–8 / 9–12, échec +180 s)',
     skip: { apresS: 45, penaliteS: 90 },
@@ -207,6 +255,10 @@ export const JEUX: GameDef[] = [
     nom: 'Atlas',
     regles:
       'Un panorama 360° d’un lieu du monde : explorez-le puis placez votre marqueur sur la carte pour deviner où vous êtes.',
+    aide: [
+      'Explorez le panorama, puis cliquez sur la carte pour situer le lieu.',
+      'Validez avec « Deviner ».',
+    ],
     scoring:
       'Plus vous tombez juste, plus le bonus est grand : jusqu’à −35 s (< 100 m). Mauvaise réponse : de +2 min (validée d’emblée) à +1 min (dégressif)',
     skip: { apresS: 45, penaliteS: 90 },
@@ -220,6 +272,11 @@ export const JEUX: GameDef[] = [
       'Cinq durées pulsent une à une : reproduisez chacune de mémoire en maintenant l’appui (ou la barre d’espace).',
     reglesDifficile:
       'Cinq durées (0,5 à 6 s) pulsent une à une : reproduisez chacune de mémoire, à l’aveugle et sans compteur.',
+    aide: [
+      'Ressentez la durée de la pulsation : aucun décompte.',
+      'Maintenez le clic (ou la barre d’espace) exactement aussi longtemps.',
+      'Plus votre durée est proche de la cible, plus la manche rapporte.',
+    ],
     scoring:
       'Précision moyenne des 5 durées : de −30 s (100 %) à +45 s (0 %), neutre vers 60 % · une seule tentative par durée',
     skip: { apresS: 45, penaliteS: 90 },
@@ -242,6 +299,16 @@ export const JEUX: GameDef[] = [
       'Les robots glissent jusqu’au premier obstacle : amenez le robot ciblé sur sa cible en un minimum de coups.',
     reglesDifficile:
       'Les robots glissent jusqu’au premier obstacle : cinq cibles à enchaîner sur le même plateau, les robots restant où vous les laissez d’une cible à la suivante.',
+    aide: [
+      'Un robot glisse jusqu’à un mur, le bloc central ou un autre robot.',
+      'Cliquez un robot, puis sa case d’arrivée (ou les flèches du clavier).',
+      'Résoudre à l’optimum vaut −30 s ; chaque tranche de 3 coups au-delà retire 10 s de ce bonus, jusqu’à +10 s au pire.',
+    ],
+    aideDifficile: [
+      'Un robot glisse jusqu’à un mur, le bloc central ou un autre robot.',
+      'Cliquez un robot, puis sa case d’arrivée (ou les flèches du clavier).',
+      'Résoudre à l’optimum vaut −50 s ; chaque tranche de 5 coups au-delà retire 10 s de ce bonus, jusqu’à +10 s au pire.',
+    ],
     scoring:
       'Résolu à l’optimum : −30 s (−50 s au défi, 5 cibles) · chaque tranche de 3 coups au-delà (5 au défi) retire 10 s de ce bonus, jusqu’à +10 s au pire · indice : +15 s · retour au départ de la cible : +10 s',
     skip: { apresS: 45, penaliteS: 90 },

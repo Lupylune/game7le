@@ -3,7 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useEnteteDefilee, useLueur, useRevelations } from '../lib/finitions';
 import { brancheSon } from '../lib/son';
 import { loadSettings, saveSettings } from '../lib/storage';
-import { useConsignesVisibles, usePseudo, useSonActif } from '../lib/usePseudo';
+import { usePseudo, useSonActif } from '../lib/usePseudo';
 import { useBadgeEpingle } from '../lib/useBadges';
 import Nouveautes from './Nouveautes';
 import PseudoModal from './PseudoModal';
@@ -32,9 +32,6 @@ export default function Layout() {
   // query (?onglet=…) est volontairement exclue, changer d'onglet dans une même
   // page ne doit pas la faire réapparaître.
   const { pathname } = useLocation();
-  // Posé sur la racine plutôt que dans chaque épreuve : le CSS masque d'un coup
-  // la ligne de règles et les rappels `.game-aide`, sans toucher aux jeux.
-  const consignes = useConsignesVisibles();
   // Finitions : barre du haut en verre une fois la page défilée, blocs révélés
   // à leur entrée dans la fenêtre, lueur au survol des cartes.
   const enteteRef = useRef<HTMLElement>(null);
@@ -45,7 +42,7 @@ export default function Layout() {
   const son = useSonActif();
   useEffect(() => brancheSon(), []);
   return (
-    <div className={consignes ? 'page' : 'page sans-consignes'}>
+    <div className="page">
       <Scene />
       <PseudoModal />
       <header className="top-bar" ref={enteteRef}>

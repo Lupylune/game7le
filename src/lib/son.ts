@@ -419,6 +419,7 @@ export function brancheSon(): () => void {
     if (!e.isTrusted) return;
     demarre();
     if (!epreuve || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !document.querySelector('.game-area')) return;
+    if (e.target instanceof Element && e.target.closest('[data-hors-jeu]')) return;
     // champ verrouillé (lettres encore à mémoriser) : la frappe ne va nulle part
     if (/melimelo|pokedle/.test(epreuve) && !(e.target instanceof HTMLInputElement)) return;
     const b = duTexte(epreuve, e.key);

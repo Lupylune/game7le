@@ -246,9 +246,9 @@ export default function Nonogramme({ rng, difficile, onAdjust, onDone }: GamePro
           ))}
         </div>
       </div>
-      <p className="muted game-aide" style={{ fontSize: 'var(--text-sm)' }}>
-        Clic = remplir · clic droit = croix · maintenez et glissez pour peindre plusieurs cases
-      </p>
+      {/* Place de l'ancien rappel d'aide : les runs enregistrés désignent les
+          éléments par leur rang. */}
+      <p hidden />
       <div className="game-actions">
         <button className="btn btn-sm" onClick={verifier} disabled={verrou > 0}>
           {verrou > 0 ? `Vérifier dans ${verrou} s` : 'Vérifier (+20 s)'}

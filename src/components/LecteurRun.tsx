@@ -13,6 +13,7 @@ import { seededRng } from '../lib/rng';
 import type { GameLine } from '../lib/storage';
 import { formatAdjust, formatMs } from '../lib/time';
 import { VERDICTS } from '../lib/verdicts';
+import AideJeu from './AideJeu';
 import GameIcon from './GameIcon';
 import Reserve from './Reserve';
 
@@ -181,7 +182,6 @@ function Epreuve({
 
   return (
     <>
-      <p className="game-rules">{(defi && jeu.reglesDifficile) || jeu.regles}</p>
       {/* Même enveloppe qu'en jeu (RunPage) : les chemins enregistrés partent d'elle */}
       <div ref={racineRef} className="zone-epreuve">
         <jeu.Component rng={rng} difficile={defi} onAdjust={onAdjust} onDone={onDone} />
@@ -286,14 +286,17 @@ export default function LecteurRun({ enr }: { enr: Enregistrement }) {
   return (
     <div className="lecteur">
       <div className="run-header">
-        <div>
-          <div className="game-name">
-            <GameIcon id={jeu.id} /> {jeu.nom}
+        <div className="run-titre">
+          <div>
+            <div className="game-name">
+              <GameIcon id={jeu.id} /> {jeu.nom}
+            </div>
+            <div className="step">
+              Épreuve {i + 1} / {n}
+              {journal.reprise && ' · reprise après interruption'}
+            </div>
           </div>
-          <div className="step">
-            Épreuve {i + 1} / {n}
-            {journal.reprise && ' · reprise après interruption'}
-          </div>
+          <AideJeu key={jeu.id} jeu={jeu} difficile={enr.defi} />
         </div>
         <Horloge oRef={oRef} baseMs={baseMs} adjustMs={adjustAvant + adjustEpreuve} motif={motif} />
         <div className="lecteur-commandes">

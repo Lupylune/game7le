@@ -121,7 +121,7 @@ registered as a `GameDef` in `src/games/index.ts` (see `src/games/types.ts`):
   hard pool, Ricochet five targets chained on one board instead of a single puzzle). **The
   `false`/absent path must keep the
   exact same `rng` call sequence as before** so existing daily puzzles don't change when touching
-  a generator. `GameDef.reglesDifficile` overrides the rules line shown during hard play.
+  a generator. `GameDef.reglesDifficile` overrides the rules shown during hard play.
 - `onAdjust(ms, label)` — report an intermediate time adjustment (bonus/penalty) that shows as a
   floating toast during play, without ending the game (e.g. a wrong guess, a hint revealed).
 - `onDone(result)` — end the game once, with a final `GameResult` (`adjustMs`, human-readable
@@ -155,8 +155,8 @@ elements: recorded runs address them by child index.
 **Board sizing (`.game-area` in `src/styles.css`).** Every game's root element carries
 `.game-area`, which breaks out of the 860px reading column (`width: var(--jeu-l)` + symmetric
 negative `margin-inline`, so the board stays centred on the *window*) and publishes two tokens:
-`--jeu-l` (usable width) and `--jeu-h` (usable height — the window minus the top bar, run header,
-rules line and action row). A game derives its cell size from them,
+`--jeu-l` (usable width) and `--jeu-h` (usable height — the window minus the top bar, run header
+and action row). A game derives its cell size from them,
 `--case: max(<floor>, min(<cap>, (var(--jeu-l) - <gutters>) / <cols>, (var(--jeu-h) - <chrome>) / <rows>))`,
 set on the board element and read by the cells for width/height *and* font-size — so a plateau
 grows with the browser window instead of stopping at a fixed pixel maximum. Rules when adding or
@@ -192,11 +192,12 @@ Notable mechanics:
   reactive `useChronoVisible()` hook) only hides the display — stopwatch, adjustment toasts and the
   transition recap's figures. Timing, penalties and SANS-FAUTE are computed exactly the same, so a
   blind run is a normal run.
-- The `Settings.consignes` toggle (« Consignes des épreuves », default on, read via
-  `useConsignesVisibles()`) puts `.sans-consignes` on `Layout`'s `.page`, and CSS hides the
-  `.game-rules` line and every `.game-aide` element — in runs, the défi and practice. Tag a game's
-  explanatory reminders with `game-aide`, but never its state information (Dactylo's typo count,
-  Echecs' side to move, Démineur's mines left, Ricochet's target line), which must stay visible.
+- Rules are never printed around the board: the « ? » button next to the game's name
+  (`components/AideJeu.tsx`, in runs, practice and replays) opens a popup with `regles` /
+  `reglesDifficile` plus `GameDef.aide` / `aideDifficile` (how to play, one point per line). The
+  stopwatch keeps running behind it. Only state information stays on the board (Dactylo's typo
+  count, Echecs' side to move, Démineur's mines left, Ricochet's target line). Whatever carries
+  `data-hors-jeu` is ignored by the recorder and the board sounds, and its keys don't reach games.
 - A run interrupted mid-way (tab closed, reload, navigation) is resumable: an effect snapshots
   progress every second — and on unmount/`pagehide` — into `game7le:encours` (`saveEnCours()`,
   one entry per `date`+`defi` so an archive replay or the weekly challenge never clobbers the day's

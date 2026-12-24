@@ -9,6 +9,7 @@ import { VERDICTS } from '../lib/verdicts';
 import { SANCTUAIRE } from '../lib/paysage';
 import { ambianceLieu, joue } from '../lib/son';
 import { poseCadre } from '../lib/voyage';
+import AideJeu from '../components/AideJeu';
 import GameIcon from '../components/GameIcon';
 
 /**
@@ -166,11 +167,14 @@ export function EntrainementJeu() {
   return (
     <div>
       <div className="run-header">
-        <div>
-          <div className="game-name">
-            <GameIcon id={jeu.id} /> {jeu.nom}
+        <div className="run-titre">
+          <div>
+            <div className="game-name">
+              <GameIcon id={jeu.id} /> {jeu.nom}
+            </div>
+            <div className="step">Entraînement libre{difficile && ' · difficile'}</div>
           </div>
-          <div className="step">Entraînement libre{difficile && ' · difficile'}</div>
+          <AideJeu key={jeu.id} jeu={jeu} difficile={difficile} />
         </div>
         {/* Même calage que dans le run : l'entête est une grille de trois
             colonnes (titre / chrono / contrôle). La colonne du milieu porte le
@@ -217,7 +221,6 @@ export function EntrainementJeu() {
         </div>
       ) : (
         <>
-          <p className="game-rules">{difficile ? (jeu.reglesDifficile ?? jeu.regles) : jeu.regles}</p>
           <jeu.Component
             key={`${nonce}-${difficile}`}
             rng={rng}

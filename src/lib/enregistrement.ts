@@ -149,6 +149,7 @@ export function enregistre(racine: HTMLElement, id: string, reprise: boolean): E
   const ecoute = (e: Event) => {
     if (!e.isTrusted || tronque) return;
     const el = e.target instanceof Element ? e.target : null;
+    if (el?.closest('[data-hors-jeu]')) return; // popup d'aide : ses touches ne sont pas du jeu
     const dedans = !!el && racine.contains(el);
     if (!dedans && !HORS_RACINE.has(e.type)) return;
     const zone = dedans ? el!.closest(SELECTEUR_ZONE) : null;
