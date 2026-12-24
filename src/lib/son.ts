@@ -332,8 +332,17 @@ function accorde() {
   piste = { nom, gain, pas: 0, prochain: t + 0.1 };
 }
 
+/**
+ * Appelé à chaque geste tant que le son ne sort pas. Un seul essai ne suffit
+ * pas : selon le navigateur, le geste n'autorise le son qu'au relâcher, ou la
+ * première demande reste sans réponse (constaté sur Brave, muet jusqu'à ce
+ * qu'on change d'onglet).
+ */
 function demarre() {
-  if (consoleSon) return;
+  if (consoleSon) {
+    if (consoleSon.ctx.state !== 'running' && !document.hidden) void consoleSon.ctx.resume().catch(() => {});
+    return;
+  }
   try {
     const ctx = new AudioContext({ latencyHint: 'interactive' });
     const general = ctx.createGain();
@@ -346,11 +355,25 @@ function demarre() {
     const bruits = ctx.createGain();
     bruits.connect(general);
     consoleSon = { ctx, general, bruits, musique: monteSortie(ctx, general) };
-    void ctx.resume();
+    void ctx.resume().catch(() => {});
     accorde();
+    surveille();
   } catch {
     /* pas de Web Audio : le jeu se joue en silence */
   }
+}
+
+/** Contexte qui se dit en marche mais dont l'horloge est figée : rien ne sort.
+ *  L'arrêter puis le relancer le débloque, comme le fait un changement d'onglet. */
+function surveille(avant = -1) {
+  window.setTimeout(() => {
+    const ctx = consoleSon?.ctx;
+    if (!ctx) return;
+    if (ctx.state !== 'running' || document.hidden) return surveille();
+    if (ctx.currentTime > avant && avant >= 0) return; // l'horloge avance : tout va bien
+    if (avant >= 0) void ctx.suspend().then(() => ctx.resume()).catch(() => {});
+    surveille(ctx.currentTime);
+  }, 400);
 }
 
 let dernier: { b: Bruit | BruitJeu; t: number } | null = null;
@@ -379,6 +402,8 @@ export function ambianceLieu(rang: number, jeu: string | null) {
   epreuve = jeu;
   accorde();
 }
+
+const GESTES = ['mousedown', 'pointerup', 'touchend', 'click'];
 
 /**
  * Branche le son sur la fenêtre. Seuls les gestes réels comptent (`isTrusted`) :
@@ -433,6 +458,10 @@ export function brancheSon(): () => void {
     if (!(e.target instanceof Element) || !e.target.closest('.game-area')) return;
     bruite(duTexte(epreuve, e.inputType.startsWith('delete') ? 'Backspace' : (e.data?.slice(-1) ?? '')));
   };
+  // Le relâcher et le clic : au doigt surtout, c'est là que le geste compte
+  const reveille = (e: Event) => {
+    if (e.isTrusted) demarre();
+  };
   const visibilite = () => {
     if (!consoleSon) return;
     void (document.hidden ? consoleSon.ctx.suspend() : consoleSon.ctx.resume());
@@ -441,6 +470,7 @@ export function brancheSon(): () => void {
   window.addEventListener('pointerdown', presse, true);
   window.addEventListener('pointermove', glisse, { capture: true, passive: true });
   window.addEventListener('pointerup', lache, true);
+  for (const g of GESTES) window.addEventListener(g, reveille, true);
   window.addEventListener('input', saisie, true);
   window.addEventListener('click', clic, true);
   window.addEventListener('keydown', touche, true);
@@ -451,6 +481,7 @@ export function brancheSon(): () => void {
     window.removeEventListener('pointerdown', presse, true);
     window.removeEventListener('pointermove', glisse, true);
     window.removeEventListener('pointerup', lache, true);
+    for (const g of GESTES) window.removeEventListener(g, reveille, true);
     window.removeEventListener('input', saisie, true);
     window.removeEventListener('click', clic, true);
     window.removeEventListener('keydown', touche, true);
