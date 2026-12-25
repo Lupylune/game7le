@@ -1,3 +1,4 @@
+import type { Langue } from './langue';
 import type { GameLine } from './storage';
 
 /**
@@ -42,6 +43,8 @@ export interface Enregistrement {
   totalMs: number;
   lines: GameLine[];
   epreuves: JournalEpreuve[];
+  /** Langue des mots du run ; absente : français */
+  langue?: Langue;
 }
 
 const CODES: Record<string, string> = {

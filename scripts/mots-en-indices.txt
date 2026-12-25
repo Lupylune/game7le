@@ -1,0 +1,794 @@
+ABOUT|Roughly, more or less
+ABOVE|Higher than
+ABUSE|Treat very badly
+ACTOR|Plays a part on stage
+ADMIT|Confess, own up
+ADULT|Fully grown person
+AGAIN|One more time
+AGENT|007, for example
+AGREE|Share the same opinion
+AHEAD|Leading, in front
+ALARM|It wakes you in the morning
+ALBUM|Collection of songs or photos
+ALERT|Wide awake and watchful
+ALIBI|Proof you were elsewhere
+ALIEN|Visitor from outer space
+ALIKE|Very similar
+ALIVE|Not dead
+ALLEY|Narrow lane between buildings
+ALLOW|Give permission
+ALONE|With nobody else
+ALPHA|First Greek letter
+AMBER|Fossil resin, or a traffic light
+ANGEL|Heavenly being with wings
+ANGER|Rage, fury
+ANGLE|Measured in degrees
+ANGRY|Mad, furious
+ANKLE|Joint above the foot
+APART|Not together
+APPLE|Newton's falling fruit
+APPLY|Ask for a job
+ARGUE|Quarrel with words
+ASIDE|To one side
+AVOID|Keep away from
+AWAKE|Not asleep
+AWARD|Prize or trophy
+AWARE|In the know
+AWFUL|Really bad
+BACON|Goes with eggs at breakfast
+BADGE|Sheriff's star, for one
+BADLY|Not well
+BAKER|Makes bread
+BARON|Nobleman below a viscount
+BASIC|Simple, essential
+BASIS|Foundation
+BEACH|Place for sandcastles
+BEARD|Hair on a chin
+BEAST|Wild animal, or Beauty's partner
+BEGIN|Start
+BEING|Human ____
+BELLY|Tummy
+BELOW|Underneath
+BENCH|Seat in a park
+BIBLE|Holy book
+BINGO|Game where you shout when you win
+BIRTH|The start of life
+BLACK|Color of coal
+BLADE|Sharp part of a knife
+BLAME|Hold responsible
+BLANK|Empty, like a new page
+BLAST|Explosion
+BLEED|Lose blood
+BLESS|Said after a sneeze: “____ you!”
+BLIND|Unable to see
+BLOCK|Cube of stone, or city area
+BLOND|Fair-haired
+BLOOD|Red liquid in your veins
+BLUES|Sad music from the Deep South
+BOARD|Chess is played on one
+BONES|A skeleton has 206
+BONUS|Something extra
+BOOTH|Small stall or phone box
+BOOZE|Alcohol, informally
+BORED|With nothing fun to do
+BOUND|Tied up
+BRAIN|Organ you think with
+BRAND|Company's trade name
+BRASS|Metal of trumpets
+BRAVE|Courageous
+BRAVO|“Well done!” at the opera
+BREAD|Baker's product
+BREAK|Smash, or a short rest
+BRICK|The third little pig built with it
+BRIDE|She wears white on her big day
+BRIEF|Short
+BRING|Carry along with you
+BROAD|Wide
+BROKE|Out of money
+BROWN|Color of chocolate
+BRUSH|Tool for hair, teeth or paint
+BUDDY|Pal, friend
+BUILD|Construct
+BUNCH|Group of grapes or flowers
+BUNNY|Easter animal
+BURNT|Left too long in the oven
+BURST|Pop like a balloon
+CABIN|Small house in the woods
+CABLE|Thick wire
+CANDY|Halloween treat
+CARDS|There are 52 in a deck
+CARGO|Goods on a ship
+CAROL|Christmas song
+CARRY|Hold and transport
+CATCH|Opposite of throw
+CAUSE|Reason for an effect
+CEASE|Stop
+CHAIN|Series of metal links
+CHAIR|Seat with a back
+CHAMP|Title holder, for short
+CHAOS|Total disorder
+CHARM|Lucky trinket, or appeal
+CHART|Graph, or hit list
+CHASE|Run after
+CHEAP|Not expensive
+CHEAT|Break the rules to win
+CHECK|Threat to a king in chess
+CHEER|Shout of joy
+CHEST|Treasure box
+CHICK|Baby hen
+CHIEF|Head of a tribe
+CHILD|Kid
+CHILL|Relax, or make cold
+CHINA|Fine porcelain, or a big country
+CHIPS|Crunchy potato snack
+CHUCK|Throw, informally
+CIGAR|Havana smoke
+CIVIL|Polite, or a kind of war
+CLAIM|Say that something is true
+CLASS|Group of pupils
+CLEAN|Spotless
+CLEAR|Easy to understand
+CLERK|Works at the counter
+CLIFF|Steep rock by the sea
+CLIMB|Go up a mountain
+CLOCK|It has hands but no arms
+CLOSE|Shut
+CLOUD|White shape in the sky
+CLOWN|Circus act with a red nose
+COACH|Trains a team
+COAST|Where land meets sea
+COMIC|Funny, or a superhero's book
+COUCH|Sofa
+COUGH|Symptom of a cold
+COUNT|One, two, three… or Dracula
+COURT|Place for judges or tennis
+COVER|Front of a magazine
+CRACK|Thin line in broken glass
+CRANE|Tall building-site machine
+CRASH|Car accident
+CRAWL|Move on hands and knees
+CRAZY|Mad, nuts
+CREAM|Whipped dessert topping
+CREEK|Small stream
+CREEP|Move silently
+CRIME|Detective's business
+CROSS|Go to the other side
+CROWD|Lots of people together
+CROWN|Royal headgear
+CRUEL|Causing pain on purpose
+CRUSH|Squash, or secret love
+CURSE|Witch's bad spell
+DAILY|Every day, like this game
+DAISY|“He loves me, he loves me not” flower
+DANCE|Tango or waltz
+DEATH|End of life
+DELAY|Bad news at the airport
+DELTA|Where a river splits near the sea
+DEMON|Evil spirit
+DEPTH|How deep it is
+DEVIL|He has horns and a pitchfork
+DIARY|Book of daily secrets
+DINER|American roadside restaurant
+DIRTY|In need of a wash
+DIZZY|Feeling after spinning around
+DOUBT|Lack of certainty
+DOUGH|Pizza before baking
+DOZEN|Number of eggs in a box
+DRAIN|Water goes down it
+DRAMA|Serious play
+DREAM|Movie in your sleep
+DRESS|Cinderella's outfit
+DRILL|Dentist's or builder's tool
+DRINK|Have some water
+DRIVE|Be at the wheel
+DROWN|Die under water
+DRUNK|Not sober
+DUMMY|Ventriloquist's partner
+EAGLE|Bald bird, symbol of the USA
+EARLY|Before the expected time
+EARTH|Third planet from the Sun
+EIGHT|Number of legs on a spider
+EMPTY|With nothing inside
+ENEMY|Opposite of friend
+ENJOY|Take pleasure in
+ENTER|Come in
+ENTRY|Way in
+EQUAL|Exactly the same amount
+ERROR|Mistake
+EVENT|Something that happens
+EVERY|Each one
+EXACT|Precise
+EXIST|Be real
+EXTRA|More than needed
+FAINT|Pass out
+FAIRY|Tooth collector
+FAITH|Strong belief
+FALSE|Not true
+FANCY|Not plain
+FAULT|Serve error in tennis
+FENCE|Barrier around a garden
+FETCH|Command to a dog with a stick
+FEVER|High body temperature
+FIELD|Where a farmer grows crops
+FIFTH|Just after fourth
+FIFTY|Half a hundred
+FIGHT|Boxing match
+FINAL|Last match of a cup
+FIRED|Sacked from a job
+FIRST|In gold medal position
+FIXED|Repaired
+FLAME|Top of a lit candle
+FLASH|Camera light
+FLEET|Group of ships
+FLESH|Soft part of the body
+FLOOR|You walk on it indoors
+FLUID|Liquid
+FLUSH|Last step in the bathroom
+FOCUS|Concentrate
+FORCE|May it be with you
+FORTY|Four times ten
+FOUND|No longer lost
+FRAME|It goes around a picture
+FRANK|Honest and direct
+FRAUD|Crime of deception
+FREAK|Control ____
+FRESH|Just picked
+FRIED|Cooked in hot oil
+FRIES|They come with a burger
+FRONT|Opposite of back
+FRUIT|Banana or mango
+FULLY|Completely
+FUNNY|Making you laugh
+GATES|Garden entrances
+GHOST|It says “Boo!”
+GIANT|He lived up the beanstalk
+GLASS|Window material
+GLORY|Great honor
+GLOVE|It covers a hand
+GOOSE|It laid golden eggs
+GRACE|Elegance, or prayer before a meal
+GRADE|A, B or C at school
+GRAND|Big kind of piano or canyon
+GRANT|Give, as a wish
+GRASS|You mow it
+GRAVE|Place in a cemetery
+GREAT|Really good
+GREEN|Color of grass
+GRIEF|Deep sadness
+GROSS|Disgusting
+GROUP|A band is one
+GUARD|Protect
+GUESS|Answer without knowing
+GUEST|Person invited to a party
+GUIDE|Leads tourists
+GUILT|Bad feeling after a bad deed
+HABIT|Hard thing to break
+HANDY|Useful, within reach
+HAPPY|____ birthday to you
+HATCH|Come out of an egg
+HAVEN|Safe place
+HEARD|Listened to
+HEART|It beats in your chest
+HEAVY|Hard to lift
+HELLO|Phone greeting
+HOLLY|Christmas plant with red berries
+HONEY|Bees make it
+HORSE|Knight's ride
+HOTEL|Place to stay on vacation
+HOURS|There are 24 in a day
+HOUSE|Home with a roof
+HUMAN|Like you, but not robots
+HURRY|Be quick!
+IDIOT|Foolish person
+IMAGE|Picture
+INNER|Not outer
+ISSUE|Problem, or copy of a magazine
+JOINT|Knee or elbow
+JUDGE|Has a hammer in court
+JUICE|Orange drink
+KITTY|Little cat
+KNIFE|It goes with a fork
+KNOCK|Do this at the door
+KNOWN|Not secret
+LARGE|Between medium and extra
+LASER|Beam of light for cutting
+LATER|Not now
+LAUGH|Reaction to a joke
+LEARN|What students do
+LEAST|Opposite of most
+LEAVE|Go away
+LEGAL|Allowed by law
+LEMON|Sour yellow fruit
+LEVEL|Stage of a video game
+LIGHT|Not heavy, or not dark
+LIMIT|Maximum allowed
+LIVER|Organ, sometimes served with onions
+LOBBY|Hotel entrance hall
+LOCAL|From the neighborhood
+LOOSE|Not tight
+LOSER|Opposite of winner
+LOUSY|Very bad
+LOVER|Romeo or Casanova
+LOWER|Bring down
+LOYAL|Faithful
+LUCKY|Like a four-leaf clover
+LUNCH|Midday meal
+LYING|What Pinocchio kept doing
+MADAM|Polite word for a lady
+MAGIC|Merlin's art
+MAJOR|Very important
+MARCH|Month before April
+MARRY|Say “I do”
+MATCH|Small stick that lights a fire
+MAYBE|Perhaps
+MAYOR|Head of a town
+MEDAL|Gold, silver or bronze
+MERCY|What the defeated beg for
+MERRY|____ Christmas!
+METAL|Iron or copper
+MIGHT|Strength, or perhaps will
+MINOR|Not yet eighteen
+MIXED|Blended together
+MODEL|Walks on the catwalk
+MONEY|It doesn't grow on trees
+MONTH|July, for example
+MORAL|Lesson of a fable
+MOTEL|Roadside place to sleep
+MOTOR|Engine
+MOUNT|Get on a horse
+MOUSE|Cat's prey, or computer clicker
+MOUTH|Teeth and tongue are in it
+MOVIE|Hollywood product
+MUSIC|Mozart's art
+NANNY|Mary Poppins, for one
+NASTY|Mean, unpleasant
+NERVE|Courage, or part of the body
+NEVER|Not once
+NIECE|Your brother's daughter
+NIGHT|When owls are awake
+NOBLE|Like a duke or a duchess
+NOISE|Loud sound
+NORTH|Where a compass points
+NOVEL|Long work of fiction
+NURSE|Works in a hospital
+OCEAN|Pacific or Atlantic
+OFFER|Propose
+OFTEN|Many times
+OLDER|Having had more birthdays
+OPERA|Show where everybody sings
+ORDER|Tell the waiter what you want
+OTHER|Not this one
+OUTER|____ space
+OWNER|Person who has the title deed
+PAINT|Artist's or decorator's liquid
+PANIC|Sudden great fear
+PANTS|They have two legs but can't walk
+PAPER|It beats rock
+PARTY|Celebration
+PATCH|Pirate's eye cover
+PEACE|Opposite of war
+PEARL|Oyster's treasure
+PENNY|One cent
+PETTY|Small and unimportant
+PHASE|Stage, as of the Moon
+PHONE|It rings in your pocket
+PHOTO|Camera's product
+PIANO|It has 88 keys
+PIECE|Part of a jigsaw
+PILOT|Flies a plane
+PITCH|Throw in baseball
+PIZZA|Italian dish cut in slices
+PLACE|Spot, location
+PLAIN|Simple, without decoration
+PLANE|It takes off and lands
+PLANT|It needs water and sun
+PLATE|Flat dish
+POINT|Sharp end of a pencil
+POKER|Card game with bluffing
+PORCH|Covered entrance to a house
+POUND|British money
+POWER|Superhero's gift
+PRESS|Push a button
+PRICE|How much it costs
+PRIDE|Group of lions
+PRIME|Like 2, 3, 5 and 7
+PRINT|Put on paper
+PRIZE|Winner's reward
+PROOF|Evidence
+PROUD|Like a peacock
+PROVE|Show that it's true
+PULSE|Doctor feels it at your wrist
+PUNCH|Hit with a fist
+PUPPY|Young dog
+PURSE|Handbag
+QUEEN|Strongest piece in chess
+QUICK|Fast
+QUIET|Making no noise
+QUITE|Fairly, rather
+QUOTE|Repeat someone's words
+RADAR|It spots planes and speeding cars
+RADIO|You listen to it in the car
+RAISE|Lift up, or a bigger salary
+RANCH|Cowboy's farm
+RANGE|Extent, or mountain chain
+REACH|Arrive at
+READY|Steady's partner before “go!”
+RELAX|Take it easy
+RIFLE|Long gun
+RIGHT|Not wrong, not left
+RIVER|Nile or Amazon
+ROADS|They all lead to Rome
+ROAST|Cook in the oven
+ROBOT|R2-D2 is one
+ROCKY|Boxer played by Stallone
+ROUGH|Not smooth
+ROUND|Shaped like a circle
+ROUTE|Way from A to B
+ROYAL|Of a king or queen
+RUSTY|Like old iron
+SAINT|Person with a halo
+SALAD|Dish of green leaves
+SANDY|Like a beach
+SAUCE|Ketchup, for one
+SAVED|Rescued
+SCALE|It tells your weight
+SCARE|Frighten
+SCARY|Like a horror film
+SCENE|Part of an act in a play
+SCORE|2-1, for example
+SCOUT|He helps old ladies cross the road
+SCREW|You turn it to fix it in
+SENSE|Sight, smell or touch
+SERVE|Start a point in tennis
+SEVEN|Number of dwarfs
+SHAKE|Do this before opening juice
+SHAME|What makes you blush
+SHAPE|Square or triangle
+SHARE|Give a part to others
+SHARK|Jaws, for one
+SHARP|Like a good knife
+SHAVE|Remove a beard
+SHEEP|Count them to fall asleep
+SHEET|It covers a bed
+SHELL|A snail carries one
+SHIFT|Key for capital letters
+SHINE|What stars do
+SHIRT|It goes with a tie
+SHOCK|Big surprise, sometimes electric
+SHOES|They come in pairs with laces
+SHOOT|Fire a gun
+SHORE|Edge of the sea
+SHORT|Not tall
+SHOUT|Speak very loudly
+SHOVE|Push hard
+SIGHT|One of the five senses
+SILLY|Foolish
+SIXTH|Between fifth and seventh
+SKIRT|Kilt, for example
+SKULL|Bone that protects the brain
+SLAVE|Spartacus was one
+SLEEP|What you do at night
+SLICE|Piece of cake
+SLIDE|Playground ride down
+SMALL|Not big
+SMART|Clever
+SMASH|Break into pieces
+SMELL|What the nose does
+SMILE|Say cheese!
+SMOKE|There's no fire without it
+SNACK|Small bite between meals
+SNAKE|Reptile without legs
+SNEAK|Move without being seen
+SOBER|Not drunk
+SOLID|Neither liquid nor gas
+SOLVE|Find the answer
+SORRY|Word of apology
+SOUND|What you hear
+SOUTH|Penguins' direction
+SPACE|Astronaut's destination
+SPARE|Extra tire
+SPEAK|Say something
+SPEED|Miles per hour
+SPELL|Witch's magic words
+SPEND|Use money
+SPICE|Pepper or cinnamon
+SPILL|Knock over a drink
+SPLIT|Divide in two
+SPOIL|Reveal the ending
+SPOKE|Part of a bicycle wheel
+SPORT|Tennis or soccer
+SPOTS|A leopard can't change them
+SPRAY|Perfume comes out in one
+SQUAD|Football team
+STAFF|People working for a company
+STAGE|Actors stand on it
+STAKE|Vampire hunter's weapon
+STALL|Market stand
+STAND|Opposite of sit
+STARE|Look for a long time
+START|Beginning
+STATE|Texas or Ohio
+STEAK|Beef on the grill
+STEAL|What thieves do
+STEAM|It comes out of a kettle
+STEEL|Superman's metal
+STICK|Dog's favorite toy
+STIFF|Hard to bend
+STILL|Not moving
+STINK|Smell bad
+STOCK|Goods kept in a shop
+STONE|Medusa turned people into it
+STORE|Shop
+STORM|Thunder and lightning
+STORY|Once upon a time…
+STRIP|Long narrow piece, or a comic
+STUCK|Unable to move
+STUDY|Prepare for an exam
+STUFF|Things in general
+STUNT|Dangerous movie trick
+STYLE|Fashion sense
+SUGAR|Sweet white cubes
+SUITE|Luxury hotel rooms
+SUPER|Great, or a kind of hero
+SWAMP|Shrek's home
+SWEAR|Promise, or use bad words
+SWEAT|It runs when you run
+SWEEP|Clean with a broom
+SWEET|Like candy
+SWELL|Get bigger, like a bruised ankle
+SWING|Playground seat on ropes
+SWORD|Excalibur, for one
+TABLE|It has four legs and no feet
+TASTE|What the tongue does
+TEACH|Work in a classroom
+TEARS|They fall when you cry
+TEETH|Dentist's concern
+TENSE|Past or future, in grammar
+THANK|Show you are grateful
+THEME|Subject of a party
+THERE|Not here
+THICK|Not thin
+THIEF|Ali Baba met forty
+THING|Object
+THINK|Use your brain
+THIRD|Bronze medal position
+THREE|Number of musketeers
+THROW|Toss a ball
+THUMB|The shortest finger
+TIGER|Striped big cat
+TIGHT|Like a dress too small
+TIMES|Multiplied by
+TIRED|In need of sleep
+TITLE|Name of a book
+TOAST|Breakfast bread, or “cheers!”
+TODAY|Yesterday's tomorrow
+TOOTH|Fairy's collectible
+TOTAL|Sum
+TOUCH|Feel with a finger
+TOUGH|Hard, strong
+TOWEL|You dry yourself with it
+TOWER|Pisa has a leaning one
+TRACE|Copy through thin paper
+TRACK|Runners race on it
+TRADE|Buy and sell
+TRAIL|Path in the woods
+TRAIN|It stops at stations
+TRAMP|Lady's friend at Disney
+TRASH|Garbage
+TREAT|Alternative to a trick
+TRIAL|Event in a courtroom
+TRICK|Magician's act
+TRUCK|Big vehicle for goods
+TRULY|Sincerely
+TRUNK|An elephant has one, so does a tree
+TRUST|Believe in someone
+TRUTH|Opposite of a lie
+TWICE|Two times
+TWINS|Born on the same day
+TWIST|Dance of the sixties
+UNCLE|Your mother's brother
+UNDER|Below
+UNION|Group that defends workers
+UPPER|Higher of two
+UPSET|Sad and annoyed
+USUAL|Normal, as always
+VALUE|What it's worth
+VAULT|Bank's strongroom
+VIDEO|YouTube content
+VIRUS|It gives you the flu
+VISIT|Go and see
+VODKA|Russian drink
+VOICE|Singer's instrument
+WAGON|Pioneers crossed the West in it
+WASTE|Use badly
+WATCH|Clock on a wrist
+WATER|H2O
+WEIRD|Strange
+WHALE|Moby Dick, for one
+WHEEL|A car has four
+WHILE|During the time that
+WHITE|Color of snow
+WHOLE|Complete
+WIDOW|Her husband is dead
+WINGS|Birds and planes have them
+WITCH|She rides a broom
+WOMAN|Eve was the first
+WOODS|Small forest
+WORLD|The whole planet
+WORRY|Be anxious
+WORSE|Less good
+WORST|Bottom of the ranking
+WORTH|Having a value of
+WOUND|Injury
+WRECK|Sunken ship
+WRIST|Place for a watch
+WRITE|Use a pen
+WRONG|Not right
+YACHT|Millionaire's boat
+YOUNG|Not old
+YOUTH|Time before adulthood
+
+Défi : ces mots rares gardent leur difficulté, mais la définition de WordNet égarait (« * » devant).
+*CHESS|Board game with kings and pawns
+*CANAL|Venice's kind of street
+*DERBY|Famous horse race in Kentucky
+*MOCHA|Coffee with chocolate
+*PEDAL|Your foot pushes it on a bike
+*PINTO|Spotted horse, or a bean
+*POOCH|Dog, informally
+*QUAIL|Small bird with tiny eggs
+*WALTZ|Ballroom dance in three-four time
+*VINYL|Material of old records
+*SIREN|Loud noise of a fire engine
+*SNUFF|Powdered tobacco for the nose
+*DITCH|Long hole beside a road
+*DRONE|Remote-controlled flying machine
+*DODGE|Avoid a ball
+*DROOL|What a hungry dog does
+*ESSAY|Student's long piece of writing
+*ETHER|Old anesthetic
+*FLARE|Emergency light signal
+*FLOCK|Group of sheep
+*FOGGY|Like London in old films
+*FUNKY|Like James Brown's music
+*FUDGE|Soft chocolate candy
+*GLOBE|Round map of the Earth
+*GROOM|The bride's partner
+*GUMMY|Kind of candy bear
+*HOMER|He wrote the Odyssey
+*HUSKY|Sled dog
+*IRONY|Alanis Morissette's favorite figure of speech
+*ICING|Sugar on top of the cake
+*ITCHY|Making you want to scratch
+*INDEX|List at the end of a book, or a finger
+*LADLE|Spoon for serving soup
+*LINER|Cruise ship
+*LOTUS|Flower that grows on water
+*MANGO|Orange-fleshed tropical fruit
+*MODEM|Box that connects you to the internet
+*MOGUL|Media tycoon
+*MOUND|Pitcher's place
+*NOOSE|Loop at the end of a rope
+*OMEGA|Last Greek letter
+*OPTIC|Kind of nerve in the eye
+*ORBIT|The Moon's path around us
+*PEACH|Fuzzy fruit
+*PIGGY|Kind of bank for coins
+*PLUMB|Perfectly vertical
+*POISE|Calm elegance
+*PRANK|April Fools' joke
+*PRISM|It turns light into a rainbow
+*PURGE|Get rid of completely
+*ROACH|Unwanted kitchen insect
+*ROVER|Vehicle on Mars
+*SALON|Hairdresser's place
+*SALTY|Like the sea
+*SCOUR|Clean by rubbing hard
+*SHREW|Shakespeare's was tamed
+*SINUS|It's blocked when you have a cold
+*SKUNK|Black and white animal that stinks
+*SLASH|This sign: /
+*SLATE|Gray stone for roofs
+*SLEEK|Smooth and elegant
+*SLOTH|Very slow animal, or a deadly sin
+*SMEAR|Spread a dirty mark
+*SPADE|Digging tool
+*SPICY|Like chili
+*SPARK|It can start a fire
+*STAIN|Wine leaves one on a tablecloth
+*STALK|Stem of a plant
+*STAMP|It goes on a letter
+*STEER|Turn the wheel
+*STRAW|You drink a milkshake with one
+*STRAY|Dog or cat without a home
+*SUSHI|Japanese rice and raw fish
+*TACKY|In bad taste
+*TALLY|Keep count
+*THORN|Every rose has its own
+*THUMP|Dull heavy sound
+*TITAN|Saturn's biggest moon
+*TOKEN|Casino chip
+*TROLL|Internet pest, or bridge monster
+*TROOP|Group of soldiers or scouts
+*TROUT|River fish
+*TWEET|Bird's message
+*UTTER|Say out loud
+*VALVE|It lets fluid pass one way
+*VICAR|English parish priest
+*VIXEN|Female fox
+*WAGES|Worker's pay
+*WHEAT|Cereal for flour
+*YAHOO|Cry of joy, or an old search engine
+*YIELD|Give way
+*ZEBRA|Horse in striped pajamas
+*BATON|Conductor's stick
+*BERTH|Ship's bed
+*BIKER|Rides a Harley
+*BLUFF|Poker player's trick
+*BOGEY|One over par
+*BRAWL|Fight in a bar
+*BROOD|Hen's little family
+*CACHE|Hidden store
+*CAMEL|Desert animal with humps
+*CHIME|Doorbell sound
+*CHOKE|Be unable to breathe
+*CHORD|Several notes at once
+*CHUTE|Kind of slide for laundry
+*CORAL|Reef material
+*CRANK|Handle you turn
+*CREPE|Thin French pancake
+*CREST|Top of a wave
+*CRISP|Like fresh lettuce
+*CROAK|What frogs do
+*CRUST|Outside of the bread
+*CURED|No longer ill
+*CURVE|Bend in the road
+*CYCLE|Go by bike
+*DOPEY|The youngest of the seven dwarfs
+*DOLLY|First cloned sheep
+*DRAFT|First version of a text
+*DWARF|Snow White's friend
+*DWELL|Live somewhere
+*ELECT|Choose by voting
+*FERRY|Boat that carries cars
+*FLAPS|Moving parts of a plane's wing
+*FLOAT|Not sink
+*GLOSS|Shine for lips
+*GORGE|Deep narrow valley
+*GRAFT|Skin transplant
+*GRAZE|Eat grass
+*HAUNT|What ghosts do to a castle
+*HAZEL|Kind of nut, or eye color
+*HOBBY|Stamp collecting, for example
+*JERKY|Dried meat
+*LAYER|Part of a cake or of an onion
+*LUNAR|Of the Moon
+*MANGY|Like a very sick stray dog
+*MINUS|Opposite of plus
+*MIXER|Kitchen machine for batter
+*NASAL|Of the nose
+*NYMPH|Greek nature spirit
+*PASTE|It comes after copy
+*PERCH|A parrot's seat
+*POSED|Stood still for a photo
+*RIVAL|Competitor
+*SCALP|Skin under your hair
+*SCRAP|Metal for recycling
+*SHADE|Cool place under a tree
+*SHADY|Suspicious, or out of the sun
+*SHAFT|Elevator's vertical space
+*SHUNT|Move a train to another track
+*SLACK|Not tight
+*SLANT|Lean to one side
+*SLICK|Smooth, like spilled oil
+*SMELT|Extract metal with heat
+*SPIKE|Volleyball smash
+*SPOUT|Teapot's nose
+*STEEP|Like a hard slope
+*TIDAL|Kind of giant wave
+*TONIC|It goes with gin
+*TORCH|Statue of Liberty's light
+*TREAD|Tire pattern
+*TWEAK|Adjust slightly
+*USHER|He shows you to your seat
+*VERGE|Edge, brink

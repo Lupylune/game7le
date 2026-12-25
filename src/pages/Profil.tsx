@@ -14,6 +14,7 @@ import { Portrait } from '../components/Compagnon';
 import { useApparence, useApparenceDe } from '../lib/useApparence';
 import { formatMs, formatSec } from '../lib/time';
 import { todayStr } from '../lib/rng';
+import { dit } from '../lib/langue';
 
 function Tuile({ label, valeur, sous }: { label: string; valeur: React.ReactNode; sous?: string }) {
   return (
@@ -90,56 +91,56 @@ function ProfilDe({ pseudo, autre }: { pseudo: string; autre: boolean }) {
         </h1>
         {!autre && (
           <Link className="btn btn-sm" to="/vestiaire">
-            Vestiaire
+            {dit('Vestiaire', 'Wardrobe')}
           </Link>
         )}
       </div>
       <p className="muted">
         {autre
-          ? 'Profil public : les stats viennent des runs du jour enregistrés sous ce pseudo.'
-          : 'Les stats viennent des runs enregistrés sous votre pseudo.'}
+          ? dit('Profil public : les stats viennent des runs du jour enregistrés sous ce pseudo.', 'Public profile: the stats come from the daily runs recorded under this username.')
+          : dit('Les stats viennent des runs enregistrés sous votre pseudo.', 'The stats come from the runs recorded under your username.')}
       </p>
       {autre && !supabase ? (
         <div className="etat-vide">
-          <p className="muted">Le profil des autres joueurs n'est disponible qu'en ligne.</p>
+          <p className="muted">{dit("Le profil des autres joueurs n'est disponible qu'en ligne.", "Other players' profiles are only available online.")}</p>
         </div>
       ) : autre && historique.charge ? (
-        <p className="muted">Chargement du profil…</p>
+        <p className="muted">{dit('Chargement du profil…', 'Loading the profile…')}</p>
       ) : s.runs === 0 ? (
         <div className="etat-vide">
           <p className="muted">
-            {autre ? 'Aucun run enregistré sous ce pseudo.' : "Aucun run pour l'instant."}
+            {autre ? dit('Aucun run enregistré sous ce pseudo.', 'No run recorded under this username.') : dit("Aucun run pour l'instant.", 'No runs yet.')}
           </p>
           {!autre && (
             <Link className="btn btn-primary" to="/jouer">
-              Lancer le Game7le du jour
+              {dit('Lancer le Game7le du jour', "Start today's Game7le")}
             </Link>
           )}
         </div>
       ) : (
         <>
           <div className="stats-grid">
-            <Tuile label="Runs" valeur={s.runs} />
-            <Tuile label="Sans-faute" valeur={s.flawless} />
-            <Tuile label="Série" valeur={<>{s.streak} <SymFlamme size={20} /></>} />
-            <Tuile label="Run moyen" valeur={formatMs(s.moyenneMs)} />
+            <Tuile label={dit('Runs', 'Runs')} valeur={s.runs} />
+            <Tuile label={dit('Sans-faute', 'Flawless')} valeur={s.flawless} />
+            <Tuile label={dit('Série', 'Streak')} valeur={<>{s.streak} <SymFlamme size={20} /></>} />
+            <Tuile label={dit('Run moyen', 'Average run')} valeur={formatMs(s.moyenneMs)} />
             <Tuile
-              label="Meilleur temps"
+              label={dit('Meilleur temps', 'Best time')}
               valeur={formatMs(s.meilleur!.ms)}
               sous={formatDateCourte(s.meilleur!.date)}
             />
             <Tuile
-              label="Meilleur rang"
+              label={dit('Meilleur rang', 'Best rank')}
               valeur={`#${meilleurRang!.rang}`}
-              sous={`${formatDateCourte(meilleurRang!.date)}${meilleurRang!.estime ? ' · estimation' : ''}`}
+              sous={`${formatDateCourte(meilleurRang!.date)}${meilleurRang!.estime ? dit(' · estimation', ' · estimate') : ''}`}
             />
-            <Tuile label="Taux de passe" valeur={`${s.tauxPasseP} %`} />
-            <Tuile label="Temps total" valeur={formatHeures(s.totalMs)} />
+            <Tuile label={dit('Taux de passe', 'Skip rate')} valeur={`${s.tauxPasseP}${dit(' %', '%')}`} />
+            <Tuile label={dit('Temps total', 'Total time')} valeur={formatHeures(s.totalMs)} />
           </div>
 
           <BadgesGrille pseudo={pseudo} epingleAutre={autre ? badge : undefined} />
 
-          <h2>Temps moyen par épreuve</h2>
+          <h2>{dit('Temps moyen par épreuve', 'Average time per game')}</h2>
           <ul className="stats-jeux">
             {parJeu.map((j) => (
               <li key={j.id}>
@@ -148,13 +149,13 @@ function ProfilDe({ pseudo, autre }: { pseudo: string; autre: boolean }) {
                 </span>
                 <span className="temps">{j.moyenneMs != null ? formatSec(j.moyenneMs) : '—'}</span>
                 <span className="muted">
-                  {j.joues}/{s.runs} runs
+                  {j.joues}/{s.runs}{dit(' runs', ' runs')}
                 </span>
               </li>
             ))}
           </ul>
           <p className="muted" style={{ fontSize: 'var(--text-sm)' }}>
-            Temps brut passé sur chaque épreuve, hors bonus/malus.
+            {dit('Temps brut passé sur chaque épreuve, hors bonus/malus.', 'Raw time spent on each game, without bonuses or penalties.')}
           </p>
 
           <h2>Runs ({s.runs})</h2>
@@ -167,13 +168,13 @@ function ProfilDe({ pseudo, autre }: { pseudo: string; autre: boolean }) {
                 {autre ? (
                   <Link
                     to={`/revoir/${r.date}?pseudo=${encodeURIComponent(pseudo)}`}
-                    aria-label={`Revoir le run du ${formatDateCourte(r.date)}`}
-                    title="Revoir le run"
+                    aria-label={dit(`Revoir le run du ${formatDateCourte(r.date)}`, `Watch the run of ${formatDateCourte(r.date)}`)}
+                    title={dit('Revoir le run', 'Watch the run')}
                   >
                     ▶
                   </Link>
                 ) : (
-                  <Link to={`/jouer/${r.date}`} aria-label={`Rejouer le ${formatDateCourte(r.date)}`}>
+                  <Link to={`/jouer/${r.date}`} aria-label={dit(`Rejouer le ${formatDateCourte(r.date)}`, `Replay ${formatDateCourte(r.date)}`)}>
                     →
                   </Link>
                 )}
@@ -185,9 +186,9 @@ function ProfilDe({ pseudo, autre }: { pseudo: string; autre: boolean }) {
 
       {!autre && (
         <p className="muted mt-6" style={{ fontSize: 'var(--text-sm)' }}>
-          Comment vous situez-vous ? Les <Link to="/statistiques">statistiques globales</Link>{' '}
-          comparent chaque épreuve à celles de tous les joueurs. Changer de pseudo ? Direction les{' '}
-          <Link to="/parametres">paramètres</Link>.
+          {dit('Comment vous situez-vous ? Les ', 'How do you compare? The ')}<Link to="/statistiques">{dit('statistiques globales', 'global statistics')}</Link>{' '}
+          {dit('comparent chaque épreuve à celles de tous les joueurs. Changer de pseudo ? Direction les', "set each game against everyone else's. Want to change your username? Head to the")}{' '}
+          <Link to="/parametres">{dit('paramètres', 'settings')}</Link>.
         </p>
       )}
     </div>

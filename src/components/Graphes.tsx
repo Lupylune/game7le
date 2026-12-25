@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PointDensite, PointJour, Tranche } from '../lib/statsGlobales';
 import { formatDateCourte } from '../lib/stats';
 import { formatMs } from '../lib/time';
+import { dit } from '../lib/langue';
 
 /**
  * Graphes de la page Statistiques, en SVG inline (aucune dépendance).
@@ -147,7 +148,7 @@ function VueTableau({
 }) {
   return (
     <details className="g-donnees">
-      <summary>Voir les données</summary>
+      <summary>{dit('Voir les données', 'See the data')}</summary>
       <div className="table-scroll">
         <table className="stats-table">
           <thead>
@@ -258,16 +259,16 @@ export function CourbeDistribution({
   return (
     <figure className="graphe">
       <figcaption>
-        <span className="g-titre">Distribution des temps de run</span>
+        <span className="g-titre">{dit('Distribution des temps de run', 'Distribution of run times')}</span>
         <span className="g-sous">
-          Courbe lissée des {total} runs — hauteur = nombre de runs par tranche de {axeTemps(pas)}.
-          Repères : médiane de la communauté{moiMs != null && <> et votre moyenne</>}.
+          {dit('Courbe lissée des ', 'Smoothed curve of ')}{total}{dit(' runs — hauteur = nombre de runs par tranche de ', ' runs — height = number of runs per slice of ')}{axeTemps(pas)}{dit('. Repères : médiane de la communauté', '. Markers: community median')}{moiMs != null && <>{dit(' et votre moyenne', ' and your average')}</>}.
           {debordement > 0 && (
             <>
               {' '}
-              L'axe s'arrête à {axeTemps(borne)} : {debordement} run
-              {debordement > 1 ? 's' : ''} plus lent{debordement > 1 ? 's' : ''} ne{' '}
-              {debordement > 1 ? 'sont' : 'est'} pas représenté{debordement > 1 ? 's' : ''}.
+              {dit(
+                `L'axe s'arrête à ${axeTemps(borne)} : ${debordement} run${debordement > 1 ? 's plus lents ne sont pas représentés' : " plus lent n'est pas représenté"}.`,
+                `The axis stops at ${axeTemps(borne)}: ${debordement} slower run${debordement > 1 ? 's are' : ' is'} not shown.`,
+              )}
             </>
           )}
         </span>
@@ -279,10 +280,13 @@ export function CourbeDistribution({
           className="g-svg"
           tabIndex={0}
           role="img"
-          aria-label={`Distribution des temps de run : ${tranches
+          aria-label={dit(`Distribution des temps de run : ${tranches
             .filter((tr) => tr.n > 0)
-            .map((tr) => `${tr.n} runs entre ${axeTemps(tr.debut)} et ${axeTemps(tr.fin)}`)
-            .join(', ')}. Flèches gauche et droite pour parcourir les tranches.`}
+            .map((tr) => dit(`${tr.n} runs entre ${axeTemps(tr.debut)} et ${axeTemps(tr.fin)}`, `${tr.n} runs between ${axeTemps(tr.debut)} and ${axeTemps(tr.fin)}`))
+            .join(', ')}. Flèches gauche et droite pour parcourir les tranches.`, `Distribution of run times: ${tranches
+            .filter((tr) => tr.n > 0)
+            .map((tr) => dit(`${tr.n} runs entre ${axeTemps(tr.debut)} et ${axeTemps(tr.fin)}`, `${tr.n} runs between ${axeTemps(tr.debut)} and ${axeTemps(tr.fin)}`))
+            .join(', ')}. Left and right arrows to browse the slices.`)}
           onPointerMove={survol}
           onPointerLeave={() => setActif(null)}
           onKeyDown={clavier}
@@ -318,7 +322,7 @@ export function CourbeDistribution({
             className="g-tick g-etiq"
             textAnchor={moiAvant ? 'start' : 'end'}
           >
-            médiane
+            {dit('médiane', 'median')}
           </text>
           {moiMs != null && (
             <>
@@ -335,7 +339,7 @@ export function CourbeDistribution({
                 className="g-tick moi g-etiq"
                 textAnchor={moiAvant ? 'end' : 'start'}
               >
-                vous
+                {dit('vous', 'you')}
               </text>
             </>
           )}
@@ -363,7 +367,7 @@ export function CourbeDistribution({
               déjà ce que porte l'abscisse. */}
           {!compact && (
             <text x={W - M.droite} y={H - 4} className="g-axe-nom" textAnchor="end">
-              temps du run →
+              {dit('temps du run →', 'run time →')}
             </text>
           )}
         </svg>
@@ -377,21 +381,21 @@ export function CourbeDistribution({
               {t.n} run{t.n > 1 ? 's' : ''}
             </strong>
             <span>
-              {axeTemps(t.debut)} → {axeTemps(t.fin)} · {Math.round((t.n / total) * 100)} %
+              {axeTemps(t.debut)} → {axeTemps(t.fin)} · {Math.round((t.n / total) * 100)}{dit(' %', '%')}
             </span>
           </div>
         )}
       </div>
       <VueTableau
-        entetes={['Tranche', 'Runs']}
+        entetes={[dit('Tranche', 'Slice'), dit('Runs', 'Runs')]}
         lignes={tranches.map((tr) => [`${axeTemps(tr.debut)} → ${axeTemps(tr.fin)}`, tr.n])}
       />
       <p className="g-note">
-        Médiane de la communauté {formatMs(medianeMs)}
+        {dit('Médiane de la communauté ', 'Community median ')}{formatMs(medianeMs)}
         {moiMs != null && (
           <>
-            {' · '}votre moyenne {formatMs(moiMs)} ({pseudo})
-            {moiPercentileP != null && <> — plus rapide que {moiPercentileP} % des runs</>}
+            {' · '}{dit('votre moyenne ', 'your average ')}{formatMs(moiMs)} ({pseudo})
+            {moiPercentileP != null && <>{dit(' — plus rapide que ', ' — faster than ')}{moiPercentileP}{dit(' % des runs', ' % of runs')}</>}
           </>
         )}
         .
@@ -511,7 +515,7 @@ export function CourbeJours({
           <svg viewBox="0 0 16 8" width="16" height="8" aria-hidden>
             <line x1="1" y1="4" x2="15" y2="4" className="g-ligne com" />
           </svg>
-          Communauté
+          {dit('Communauté', 'Community')}
         </span>
         {aMoi && (
           <span className="g-cle">
@@ -529,9 +533,11 @@ export function CourbeJours({
           className="g-svg"
           tabIndex={0}
           role="img"
-          aria-label={`${titre} — ${points.length} jours, de ${axeTemps(
+          aria-label={dit(`${titre} — ${points.length} jours, de ${axeTemps(
             Math.min(...points.map((q) => q.ms)),
-          )} à ${axeTemps(Math.max(...points.map((q) => q.ms)))} côté communauté. Flèches gauche et droite pour parcourir les jours.`}
+          )} à ${axeTemps(Math.max(...points.map((q) => q.ms)))} côté communauté. Flèches gauche et droite pour parcourir les jours.`, `${titre} — ${points.length} days, from ${axeTemps(
+            Math.min(...points.map((q) => q.ms)),
+          )} to ${axeTemps(Math.max(...points.map((q) => q.ms)))} for the community. Left and right arrows to browse the days.`)}
           onPointerMove={bouge}
           onPointerLeave={() => setActif(null)}
           onKeyDown={clavier}
@@ -594,18 +600,18 @@ export function CourbeJours({
           <div className="g-bulle" style={{ left: `${(x(actif!) / W) * 100}%` }} role="status">
             <span className="g-bulle-date">{formatDateCourte(p.date)}</span>
             <span className="g-bulle-ligne">
-              <strong>{formatMs(p.ms)}</strong> communauté ({p.n})
+              <strong>{formatMs(p.ms)}</strong>{dit(' communauté (', ' community (')}{p.n})
             </span>
             {p.moiMs != null && (
               <span className="g-bulle-ligne">
-                <strong>{formatMs(p.moiMs)}</strong> vous
+                <strong>{formatMs(p.moiMs)}</strong>{dit(' vous', ' you')}
               </span>
             )}
           </div>
         )}
       </div>
       <VueTableau
-        entetes={['Jour', 'Communauté', 'Mesures', 'Vous']}
+        entetes={[dit('Jour', 'Day'), dit('Communauté', 'Community'), dit('Mesures', 'Samples'), dit('Vous', 'You')]}
         lignes={points.map((q) => [
           formatDateCourte(q.date),
           formatMs(q.ms),

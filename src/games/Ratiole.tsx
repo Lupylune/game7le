@@ -3,6 +3,7 @@ import { pick, randInt } from '../lib/rng';
 import type { RNG } from '../lib/rng';
 import { formePixel, traitPixel } from '../lib/pixels';
 import type { GameProps } from './types';
+import { dit } from '../lib/langue';
 
 const W = 340;
 const H = 300;
@@ -119,12 +120,12 @@ function makeShape(rng: RNG): Shape {
 
 /** Barème par coupe (÷3 environ par rapport à l'ancienne coupe unique). */
 function bareme(err: number): [number, string] {
-  if (err <= 0.01) return [-7000, 'coupe parfaite'];
-  if (err <= 0.03) return [-5000, 'excellente coupe'];
-  if (err <= 0.06) return [-3000, 'bonne coupe'];
-  if (err <= 0.1) return [0, 'coupe correcte'];
-  if (err <= 0.2) return [7000, 'coupe ratée'];
-  return [15000, 'coupe très ratée'];
+  if (err <= 0.01) return [-7000, dit('coupe parfaite', 'perfect cut')];
+  if (err <= 0.03) return [-5000, dit('excellente coupe', 'excellent cut')];
+  if (err <= 0.06) return [-3000, dit('bonne coupe', 'good cut')];
+  if (err <= 0.1) return [0, dit('coupe correcte', 'decent cut')];
+  if (err <= 0.2) return [7000, dit('coupe ratée', 'bad cut')];
+  return [15000, dit('coupe très ratée', 'very bad cut')];
 }
 
 type Result = {
@@ -238,8 +239,8 @@ export default function Ratiole({ rng, onAdjust, onDone }: GameProps) {
   return (
     <div className="game-area">
       <p className="ratio-target">
-        Forme {etape + 1}/{N_FORMES} · Objectif : {Math.round(target * 100)} % /{' '}
-        {Math.round((1 - target) * 100)} %
+        {dit('Forme ', 'Shape ')}{etape + 1}/{N_FORMES}{dit(' · Objectif : ', ' · Target: ')}{Math.round(target * 100)}{dit(' %', '%')} /{' '}
+        {Math.round((1 - target) * 100)}{dit(' %', '%')}
       </p>
       <svg
         ref={svgRef}
@@ -265,7 +266,7 @@ export default function Ratiole({ rng, onAdjust, onDone }: GameProps) {
             <g style={gStyle(1)}><Bloc contours={morceau1} teinte="#6fbf73" /></g>
             <g style={gStyle(-1)}><Bloc contours={morceau2} teinte="#ef8f4a" /></g>
             <text x={W / 2} y={24} textAnchor="middle" className="draw-texte">
-              {Math.round(result.frac * 100)} % / {Math.round((1 - result.frac) * 100)} %
+              {Math.round(result.frac * 100)}{dit(' %', '%')} / {Math.round((1 - result.frac) * 100)}{dit(' %', '%')}
             </text>
           </>
         )}

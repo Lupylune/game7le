@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { pick } from '../lib/rng';
-import { POKEMONS, POKEMONS_TOUTES, type Pokemon } from '../data/pokemon';
+import { pokemons, type Pokemon } from '../lib/pokemons';
+import { motPokemon } from '../lib/noms';
 import type { GameProps } from './types';
+import { dit } from '../lib/langue';
 
 const MAX_ESSAIS = 8;
 // Défi difficile : toutes générations = plus d'essais et une pénalité d'échec
@@ -36,20 +38,20 @@ const colonnes = (difficile: boolean): string[] => [
   'Pokémon',
   'Type 1',
   'Type 2',
-  'Stade',
-  'Évolué',
-  'Couleur',
-  difficile ? 'Génération' : 'Habitat',
+  dit('Stade', 'Stage'),
+  dit('Évolué', 'Evolved'),
+  dit('Couleur', 'Color'),
+  difficile ? dit('Génération', 'Generation') : dit('Habitat', 'Habitat'),
 ];
 
 /** Compare un Pokémon proposé à la cible, colonne par colonne. */
 function compare(g: Pokemon, cible: Pokemon, difficile: boolean): Cellule[] {
   const type1: Cellule = {
-    texte: g.type1,
+    texte: motPokemon(g.type1),
     etat: g.type1 === cible.type1 ? 'ok' : g.type1 === cible.type2 ? 'proche' : 'non',
   };
   const type2: Cellule = {
-    texte: g.type2 ?? '—',
+    texte: g.type2 ? motPokemon(g.type2) : '—',
     etat:
       g.type2 === cible.type2 ? 'ok' : g.type2 && g.type2 === cible.type1 ? 'proche' : 'non',
   };
@@ -59,16 +61,16 @@ function compare(g: Pokemon, cible: Pokemon, difficile: boolean): Cellule[] {
     fleche: g.stade === cible.stade ? undefined : cible.stade > g.stade ? '↑' : '↓',
   };
   const evolue: Cellule = {
-    texte: g.evolueTotal ? 'Oui' : 'Non',
+    texte: g.evolueTotal ? dit('Oui', 'Yes') : dit('Non', 'No'),
     etat: g.evolueTotal === cible.evolueTotal ? 'ok' : 'non',
   };
   const couleur: Cellule = {
-    texte: g.couleur,
+    texte: motPokemon(g.couleur),
     etat: g.couleur === cible.couleur ? 'ok' : 'non',
   };
   const dernier: Cellule = difficile
     ? {
-        texte: `Gén. ${g.generation}`,
+        texte: dit(`Gén. ${g.generation}`, `Gen. ${g.generation}`),
         etat: g.generation === cible.generation ? 'ok' : 'non',
         fleche:
           g.generation === cible.generation
@@ -78,7 +80,7 @@ function compare(g: Pokemon, cible: Pokemon, difficile: boolean): Cellule[] {
               : '↓',
       }
     : {
-        texte: cap(g.habitat),
+        texte: cap(motPokemon(g.habitat)),
         etat: g.habitat === cible.habitat ? 'ok' : 'non',
       };
   return [type1, type2, stade, evolue, couleur, dernier];
@@ -96,9 +98,9 @@ function bonus(essais: number, difficile: boolean): number {
   return -5000;
 }
 
-export default function Pokedle({ rng, difficile = false, onDone }: GameProps) {
+export default function Pokedle({ rng, difficile = false, langue = 'fr', onDone }: GameProps) {
   // Défi difficile : toutes les générations, 12 essais ; quotidien : Gen 1, 8 essais.
-  const pool = difficile ? POKEMONS_TOUTES : POKEMONS;
+  const pool = useMemo(() => pokemons(difficile, langue), [difficile, langue]);
   const maxEssais = difficile ? MAX_ESSAIS_DIFFICILE : MAX_ESSAIS;
   const COLONNES = useMemo(() => colonnes(difficile), [difficile]);
   const cible = useMemo(() => pick(rng, pool), [rng, pool]);
@@ -161,7 +163,7 @@ export default function Pokedle({ rng, difficile = false, onDone }: GameProps) {
         doneRef.current = true;
         // Le nom n'est affiché que localement : le détail synchronisé ne doit pas
         // spoiler le Pokémon du jour aux autres joueurs.
-        setMessage(`C'était ${cible.nom}`);
+        setMessage(dit(`C'était ${cible.nom}`, `It was ${cible.nom}`));
         setTimeout(
           () =>
             onDone({
@@ -215,7 +217,7 @@ export default function Pokedle({ rng, difficile = false, onDone }: GameProps) {
             className="pokedle-input"
             value={saisie}
             disabled={enCours}
-            placeholder={`Devinez le Pokémon · essai ${essais.length + 1}/${maxEssais}`}
+            placeholder={dit(`Devinez le Pokémon · essai ${essais.length + 1}/${maxEssais}`, `Guess the Pokémon · try ${essais.length + 1}/${maxEssais}`)}
             autoComplete="off"
             onChange={(e) => setSaisie(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && suggestions[0] && deviner(suggestions[0])}

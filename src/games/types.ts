@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import type { Langue } from '../lib/langue';
 import type { RNG } from '../lib/rng';
 
 export interface GameResult {
@@ -11,6 +12,9 @@ export interface GameProps {
   rng: RNG;
   /** Variante corsée du défi hebdomadaire (grille plus grande, mots plus longs…). */
   difficile?: boolean;
+  /** Langue des mots à trouver (celle du run, pas forcément celle du site) ; français par défaut.
+   *  Les textes de l'interface, eux, passent par `dit()`. */
+  langue?: Langue;
   /** Signale un ajustement intermédiaire (indice révélé, erreur…) pour le toast et le chrono. */
   onAdjust: (ms: number, label: string) => void;
   /** Termine le jeu. L'ajustement final NE doit PAS réinclure les ajustements intermédiaires. */

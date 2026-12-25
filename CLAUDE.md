@@ -21,8 +21,9 @@ own leaderboard tab (`/classement?onglet=defi`, `classementDefi()`), its own loc
 (`game7le:defis` via `saveDefi()`/`loadDefis()`, same live/archive rules keyed by the Monday), and
 a looser SANS-FAUTE threshold (8 min vs 5, both client and server).
 
-Vite + React 19 + TypeScript, statically hosted. Language of the UI, code comments, and
-commit-worthy content is **French** — keep new user-facing strings in French. An optional Supabase
+Vite + React 19 + TypeScript, statically hosted. The site is
+**bilingual, French and English**; code comments and identifiers are French. Every user-facing string is written in
+both languages where it is used, `dit('Jouer', 'Play')` (see Languages). An optional Supabase
 backend (see below) mirrors local runs for a real global leaderboard, but the app is fully
 functional offline/without it (localStorage only).
 
@@ -43,6 +44,7 @@ npm run lint      # oxlint
 npm test          # node scripts/smoke.mjs && node scripts/full-run.mjs
                   # requires `npm run preview` running on port 4183 first
 npm run lexique   # regenerate src/data/{lexique,definitions}.ts from Lexique 3.83 + Wiktionary
+npm run mots-en   # regenerate src/data/en/ (English words, clues, Pokémon names)
 npm run echecs    # regenerate src/data/echecs.ts from the Lichess puzzle database
 npm run pokemon   # regenerate src/data/pokemon.ts from PokeAPI (all generations)
 npm run atlas     # extend public/atlas.json — Atlas targets pre-resolved against Mapillary
@@ -223,6 +225,24 @@ Notable mechanics:
   puzzle's day**; every replay — archives or same-day regrind — goes to the archive slot and never
   overwrites the live run, so the daily leaderboard, streak and profile stats (live-only) reflect
   first attempts.
+
+### Languages (`src/lib/langue.ts`, `noms.ts`, `mots.ts`)
+
+`LANGUE` is fixed when the page loads (module-level texts are evaluated once), so changing it reloads: `?lang=en`,
+then the stored choice, then French for anyone who already had settings (they played before English existed), then the
+browser's language. `node scripts/smoke.mjs en` walks the site in English and fails on leftover French.
+
+- **What is stored or sent stays French** (`GameLine.nom`, `detail`: one shared leaderboard mixes both languages) and is
+  translated on display by `nomJeu()` / `nomDetail()`. A new `detail` wording needs a rule in `REGLES` (`noms.ts`), a new
+  game an entry in `JEUX` there.
+- **The words to find follow the run, not the site.** Le Mot, Croisés, Mélimélo, Dactylo and Pokédle take a `langue` prop
+  (default `fr`) and read `mots(langue)`; the seed is the same, only the lists differ. The language is kept in the
+  unfinished run, the recording and the live feed, so a run can be resumed, replayed or watched from the other language.
+  Never read `LANGUE` in a game to choose content.
+- English data (`src/data/en/`, `npm run mots-en`) is a separate chunk loaded on demand (`chargeMots`, `useMots`): the
+  French bundle doesn't carry it. Daily clues are hand-written in `scripts/mots-en-indices.txt`; `*` lines override
+  WordNet for the rare words of the challenge. As for French, changing a list rewrites past English draws.
+- Previews showing words are filmed twice (`LANGUE=en npm run apercus`, `<id>-en.webp`, list in `Apercu.tsx`).
 
 ### Stale tabs (`src/lib/version.ts`)
 

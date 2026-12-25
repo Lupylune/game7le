@@ -11,6 +11,7 @@ import {
   useCompte,
 } from '../lib/compte';
 import { usePseudo } from '../lib/usePseudo';
+import { dit } from '../lib/langue';
 
 /** Bouton de la barre du haut : « Se connecter », ou le pseudo une fois connecté. */
 export function BoutonCompte() {
@@ -23,7 +24,7 @@ export function BoutonCompte() {
       className={`btn btn-sm compte-btn${connecte ? '' : ' btn-primary'}`}
       data-hors-jeu
       aria-haspopup="dialog"
-      title={connecte ? 'Mon compte' : 'Se connecter'}
+      title={connecte ? dit('Mon compte', 'My account') : dit('Se connecter', 'Sign in')}
       onClick={ouvreCompte}
     >
       <svg viewBox="0 0 8 8" width="16" height="16" shapeRendering="crispEdges" fill="currentColor" aria-hidden="true">
@@ -33,8 +34,8 @@ export function BoutonCompte() {
         <span className="compte-nom">{pseudo}</span>
       ) : (
         <span className="compte-nom">
-          <span className="compte-long">Se connecter</span>
-          <span className="compte-court">Connexion</span>
+          <span className="compte-long">{dit('Se connecter', 'Sign in')}</span>
+          <span className="compte-court">{dit('Connexion', 'Sign in')}</span>
         </span>
       )}
       {verrouille && !connecte && <span className="nouveautes-dot" aria-hidden="true" />}
@@ -72,12 +73,11 @@ function Connexion() {
     return (
       <>
         <p role="status">
-          Un lien de connexion est parti vers <strong className="compte-email">{envoye}</strong>. Ouvrez-le
-          sur l'appareil où vous voulez jouer.
+          {dit('Un lien de connexion est parti vers ', 'A sign-in link is on its way to ')}<strong className="compte-email">{envoye}</strong>{dit(". Ouvrez-le sur l'appareil où vous voulez jouer.", '. Open it on the device you want to play on.')}
         </p>
-        <p className="muted compte-note">Rien reçu ? Regardez dans les indésirables.</p>
+        <p className="muted compte-note">{dit('Rien reçu ? Regardez dans les indésirables.', 'Nothing yet? Check your spam folder.')}</p>
         <button type="button" className="btn btn-sm" onClick={() => setEnvoye('')}>
-          Changer d'adresse
+          {dit("Changer d'adresse", 'Change address')}
         </button>
       </>
     );
@@ -87,22 +87,20 @@ function Connexion() {
       <p>
         {verrouille ? (
           <>
-            Le pseudo <strong>{pseudo}</strong> est réservé par un compte. Connectez-vous s'il est à vous :
-            sans cela, vos temps n'iront pas au classement.
+            {dit('Le pseudo ', 'The username ')}<strong>{pseudo}</strong>{dit(" est réservé par un compte. Connectez-vous s'il est à vous : sans cela, vos temps n'iront pas au classement.", " is reserved by an account. Sign in if it is yours: otherwise your times won't reach the leaderboard.")}
           </>
         ) : (
           <>
-            Réservez votre pseudo et retrouvez temps, badges et compagnon sur tous vos appareils. Le
-            compte se crée à la première connexion.
+            {dit('Réservez votre pseudo et retrouvez temps, badges et compagnon sur tous vos appareils. Le compte se crée à la première connexion.', 'Reserve your username and find your times, badges and companion on all your devices. The account is created the first time you sign in.')}
           </>
         )}
       </p>
       {moyens.includes('google') && (
         <button type="button" className="btn btn-primary" disabled={attente} onClick={google}>
-          Continuer avec Google
+          {dit('Continuer avec Google', 'Continue with Google')}
         </button>
       )}
-      {moyens.length === 2 && <p className="compte-ou muted">ou par e-mail</p>}
+      {moyens.length === 2 && <p className="compte-ou muted">{dit('ou par e-mail', 'or by email')}</p>}
       {moyens.includes('email') && (
         <form className="compte-ligne" onSubmit={lien}>
           <input
@@ -111,12 +109,12 @@ function Connexion() {
             value={email}
             maxLength={254}
             autoComplete="email"
-            placeholder="Votre e-mail"
-            aria-label="Votre e-mail"
+            placeholder={dit('Votre e-mail', 'Your email')}
+            aria-label={dit('Votre e-mail', 'Your email')}
             onChange={(e) => setEmail(e.target.value)}
           />
           <button className="btn btn-primary" disabled={attente}>
-            Recevoir un lien
+            {dit('Recevoir un lien', 'Send me a link')}
           </button>
         </form>
       )}
@@ -126,7 +124,7 @@ function Connexion() {
         </p>
       )}
       <p className="muted compte-note">
-        Sans mot de passe. Votre adresse ne sert qu'à vous connecter et n'est jamais affichée.
+        {dit("Sans mot de passe. Votre adresse ne sert qu'à vous connecter et n'est jamais affichée.", 'No password. Your address is only used to sign you in and is never shown.')}
       </p>
     </>
   );
@@ -150,20 +148,19 @@ function Reservation() {
   return (
     <>
       <p>
-        Vous êtes connecté. Quel pseudo réserver ? Vous seul pourrez jouer sous ce nom, et ses temps
-        passés vous suivent.
+        {dit('Vous êtes connecté. Quel pseudo réserver ? Vous seul pourrez jouer sous ce nom, et ses temps passés vous suivent.', 'You are signed in. Which username do you want to reserve? Only you will be able to play under this name, and its past times come with you.')}
       </p>
       <form className="compte-ligne" onSubmit={reserve}>
         <input
           type="text"
           value={pseudo}
           maxLength={20}
-          placeholder="Votre pseudo"
-          aria-label="Votre pseudo"
+          placeholder={dit('Votre pseudo', 'Your username')}
+          aria-label={dit('Votre pseudo', 'Your username')}
           onChange={(e) => setPseudo(e.target.value)}
         />
         <button className="btn btn-primary" disabled={attente || pseudo.trim().length < 2}>
-          Réserver
+          {dit('Réserver', 'Reserve')}
         </button>
       </form>
       {message && (
@@ -171,9 +168,9 @@ function Reservation() {
           {message}
         </p>
       )}
-      <p className="muted compte-note">Un compte garde le même pseudo : choisissez-le bien.</p>
+      <p className="muted compte-note">{dit('Un compte garde le même pseudo : choisissez-le bien.', 'An account keeps the same username: choose it well.')}</p>
       <button type="button" className="btn btn-sm" onClick={() => void deconnecte()}>
-        Se déconnecter
+        {dit('Se déconnecter', 'Sign out')}
       </button>
     </>
   );
@@ -186,37 +183,36 @@ function MonCompte() {
   return (
     <>
       <dl className="compte-infos">
-        <dt>Pseudo réservé</dt>
+        <dt>{dit('Pseudo réservé', 'Reserved username')}</dt>
         <dd>{pseudo ?? '…'}</dd>
-        <dt>Connecté avec</dt>
+        <dt>{dit('Connecté avec', 'Signed in with')}</dt>
         <dd className="compte-email">{email}</dd>
       </dl>
       {confirme ? (
         <>
           <p>
-            Votre adresse sera effacée et le pseudo redeviendra libre : n'importe qui pourra le
-            reprendre. Vos temps restent au classement.
+            {dit("Votre adresse sera effacée et le pseudo redeviendra libre : n'importe qui pourra le reprendre. Vos temps restent au classement.", 'Your address will be erased and the username will be free again: anyone will be able to take it. Your times stay on the leaderboard.')}
           </p>
           <div className="compte-actions">
             <button type="button" className="btn btn-sm" onClick={() => setConfirme(false)}>
-              Annuler
+              {dit('Annuler', 'Cancel')}
             </button>
             <button
               type="button"
               className="btn btn-sm btn-danger"
               onClick={async () => setMessage(await supprimeCompte())}
             >
-              Supprimer le compte
+              {dit('Supprimer le compte', 'Delete the account')}
             </button>
           </div>
         </>
       ) : (
         <div className="compte-actions">
           <button type="button" className="btn btn-sm" onClick={() => void deconnecte()}>
-            Se déconnecter
+            {dit('Se déconnecter', 'Sign out')}
           </button>
           <button type="button" className="btn btn-sm" onClick={() => setConfirme(true)}>
-            Supprimer mon compte…
+            {dit('Supprimer mon compte…', 'Delete my account…')}
           </button>
         </div>
       )}
@@ -289,8 +285,8 @@ export default function Compte() {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="nouveautes-head">
-          <h2 id="compte-titre">Votre compte</h2>
-          <button type="button" className="nouveautes-close" aria-label="Fermer" title="Fermer" onClick={fermeCompte}>
+          <h2 id="compte-titre">{dit('Votre compte', 'Your account')}</h2>
+          <button type="button" className="nouveautes-close" aria-label={dit('Fermer', 'Close')} title={dit('Fermer', 'Close')} onClick={fermeCompte}>
             ✕
           </button>
         </div>

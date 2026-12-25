@@ -13,6 +13,7 @@ import { lundiStr, todayStr } from './rng';
 import { EV_SETTINGS, loadDefis, loadRuns, loadSettings, saveSettings } from './storage';
 import { supabase } from './supabase';
 import { fetchDefisParPseudo, fetchRunsParPseudo, syncRun } from './sync';
+import { dit } from './langue';
 
 export type Moyen = 'google' | 'email';
 
@@ -224,7 +225,7 @@ async function lisRetourGoogle(): Promise<void> {
     token && attendu
       ? await supabase?.auth.signInWithIdToken({ provider: 'google', token, nonce: depart.nonce })
       : null;
-  if (!r || r.error) pose({ ouvert: true, erreur: "La connexion n'a pas abouti. Réessayez." });
+  if (!r || r.error) pose({ ouvert: true, erreur: dit("La connexion n'a pas abouti. Réessayez.", "Signing in didn't work. Try again.") });
 }
 
 /* Erreurs renvoyées dans l'adresse par Supabase (lien périmé, refus chez Google) */
@@ -238,8 +239,8 @@ function lisErreur() {
     ouvert: true,
     erreur:
       p.get('error_code') === 'otp_expired'
-        ? "Ce lien n'est plus valable : il ne sert qu'une fois et expire vite. Demandez-en un nouveau."
-        : "La connexion n'a pas abouti. Réessayez.",
+        ? dit("Ce lien n'est plus valable : il ne sert qu'une fois et expire vite. Demandez-en un nouveau.", 'This link is no longer valid: it works only once and expires quickly. Ask for a new one.')
+        : dit("La connexion n'a pas abouti. Réessayez.", "Signing in didn't work. Try again."),
   });
 }
 
@@ -274,7 +275,7 @@ export async function connecteGoogle(): Promise<string> {
     provider: 'google',
     options: { redirectTo: retourApres() },
   });
-  return !r || r.error ? "Google n'a pas répondu. Réessayez." : '';
+  return !r || r.error ? dit("Google n'a pas répondu. Réessayez.", 'Google did not respond. Try again.') : '';
 }
 
 export async function envoieLien(email: string): Promise<string> {
@@ -283,10 +284,10 @@ export async function envoieLien(email: string): Promise<string> {
     options: { emailRedirectTo: retourApres() },
   });
   if (r && !r.error) return '';
-  if (r?.error?.status === 429) return 'Trop de liens demandés. Patientez un peu avant de réessayer.';
+  if (r?.error?.status === 429) return dit('Trop de liens demandés. Patientez un peu avant de réessayer.', 'Too many links requested. Wait a little before trying again.');
   if (r?.error?.code === 'email_address_invalid' || r?.error?.code === 'validation_failed')
-    return "Cette adresse n'est pas valable.";
-  return "L'e-mail n'a pas pu partir. Réessayez plus tard.";
+    return dit("Cette adresse n'est pas valable.", 'This address is not valid.');
+  return dit("L'e-mail n'a pas pu partir. Réessayez plus tard.", 'The email could not be sent. Try again later.');
 }
 
 export async function reservePseudo(pseudo: string): Promise<string> {
@@ -296,10 +297,10 @@ export async function reservePseudo(pseudo: string): Promise<string> {
     return '';
   }
   const m = r?.error?.message ?? '';
-  if (m.includes('protege')) return 'Ce pseudo est déjà réservé par un autre compte.';
-  if (m.includes('invalide')) return "Ce pseudo n'est pas valable.";
-  if (m.includes('deja lie')) return 'Ce compte a déjà un pseudo. Rechargez la page.';
-  return "Le pseudo n'a pas pu être réservé. Réessayez.";
+  if (m.includes('protege')) return dit('Ce pseudo est déjà réservé par un autre compte.', 'This username is already reserved by another account.');
+  if (m.includes('invalide')) return dit("Ce pseudo n'est pas valable.", 'This username is not valid.');
+  if (m.includes('deja lie')) return dit('Ce compte a déjà un pseudo. Rechargez la page.', 'This account already has a username. Reload the page.');
+  return dit("Le pseudo n'a pas pu être réservé. Réessayez.", 'The username could not be reserved. Try again.');
 }
 
 /** Sur cet appareil seulement. Le pseudo est réservé : il faut en choisir un
@@ -315,7 +316,7 @@ export async function deconnecte(): Promise<void> {
 /** Le pseudo redevient libre : on continue de jouer sous ce nom, sans compte. */
 export async function supprimeCompte(): Promise<string> {
   const r = await supabase?.rpc('supprime_mon_compte');
-  if (!r || r.error) return "Le compte n'a pas pu être supprimé. Réessayez.";
+  if (!r || r.error) return dit("Le compte n'a pas pu être supprimé. Réessayez.", 'The account could not be deleted. Try again.');
   await supabase?.auth.signOut({ scope: 'local' });
   utilisateur = null;
   pose({ connecte: false, email: '', pseudo: undefined, verrouille: false, ouvert: false });

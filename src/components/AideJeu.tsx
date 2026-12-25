@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { GameDef } from '../games/types';
 import GameIcon from './GameIcon';
+import { dit } from '../lib/langue';
 
 /** Espace insécable devant la ponctuation double : elle ne passe pas seule à la ligne. */
 const insecable = (s: string) => s.replace(/ (?=[:;!?»])/g, '\u00a0');
@@ -66,9 +67,9 @@ export default function AideJeu({
         type="button"
         className="aide-bouton"
         data-hors-jeu
-        aria-label={`Règles : ${jeu.nom}`}
+        aria-label={dit(`Règles : ${jeu.nom}`, `Rules: ${jeu.nom}`)}
         aria-haspopup="dialog"
-        title="Règles du jeu"
+        title={dit('Règles du jeu', 'How to play')}
         // la souris ne prend pas le foyer au champ de l'épreuve
         onMouseDown={(e) => e.preventDefault()}
         onKeyDown={clavier}
@@ -105,9 +106,9 @@ export default function AideJeu({
                   ))}
                 </ul>
               )}
-              {chrono && <p className="muted aide-chrono">Le chrono continue de tourner.</p>}
+              {chrono && <p className="muted aide-chrono">{dit('Le chrono continue de tourner.', 'The clock is still running.')}</p>}
               <button type="button" className="btn btn-primary" ref={fermeRef} onClick={ferme}>
-                Compris
+                {dit('Compris', 'Got it')}
               </button>
             </div>
           </div>,

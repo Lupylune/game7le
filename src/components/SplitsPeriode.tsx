@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react';
 import type { JourSemaine } from '../lib/classement';
-import { formatMs, nomJour } from '../lib/time';
+import { formatMs, jourMois, nomJour } from '../lib/time';
 import { SymEtincelle } from './GameIcon';
+import { dit } from '../lib/langue';
 
 /**
  * Détail d'une entrée des classements mensuel et général : les meilleurs runs
@@ -27,13 +28,13 @@ export default function SplitsPeriode({
           <tr key={j.date} style={{ '--i': i } as CSSProperties}>
             <td>{nomJour(j.date)}</td>
             <td className="muted">
-              {j.date.slice(8, 10)}/{j.date.slice(5, 7)}/{j.date.slice(2, 4)}
+              {jourMois(j.date)}/{j.date.slice(2, 4)}
             </td>
             <td className="duree">{formatMs(j.ms)}</td>
             <td className="adj">
               {j.flawless && <SymEtincelle />}
               {i === 0 && tries.length > 1 && (
-                <span className="bonus" title="Meilleur temps de la période">
+                <span className="bonus" title={dit('Meilleur temps de la période', 'Best time of the period')}>
                   {' '}
                   record
                 </span>
@@ -44,8 +45,11 @@ export default function SplitsPeriode({
         {restants > 0 && (
           <tr className="vide" style={{ '--i': tries.length } as CSSProperties}>
             <td colSpan={4}>
-              + {restants} autre{restants > 1 ? 's' : ''} jour{restants > 1 ? 's' : ''} joué
-              {restants > 1 ? 's' : ''}
+              +{' '}
+              {dit(
+                restants > 1 ? `${restants} autres jours joués` : '1 autre jour joué',
+                restants > 1 ? `${restants} other days played` : '1 other day played',
+              )}
             </td>
           </tr>
         )}

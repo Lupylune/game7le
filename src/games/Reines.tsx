@@ -4,6 +4,7 @@ import { SymCouronne } from '../components/GameIcon';
 import Sprite from '../components/Sprite';
 import { styleRegion } from '../lib/sprites';
 import type { GameProps } from './types';
+import { dit } from '../lib/langue';
 
 const N_NORMAL = 6;
 const N_DIFFICILE = 8;
@@ -169,7 +170,7 @@ export default function Reines({ rng, difficile, onAdjust, onDone }: GameProps) 
    */
   function verifier() {
     if (doneRef.current) return;
-    onAdjust(20000, 'Vérification');
+    onAdjust(20000, dit('Vérification', 'Check'));
     verifieRef.current = true;
     const w = new Set<number>();
     grid.forEach((v, i) => {
@@ -213,7 +214,7 @@ export default function Reines({ rng, difficile, onAdjust, onDone }: GameProps) 
       <p hidden />
       <div className="game-actions">
         <button className="btn btn-sm" onClick={verifier}>
-          Vérifier (+20 s)
+          {dit('Vérifier (+20 s)', 'Check (+20 s)')}
         </button>
       </div>
     </div>

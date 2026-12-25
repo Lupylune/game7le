@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { nomJeu } from '../lib/noms';
 import { Link } from 'react-router-dom';
 import Logo from '../components/Logo';
 import HauteurFluide from '../components/HauteurFluide';
@@ -23,6 +24,7 @@ import { useJourCourant } from '../lib/useJour';
 import { usePseudo } from '../lib/usePseudo';
 import { salonsOuverts } from '../lib/salon';
 import { lienRevoir, useRevoyables } from '../lib/useRevoyables';
+import { dit } from '../lib/langue';
 
 /** Décalage entre deux cases du tirage dans leur apparition en cascade (cf. CSS). */
 const CASCADE_MS = 70;
@@ -100,19 +102,19 @@ export default function Home() {
           <p className="plaque plaque-date">{formatDateCourte(date)}</p>
           {/* une série commence au deuxième jour */}
           {streak > 1 && (
-            <p className="plaque" title={`${streak} jours joués d'affilée`}>
-              <SymFlamme /> {streak} jours
+            <p className="plaque" title={dit(`${streak} jours joués d'affilée`, `${streak} days played in a row`)}>
+              <SymFlamme /> {streak}{dit(' jours', ' days')}
             </p>
           )}
           {myRun && (
             <p className="plaque">
-              <CompteARebours cible={prochainJour} libelle="Prochain défi dans" court />
+              <CompteARebours cible={prochainJour} libelle={dit('Prochain défi dans', 'Next challenge in')} court />
             </p>
           )}
         </div>
       </header>
 
-      <section className="accueil-jeu" aria-label="Jouer">
+      <section className="accueil-jeu" aria-label={dit('Jouer', 'Play')}>
         <div className="touches">
           {myRun ? (
             <button
@@ -126,15 +128,15 @@ export default function Home() {
                 {formatMs(myRun.totalMs)} {myRun.flawless && <SymEtincelle size={20} />}
               </span>
               <span className="touche-aide">
-                {solJour ? 'votre temps · revoir le tirage' : 'votre temps · voir les solutions'}
+                {solJour ? dit('votre temps · revoir le tirage', 'your time · see the draw') : dit('votre temps · voir les solutions', 'your time · see the solutions')}
               </span>
             </button>
           ) : (
             <Link to="/jouer" state={{ lancer: true }} className="touche">
               <IconePixel dessin="jouer" />
-              <span className="touche-nom">Défi du jour</span>
+              <span className="touche-nom">{dit('Défi du jour', "Today's challenge")}</span>
               <span className="touche-aide">
-                {enCours ? 'reprendre le run en cours' : `${JEUX_PAR_JOUR} épreuves, un seul chrono`}
+                {enCours ? dit('reprendre le run en cours', 'resume the current run') : dit(`${JEUX_PAR_JOUR} épreuves, un seul chrono`, `${JEUX_PAR_JOUR} games, a single clock`)}
               </span>
             </Link>
           )}
@@ -150,52 +152,52 @@ export default function Home() {
                 {formatMs(myDefi.totalMs)} {myDefi.flawless && <SymEtincelle size={20} />}
               </span>
               <span className="touche-aide">
-                {solDefi ? 'défi difficile · masquer' : 'défi difficile · solutions'}
+                {solDefi ? dit('défi difficile · masquer', 'hard challenge · hide') : dit('défi difficile · solutions', 'hard challenge · solutions')}
               </span>
             </button>
           ) : (
             <Link to="/defi" state={{ lancer: true }} className="touche touche-brique">
               <IconePixel dessin="defi" />
-              <span className="touche-nom">Défi difficile</span>
+              <span className="touche-nom">{dit('Défi difficile', 'Hard challenge')}</span>
               <span className="touche-aide">
                 {enCoursDefi ? (
-                  'reprendre le run en cours'
+                  dit('reprendre le run en cours', 'resume the current run')
                 ) : (
-                  <CompteARebours cible={prochainDefi} libelle="de la semaine, encore" court />
+                  <CompteARebours cible={prochainDefi} libelle={dit('de la semaine, encore', "this week's, for another")} court />
                 )}
               </span>
             </Link>
           )}
           <Link to="/entrainement" className="touche touche-mousse">
             <IconePixel dessin="cible" />
-            <span className="touche-nom">Entraînement</span>
-            <span className="touche-aide">chaque jeu à volonté</span>
+            <span className="touche-nom">{dit('Entraînement', 'Practice')}</span>
+            <span className="touche-aide">{dit('chaque jeu à volonté', 'each game, as you like')}</span>
           </Link>
           <Link to="/classement" className="touche touche-lagune">
             <IconePixel dessin="coupe" />
-            <span className="touche-nom">Classement</span>
-            <span className="touche-aide">jour, semaine, mois</span>
+            <span className="touche-nom">{dit('Classement', 'Leaderboard')}</span>
+            <span className="touche-aide">{dit('jour, semaine, mois', 'day, week, month')}</span>
           </Link>
           {salonsOuverts && (
             <Link to="/salon" className="touche touche-prune touche-large">
               <IconePixel dessin="salon" />
-              <span className="touche-nom">Salon</span>
-              <span className="touche-aide">la course en direct entre amis</span>
+              <span className="touche-nom">{dit('Salon', 'Rooms')}</span>
+              <span className="touche-aide">{dit('la course en direct entre amis', 'live races with friends')}</span>
             </Link>
           )}
-          <nav className="touches-discretes" aria-label="Autour du jeu">
+          <nav className="touches-discretes" aria-label={dit('Autour du jeu', 'Around the game')}>
             <Link to="/illimite">
               <IconePixel dessin="infini" size={22} />
-              Illimité
-              {illimiteEnCours() && <span className="en-cours">en cours</span>}
+              {dit('Illimité', 'Unlimited')}
+              {illimiteEnCours() && <span className="en-cours">{dit('en cours', 'in progress')}</span>}
             </Link>
             <Link to="/archives">
               <IconePixel dessin="calendrier" size={18} />
-              Archives
+              {dit('Archives', 'Archive')}
             </Link>
             <Link to="/vestiaire">
               <IconePixel dessin="habit" size={16} />
-              Vestiaire
+              {dit('Vestiaire', 'Wardrobe')}
             </Link>
           </nav>
         </div>
@@ -204,7 +206,7 @@ export default function Home() {
           {solDefi && myDefi && (
             <div className={`tirage-carte${entree}`}>
               <div className="tirage-entete">
-                <span>Solutions du défi difficile</span>
+                <span>{dit('Solutions du défi difficile', 'Hard challenge solutions')}</span>
               </div>
               <Solutions date={lundi} ids={jeuxDefiSemaine(lundi).map((j) => j.id)} defi onglets />
             </div>
@@ -215,14 +217,14 @@ export default function Home() {
           {solJour && myRun ? (
             <div className={`tirage-carte${entree}`}>
               <div className="tirage-entete">
-                <span>Solutions du {formatDateJourMois(date)}</span>
+                <span>{dit('Solutions du ', 'Solutions for ')}{formatDateJourMois(date)}</span>
               </div>
               <Solutions date={date} ids={jeuxDuJour(date).map((j) => j.id)} onglets />
             </div>
           ) : (
             <div className={`tirage-carte${entree}`}>
               <div className="tirage-entete">
-                <span>Tirage du {formatDateJourMois(date)}</span>
+                <span>{dit('Tirage du ', 'Draw for ')}{formatDateJourMois(date)}</span>
               </div>
               <ol className="tirage-grille">
                 {Array.from({ length: JEUX_PAR_JOUR }, (_, i) => {
@@ -232,7 +234,7 @@ export default function Home() {
                       key={i}
                       className={`tirage-case${l ? ` jouee ${l.status}` : ''}`}
                       style={{ '--i': i } as CSSProperties}
-                      title={l ? `${l.nom} — ${VERDICTS[l.status].label}` : undefined}
+                      title={l ? `${nomJeu(l.id, l.nom)} — ${VERDICTS[l.status].label}` : undefined}
                     >
                       {l ? (
                         <>
@@ -279,8 +281,8 @@ export default function Home() {
       {/* Rien tant que personne n'a joué, ni pendant le chargement : un cadre
           d'attente qui disparaît ensuite se verrait plus que son absence. */}
       {board && board.entries.length > 0 && (
-        <section className="lb" aria-label="Top 5 du jour">
-          <h2>Le top 5 du jour</h2>
+        <section className="lb" aria-label={dit('Top 5 du jour', "Today's top 5")}>
+          <h2>{dit('Le top 5 du jour', "Today's top 5")}</h2>
           <ol>
             {board.entries.map((e, i) => (
               <LigneClassement
@@ -291,19 +293,19 @@ export default function Home() {
                 podium={podium}
                 profil={board.reel || e.pseudo === pseudo}
                 revoir={revoyables.has(e.pseudo) ? lienRevoir(date, false, e.pseudo) : false}
-                messageVerrou="Terminez le défi du jour pour voir le détail des temps."
+                messageVerrou={dit('Terminez le défi du jour pour voir le détail des temps.', "Finish today's challenge to see the time details.")}
               />
             ))}
           </ol>
           <Link to="/classement" className="see-more">
-            Voir le classement complet →
+            {dit('Voir le classement complet →', 'See the full leaderboard →')}
           </Link>
         </section>
       )}
 
       {semaine && semaine.entries.length > 0 && (
-        <section className="lb" aria-label="Top 5 de la semaine">
-          <h2>Le top 5 de la semaine</h2>
+        <section className="lb" aria-label={dit('Top 5 de la semaine', "This week's top 5")}>
+          <h2>{dit('Le top 5 de la semaine', "This week's top 5")}</h2>
           <ol>
             {semaine.entries.map((e, i) => (
               <LigneClassement
@@ -313,12 +315,12 @@ export default function Home() {
                 deverrouille={!!myRun}
                 podium={podium}
                 profil={semaine.reel || e.pseudo === pseudo}
-                messageVerrou="Terminez le défi du jour pour voir le détail des temps."
+                messageVerrou={dit('Terminez le défi du jour pour voir le détail des temps.', "Finish today's challenge to see the time details.")}
               />
             ))}
           </ol>
           <Link to="/classement?onglet=semaine" className="see-more">
-            Voir le classement complet →
+            {dit('Voir le classement complet →', 'See the full leaderboard →')}
           </Link>
         </section>
       )}

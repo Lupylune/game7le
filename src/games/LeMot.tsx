@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { pick } from '../lib/rng';
-import { SOL5, DICO5_SET, SOL8, DICO8_SET } from '../data/lexique';
+import { mots } from '../lib/mots';
 import { joueEpreuve } from '../lib/son';
 import type { GameProps } from './types';
+import { dit } from '../lib/langue';
 
 type LetterState = 'correct' | 'present' | 'absent';
 
-const ROWS: string[] = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN'];
+const CLAVIERS = {
+  fr: ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN'],
+  en: ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'],
+};
 
 function scoreGuess(guess: string, solution: string): LetterState[] {
   const n = solution.length;
@@ -39,11 +43,12 @@ function adjustFor(tries: number | null, difficile = false): number {
   return 0;
 }
 
-export default function LeMot({ rng, difficile, onDone }: GameProps) {
+export default function LeMot({ rng, difficile, langue = 'fr', onDone }: GameProps) {
   // Défi difficile : mot de 8 lettres (lemmes fréquents du lexique)
   const L = difficile ? 8 : 5;
-  const dico = difficile ? DICO8_SET : DICO5_SET;
-  const solution = useMemo(() => pick(rng, difficile ? SOL8 : SOL5), [rng, difficile]);
+  const M = mots(langue);
+  const dico = difficile ? M.DICO8_SET : M.DICO5_SET;
+  const solution = useMemo(() => pick(rng, difficile ? M.SOL8 : M.SOL5), [rng, difficile, M]);
   const [guesses, setGuesses] = useState<string[]>([]);
   const [current, setCurrent] = useState('');
   const [message, setMessage] = useState('');
@@ -69,7 +74,7 @@ export default function LeMot({ rng, difficile, onDone }: GameProps) {
     if (over) return;
     if (current.length !== L) return;
     if (!dico.has(current)) {
-      setMessage('Mot inconnu du dictionnaire');
+      setMessage(dit('Mot inconnu du dictionnaire', 'Not in the dictionary'));
       setShake(true);
       setTimeout(() => setShake(false), 500);
       return;
@@ -87,7 +92,7 @@ export default function LeMot({ rng, difficile, onDone }: GameProps) {
       );
     } else if (next.length >= 6) {
       setOver(true);
-      setMessage(`C'était « ${solution} »`);
+      setMessage(dit(`C'était « ${solution} »`, `It was “${solution}”`));
       // Pas de solution dans le détail : il est synchronisé et visible par les
       // autres joueurs en dépliant la run (spoiler du puzzle du jour).
       setTimeout(() => onDone({ adjustMs: adjustFor(null, difficile), detail: 'échoué', status: 'fail' }), 1400);
@@ -152,11 +157,11 @@ export default function LeMot({ rng, difficile, onDone }: GameProps) {
       </div>
       {message && <p className="muted">{message}</p>}
       <div className="kb">
-        {ROWS.map((row, i) => (
+        {CLAVIERS[langue].map((row, i) => (
           <div className="kb-row" key={i}>
             {i === 2 && (
               <button className="kb-key wide" onClick={() => onKey('ENTREE')}>
-                Entrée
+                {dit('Entrée', 'Enter')}
               </button>
             )}
             {row.split('').map((k) => (

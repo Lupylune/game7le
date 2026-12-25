@@ -2,9 +2,11 @@
  * Balle de foin qui roule façon virevoltant : état vide du classement,
  * quand personne n'a encore couru aujourd'hui.
  */
+import { dit } from '../lib/langue';
+
 export default function BalleDeFoin() {
   return (
-    <div className="hay-scene" role="img" aria-label="Personne n'a encore couru aujourd'hui.">
+    <div className="hay-scene" role="img" aria-label={dit("Personne n'a encore couru aujourd'hui.", 'Nobody has raced yet today.')}>
       <svg className="hay-bale" viewBox="0 0 48 48" width="44" height="44" aria-hidden>
         <circle cx="24" cy="24" r="19" fill="#fcd040" stroke="#c98a2b" strokeWidth="2.5" />
         {/* spirale du roulage */}

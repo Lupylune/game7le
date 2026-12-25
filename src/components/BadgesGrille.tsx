@@ -5,6 +5,7 @@ import { NIVEAUX, tokenBadge, type EtatBadge } from '../lib/badges';
 import { compte, recompense } from '../lib/vestiaire';
 import BadgeIcon from './BadgeIcon';
 import { Vignette } from './Compagnon';
+import { dit } from '../lib/langue';
 
 /** Avancée vers le prochain palier, de 0 à 1 */
 function avancee(e: EtatBadge): number {
@@ -69,8 +70,7 @@ export default function BadgesGrille({
       </h2>
       {!autre && (
         <p className="muted" style={{ fontSize: 'var(--text-sm)' }}>
-          Chaque palier débloque un objet du <Link to="/vestiaire">vestiaire</Link>. Cliquez une médaille gagnée pour
-          l'épingler à gauche de votre pseudo.
+          {dit('Chaque palier débloque un objet du ', 'Each tier unlocks an item in the ')}<Link to="/vestiaire">{dit('vestiaire', 'wardrobe')}</Link>{dit(". Cliquez une médaille gagnée pour l'épingler à gauche de votre pseudo.", '. Click a medal you have earned to pin it next to your username.')}
         </p>
       )}
       <ul className="badges-grid">
@@ -84,21 +84,21 @@ export default function BadgesGrille({
                 onClick={() => choisir(e)}
                 disabled={!e.debloque || autre}
                 aria-pressed={autre ? undefined : epingle}
-                aria-label={`${e.def.nom}${epingle ? ', épinglé' : ''}`}
-                title={!e.debloque ? 'Verrouillé' : autre ? undefined : epingle ? 'Retirer du pseudo' : 'Épingler au pseudo'}
+                aria-label={`${e.def.nom}${epingle ? dit(', épinglé', ', pinned') : ''}`}
+                title={!e.debloque ? dit('Verrouillé', 'Locked') : autre ? undefined : epingle ? dit('Retirer du pseudo', 'Remove from username') : dit('Épingler au pseudo', 'Pin to username')}
               >
                 <BadgeIcon id={e.def.id} niveau={e.niveau} size={64} />
               </button>
               <div className="badge-texte">
                 <span className="badge-nom">
                   {e.def.nom}
-                  {epingle && <span className="badge-epingle-tag">épinglé</span>}
+                  {epingle && <span className="badge-epingle-tag">{dit('épinglé', 'pinned')}</span>}
                 </span>
                 <span className="badge-desc">{e.def.desc}</span>
                 <span className="badge-jauge" aria-hidden>
                   <span style={{ width: `${avancee(e) * 100}%` }} />
                 </span>
-                <span className="badge-progres">{e.prochainSeuil == null ? 'Complet' : compte(e, e.prochainSeuil)}</span>
+                <span className="badge-progres">{e.prochainSeuil == null ? dit('Complet', 'Complete') : compte(e, e.prochainSeuil)}</span>
               </div>
               <Recompenses e={e} />
             </li>
@@ -106,8 +106,8 @@ export default function BadgesGrille({
         })}
       </ul>
       <p className="muted" style={{ fontSize: 'var(--text-sm)' }}>
-        Numéro 1 se débloque d'après le classement réel, indisponible hors connexion.{' '}
-        <Link to="/classement">Voir le classement →</Link>
+        {dit("Numéro 1 se débloque d'après le classement réel, indisponible hors connexion.", 'Number 1 is unlocked from the real leaderboard, which is unavailable offline.')}{' '}
+        <Link to="/classement">{dit('Voir le classement →', 'See the leaderboard →')}</Link>
       </p>
     </>
   );

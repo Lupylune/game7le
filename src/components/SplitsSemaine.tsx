@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react';
 import type { JourSemaine } from '../lib/classement';
 import { datesSemaine } from '../lib/classement';
-import { formatMs, JOURS } from '../lib/time';
+import { formatMs, jourMois, JOURS } from '../lib/time';
 import { SymEtincelle } from './GameIcon';
+import { dit } from '../lib/langue';
 
 /**
  * Détail jour par jour d'une entrée du classement hebdomadaire : les 7 jours de
@@ -26,12 +27,12 @@ export default function SplitsSemaine({ jours }: { jours: JourSemaine[] }) {
           return (
             <tr key={date} style={{ '--i': i } as CSSProperties} className={j ? undefined : 'vide'}>
               <td>{jour.charAt(0).toUpperCase() + jour.slice(1)}</td>
-              <td className="muted">{date.slice(8, 10)}/{date.slice(5, 7)}</td>
+              <td className="muted">{jourMois(date)}</td>
               <td className="duree">{j ? formatMs(j.ms) : '—'}</td>
               <td className="adj">
                 {j?.flawless && <SymEtincelle />}
                 {j && j === meilleur && jours.length > 1 && (
-                  <span className="bonus" title="Meilleur temps de la semaine">
+                  <span className="bonus" title={dit('Meilleur temps de la semaine', 'Best time of the week')}>
                     {' '}
                     record
                   </span>

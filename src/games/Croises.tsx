@@ -3,14 +3,15 @@ import { CROISES } from '../data/croises';
 import { genCroise } from '../lib/croisesgen';
 import { ATTRS_SAISIE, useSaisieTexte } from '../lib/saisie';
 import type { GameProps } from './types';
+import { dit } from '../lib/langue';
 
 const N = 5;
 
-export default function Croises({ rng, difficile, onAdjust, onDone }: GameProps) {
+export default function Croises({ rng, difficile, langue = 'fr', onAdjust, onDone }: GameProps) {
   // Grille dynamique (Lexique + Wiktionnaire) ; repli sur les grilles artisanales
   const puzzle = useMemo(
-    () => genCroise(rng, difficile) ?? CROISES[Math.floor(rng() * CROISES.length)],
-    [rng, difficile],
+    () => genCroise(rng, difficile, langue) ?? CROISES[Math.floor(rng() * CROISES.length)],
+    [rng, difficile, langue],
   );
   const solution = puzzle.grille;
   // Première lettre de chaque mot, horizontal comme vertical : posée d'office
@@ -259,14 +260,14 @@ export default function Croises({ rng, difficile, onAdjust, onDone }: GameProps)
   function revealLetter() {
     const { r, c } = sel;
     if (doneRef.current || !isWhite(r, c) || cells[r][c] === solution[r][c]) return;
-    onAdjust(8000, 'Lettre révélée');
+    onAdjust(8000, dit('Lettre révélée', 'Letter revealed'));
     setRevealed(true);
     ecrire(r, c, solution[r][c]);
   }
 
   function verifier() {
     if (doneRef.current) return;
-    onAdjust(20000, 'Vérification');
+    onAdjust(20000, dit('Vérification', 'Check'));
     verifieRef.current = true;
     const w = new Set<string>();
     for (let r = 0; r < N; r++)
@@ -301,7 +302,7 @@ export default function Croises({ rng, difficile, onAdjust, onDone }: GameProps)
           ref={inputRef}
           {...ATTRS_SAISIE}
           autoCapitalize="characters"
-          aria-label="Saisie de lettres"
+          aria-label={dit('Saisie de lettres', 'Letter input')}
           onInput={saisie}
           onKeyDown={(e) => {
             // champ vide : l'effacement n'émet pas d'événement input
@@ -347,11 +348,11 @@ export default function Croises({ rng, difficile, onAdjust, onDone }: GameProps)
           /* aria-hidden : la définition est déjà dans la liste ci-dessous, on ne
              la fait pas annoncer deux fois. */
           <p className="cw-actif" aria-hidden>
-            {dirActive === 'h' ? 'Horizontal' : 'Vertical'} {iActif + 1}. {indiceActif}
+            {dirActive === 'h' ? dit('Horizontal', 'Across') : dit('Vertical', 'Down')} {iActif + 1}. {indiceActif}
           </p>
         )}
         <div className="cw-clues">
-          <h4>Horizontaux</h4>
+          <h4>{dit('Horizontaux', 'Across')}</h4>
           <ul>
             {puzzle.horizontaux.map((m, i) => (
               <li
@@ -363,7 +364,7 @@ export default function Croises({ rng, difficile, onAdjust, onDone }: GameProps)
               </li>
             ))}
           </ul>
-          <h4>Verticaux</h4>
+          <h4>{dit('Verticaux', 'Down')}</h4>
           <ul>
             {puzzle.verticaux.map((m, i) => (
               <li
@@ -379,10 +380,10 @@ export default function Croises({ rng, difficile, onAdjust, onDone }: GameProps)
       </div>
       <div className="game-actions">
         <button className="btn btn-sm" onClick={revealLetter}>
-          Révéler une lettre (+8 s)
+          {dit('Révéler une lettre (+8 s)', 'Reveal a letter (+8 s)')}
         </button>
         <button className="btn btn-sm" onClick={verifier}>
-          Vérifier (+20 s)
+          {dit('Vérifier (+20 s)', 'Check (+20 s)')}
         </button>
       </div>
     </div>

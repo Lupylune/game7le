@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { nomDetail, nomJeu } from '../lib/noms';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { jeuxCourse, jeuxDefiSemaine, jeuxDuJour, JEUX_PAR_JOUR } from '../games';
 import type { GameResult } from '../games/types';
@@ -45,6 +46,8 @@ import LecteurRun from '../components/LecteurRun';
 import Reserve from '../components/Reserve';
 import { NOMS_LIEUX, SANCTUAIRE } from '../lib/paysage';
 import { poseCadre } from '../lib/voyage';
+import { dit, LANGUE, lisLangue, type Langue } from '../lib/langue';
+import { useMots } from '../lib/mots';
 
 export const FLAWLESS_MS = 5 * 60 * 1000;
 // Épreuves corsées : le sans-faute du défi difficile laisse 8 minutes
@@ -146,7 +149,7 @@ function SkipControl({
         <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden className="sym">
           <path d="M8 5 V19 M16 5 V19" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" />
         </svg>
-        chrono en pause
+        {dit('chrono en pause', 'clock paused')}
       </span>
     );
   }
@@ -154,7 +157,7 @@ function SkipControl({
     return (
       <span className="skip-pill">
         <IconeAvance barre />
-        sans passe
+        {dit('sans passe', 'no skipping')}
       </span>
     );
   }
@@ -163,7 +166,7 @@ function SkipControl({
     return (
       <button className="skip-pill skip-ready" onClick={onSkip}>
         <IconeAvance />
-        Passer
+        {dit('Passer', 'Skip')}
         <span className="skip-malus">+{skip.penaliteS} s</span>
       </button>
     );
@@ -236,6 +239,10 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
     if (!c || c.lines.length > jeux.length) return null;
     return c.ids.join() === jeux.map((j) => j.id).join() ? c : null;
   });
+
+  // Les mots du run restent ceux de la langue où il a commencé
+  const [langue] = useState<Langue>(() => (reprise ? lisLangue(reprise.langue) : LANGUE));
+  const motsPrets = useMots(langue);
 
   const [phase, setPhase] = useState<'intro' | 'playing' | 'results'>('intro');
   const [index, setIndex] = useState(0);
@@ -497,7 +504,7 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
 
   const onDone = useCallback(
     (r: GameResult) => {
-      if (r.adjustMs !== 0) addAdjust(r.adjustMs, r.adjustMs < 0 ? 'Bonus !' : 'Pénalité');
+      if (r.adjustMs !== 0) addAdjust(r.adjustMs, r.adjustMs < 0 ? dit('Bonus !', 'Bonus!') : dit('Pénalité', 'Penalty'));
       nextGame({ id: jeu.id, nom: jeu.nom, detail: r.detail, status: r.status });
     },
     [jeu, addAdjust, nextGame],
@@ -506,7 +513,7 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
   const onSkip = useCallback(() => {
     if (!skipEff) return;
     const pen = skipEff.penaliteS * 1000;
-    addAdjust(pen, 'Jeu passé');
+    addAdjust(pen, dit('Jeu passé', 'Game skipped'));
     nextGame({ id: jeu.id, nom: jeu.nom, detail: 'passé', status: 'skip' });
   }, [skipEff, jeu, addAdjust, nextGame]);
 
@@ -530,12 +537,13 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
       enreg: e,
       avant: Math.max(0, performance.now() - startRef.current - pausedRef.current),
       reserve: adjustRef.current,
+      langue,
     });
     return () => {
       e.arrete();
       if (enregRef.current === e) enregRef.current = null;
     };
-  }, [enJeu, index, jeu.id, direct]);
+  }, [enJeu, index, jeu.id, direct, langue]);
 
   // Atlas dépend de trois hôtes tiers (CDN des libs, API d'imagerie, tuiles
   // OSM) : on ouvre les connexions dès l'écran d'intro, donc avant même le
@@ -571,8 +579,9 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
       // Pendant une transition, l'épreuve suivante n'a pas encore commencé
       gameMs: trans ? gameOffsetRef.current : Math.max(0, now - gameStartRef.current),
       majAt: Date.now(),
+      langue,
     });
-  }, [trans, date, defi, jeux, index, lines]);
+  }, [trans, date, defi, jeux, index, lines, langue]);
 
   useEffect(() => {
     if (phase !== 'playing') return;
@@ -626,7 +635,7 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
       clearJournauxEnCours(date, defi);
       let enr: Enregistrement | null =
         journaux && journaux.length === jeux.length
-          ? { v: 1, date, defi, totalMs, lines, epreuves: journaux }
+          ? { v: 1, date, defi, totalMs, lines, epreuves: journaux, ...(langue === 'fr' ? null : { langue }) }
           : null;
       if (enr && tailleEnregistrement(enr) > TAILLE_MAX) enr = null;
       setEnregistrement(enr);
@@ -638,7 +647,7 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
         enr && run.enDirect ? syncEnregistrement(pseudo, enr) : undefined,
       );
     }
-  }, [phase, lines, jeux, date, totalMs, rawMs, flawless, defi, course]);
+  }, [phase, lines, jeux, date, totalMs, rawMs, flawless, defi, course, langue]);
 
   // Quitter l'écran de résultats en laissant d'abord l'upload Supabase aboutir :
   // naviguer immédiatement (ex. « Voir le classement ») couperait la requête au
@@ -688,42 +697,39 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
     return (
       <div className="interstitial">
         <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-h2)' }}>
-          {defi ? 'Le défi difficile de la semaine' : isToday ? 'Le Game7le du jour' : 'Game7le des archives'}
+          {defi ? dit('Le défi difficile de la semaine', 'The hard challenge of the week') : isToday ? dit('Le Game7le du jour', "Today's Game7le") : dit('Game7le des archives', 'Game7le from the archive')}
         </h2>
         <p className="muted mt-4">
-          {defi ? `Semaine du ${formatDateFr(date)}` : formatDateFr(date)}
+          {defi ? dit(`Semaine du ${formatDateFr(date)}`, `Week of ${formatDateFr(date)}`) : formatDateFr(date)}
         </p>
         {reprise ? (
           <>
             <p className="mt-4" style={{ maxWidth: 440, margin: 'var(--sp-4) auto 0' }}>
               {fini ? (
                 <>
-                  Votre run est arrivé au bout mais n'a pas été enregistré : reprenez pour voir le
-                  résultat.
+                  {dit("Votre run est arrivé au bout mais n'a pas été enregistré : reprenez pour voir le résultat.", 'Your run reached the end but was not saved: resume to see the result.')}
                 </>
               ) : (
                 <>
-                  Vous avez un run en cours, arrêté à l'épreuve {reprise.index + 1} /{' '}
-                  {jeux.length} (<GameIcon id={jeuReprise.id} /> <strong>{jeuReprise.nom}</strong>).
-                  Elle recommencera depuis le début, mais le temps déjà écoulé
-                  {chronoVisible ? ` (${formatMs(reprise.rawMs)})` : ''} et les pénalités déjà
-                  encaissées restent comptés.
+                  {dit("Vous avez un run en cours, arrêté à l'épreuve ", 'You have a run in progress, stopped at game ')}{reprise.index + 1} /{' '}
+                  {jeux.length} (<GameIcon id={jeuReprise.id} /> <strong>{jeuReprise.nom}</strong>{dit('). Elle recommencera depuis le début, mais le temps déjà écoulé', '). It will start over from the beginning, but the time already spent')}
+                  {chronoVisible ? ` (${formatMs(reprise.rawMs)})` : ''}{dit(' et les pénalités déjà encaissées restent comptés.', ' and the penalties already taken still count.')}
                 </>
               )}
             </p>
             <button className="btn btn-primary btn-lg mt-6" onClick={reprendre}>
-              {fini ? 'Voir le résultat' : 'Reprendre le run'}
+              {fini ? dit('Voir le résultat', 'See the result') : dit('Reprendre le run', 'Resume the run')}
             </button>
           </>
         ) : (
           <>
             <p className="mt-4" style={{ maxWidth: 420, margin: 'var(--sp-4) auto 0' }}>
               {defi
-                ? `${JEUX_PAR_JOUR} épreuves corsées tirées au sort de la semaine, enchaînées sous un seul chrono. Les bonus font gagner du temps, les pénalités en ajoutent. Prêt·e ?`
-                : `${JEUX_PAR_JOUR} épreuves tirées au sort du jour, enchaînées sous un seul chrono. Les bonus font gagner du temps, les pénalités en ajoutent. Prêt·e ?`}
+                ? dit(`${JEUX_PAR_JOUR} épreuves corsées tirées au sort de la semaine, enchaînées sous un seul chrono. Les bonus font gagner du temps, les pénalités en ajoutent. Prêt·e ?`, `${JEUX_PAR_JOUR} harder games drawn at random for the week, back to back on a single clock. Bonuses save time, penalties add some. Ready?`)
+                : dit(`${JEUX_PAR_JOUR} épreuves tirées au sort du jour, enchaînées sous un seul chrono. Les bonus font gagner du temps, les pénalités en ajoutent. Prêt·e ?`, `${JEUX_PAR_JOUR} games drawn at random for the day, back to back on a single clock. Bonuses save time, penalties add some. Ready?`)}
             </p>
             <button className="btn btn-primary btn-lg mt-6" onClick={start}>
-              Lancer le chrono
+              {dit('Lancer le chrono', 'Start the clock')}
             </button>
           </>
         )}
@@ -743,16 +749,18 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
       if (!navigator.clipboard) return fini(false);
       navigator.clipboard.writeText(partage).then(() => fini(true), () => fini(false));
     };
-    const partage = `Game7le ${defi ? `défi difficile (semaine du ${date})` : date} — ${formatMs(totalMs)}${flawless ? ' ✨ SANS-FAUTE ✨' : ''}\n${lines
+    const partage = dit(`Game7le ${defi ? dit(`défi difficile (semaine du ${date})`, `hard challenge (week of ${date})`) : date} — ${formatMs(totalMs)}${flawless ? dit(' ✨ SANS-FAUTE ✨', ' ✨ FLAWLESS ✨') : ''}\n${lines
       .map((l) => (l.status === 'success' ? '🟩' : l.status === 'skip' ? '🟨' : '🟥'))
-      .join('')}\nTu fais mieux ? ${lienPartage}`;
+      .join('')}\nTu fais mieux ? ${lienPartage}`, `Game7le ${defi ? dit(`défi difficile (semaine du ${date})`, `hard challenge (week of ${date})`) : date} — ${formatMs(totalMs)}${flawless ? dit(' ✨ SANS-FAUTE ✨', ' ✨ FLAWLESS ✨') : ''}\n${lines
+      .map((l) => (l.status === 'success' ? '🟩' : l.status === 'skip' ? '🟨' : '🟥'))
+      .join('')}\nCan you beat it? ${lienPartage}`);
     // Valeurs animées : le total glisse de rawMs → totalMs, la réserve se vide → 0
     const totalAffiche = Math.max(0, rawMs + adjustMs * animP);
     const reserve = adjustMs * (1 - animP);
     const reserveVidee = Math.abs(reserve) < 500; // formatAdjust arrondit à la seconde
     return (
       <div className="results">
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-h2)' }}>Terminé !</h1>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-h2)' }}>{dit('Terminé !', 'Finished!')}</h1>
         <div className="total">{formatMs(totalAffiche)}</div>
         {adjustMs !== 0 && !reserveVidee && (
           <div className={`total-reserve ${reserve < 0 ? 'bonus' : 'malus'}`} aria-hidden>
@@ -762,40 +770,40 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
         {flawless && (
           <p className="flawless">
             <SymEtincelle size={20} />
-            <span className="texte">SANS-FAUTE</span>
+            <span className="texte">{dit('SANS-FAUTE', 'FLAWLESS')}</span>
             <SymEtincelle size={20} />
           </p>
         )}
         <p className="muted">
-          {settings.pseudo} · temps brut {formatMs(rawMs)}
+          {settings.pseudo}{dit(' · temps brut ', ' · raw time ')}{formatMs(rawMs)}
           {adjustMs !== 0 && <> · {formatAdjust(adjustMs)}</>}
         </p>
         <SplitsRun lines={lines} />
         <Deblocages pseudo={settings.pseudo} run={runFini} defi={defi} />
         <div className="game-actions">
           <button className="btn btn-primary" onClick={copie}>
-            {etatCopie === 'ok' ? 'Copié !' : etatCopie === 'ko' ? 'Copie impossible' : 'Copier le résultat'}
+            {etatCopie === 'ok' ? dit('Copié !', 'Copied!') : etatCopie === 'ko' ? dit('Copie impossible', 'Could not copy') : dit('Copier le résultat', 'Copy the result')}
           </button>
           {enregistrement && (
             <button className="btn" onClick={() => setVoirRelecture((v) => !v)}>
-              {voirRelecture ? 'Fermer la relecture' : 'Revoir mon run'}
+              {voirRelecture ? dit('Fermer la relecture', 'Close the replay') : dit('Revoir mon run', 'Watch my run')}
             </button>
           )}
           <button className="btn" onClick={() => setVoirSolutions((v) => !v)}>
-            {voirSolutions ? 'Masquer les solutions' : 'Voir les solutions'}
+            {voirSolutions ? dit('Masquer les solutions', 'Hide the solutions') : dit('Voir les solutions', 'See the solutions')}
           </button>
           <button
             className="btn"
             onClick={() => quitterVers(defi ? '/classement?onglet=defi' : '/classement')}
           >
-            Voir le classement
+            {dit('Voir le classement', 'See the leaderboard')}
           </button>
           <button className="btn" onClick={() => quitterVers('/')}>
-            Accueil
+            {dit('Accueil', 'Home')}
           </button>
         </div>
         {voirRelecture && enregistrement && <LecteurRun enr={enregistrement} />}
-        {voirSolutions && <Solutions date={date} ids={lines.map((l) => l.id)} defi={defi} />}
+        {voirSolutions && <Solutions date={date} ids={lines.map((l) => l.id)} defi={defi} langue={langue} />}
       </div>
     );
   }
@@ -809,7 +817,7 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
               <GameIcon id={jeu.id} /> {jeu.nom}
             </div>
             <div className="step">
-              Épreuve {index + 1} / {jeux.length}
+              {dit('Épreuve ', 'Game ')}{index + 1} / {jeux.length}
             </div>
           </div>
           <AideJeu key={jeu.id} jeu={jeu} difficile={defi} chrono={!trans} />
@@ -839,22 +847,22 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
                 {VERDICTS[trans.verdict].label}
               </p>
               <p className="recap-jeu">
-                <GameIcon id={trans.line.id} /> {trans.line.nom}
+                <GameIcon id={trans.line.id} /> {nomJeu(trans.line.id, trans.line.nom)}
               </p>
-              {trans.line.detail && <p className="muted">{trans.line.detail}</p>}
+              {trans.line.detail && <p className="muted">{nomDetail(trans.line.detail)}</p>}
               {chronoVisible && (
                 <div className="recap-stats">
                   <div className="recap-stat">
-                    <span className="recap-label">Temps sur l'épreuve</span>
+                    <span className="recap-label">{dit("Temps sur l'épreuve", 'Time on this game')}</span>
                     <span className="recap-val">{formatMs(trans.dureeMs)}</span>
                   </div>
                   <div className="recap-stat">
                     <span className="recap-label">
                       {trans.line.adjustMs < 0
-                        ? 'Temps gagné'
+                        ? dit('Temps gagné', 'Time gained')
                         : trans.line.adjustMs > 0
-                          ? 'Temps perdu'
-                          : 'Ajustement'}
+                          ? dit('Temps perdu', 'Time lost')
+                          : dit('Ajustement', 'Adjustment')}
                     </span>
                     <span
                       className={`recap-val ${
@@ -869,10 +877,10 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
             </div>
           ) : (
             <div className="transition">
-              {!trans.verdict && <p className="verdict">Prêt·e ?</p>}
+              {!trans.verdict && <p className="verdict">{dit('Prêt·e ?', 'Ready?')}</p>}
               <p className="lieu-nom">{NOMS_LIEUX[index + 1]}</p>
               <p className="next-up">
-                Épreuve {index + 1} / {jeux.length} : <GameIcon id={jeu.id} /> <strong>{jeu.nom}</strong>
+                {dit('Épreuve ', 'Game ')}{index + 1} / {jeux.length}{dit(' : ', ': ')}<GameIcon id={jeu.id} /> <strong>{jeu.nom}</strong>
               </p>
               <div className="countdown" key={trans.count}>
                 {trans.count}
@@ -884,13 +892,16 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
         <>
           {/* Enveloppe neutre (display: contents) : racine des chemins enregistrés */}
           <div ref={zoneRef} className="zone-epreuve">
-            <jeu.Component
-              key={`${date}-${jeu.id}`}
-              rng={rng}
-              difficile={defi}
-              onAdjust={onAdjust}
-              onDone={onDone}
-            />
+            {motsPrets && (
+              <jeu.Component
+                key={`${date}-${jeu.id}`}
+                rng={rng}
+                difficile={defi}
+                langue={langue}
+                onAdjust={onAdjust}
+                onDone={onDone}
+              />
+            )}
           </div>
         </>
       )}

@@ -7,12 +7,13 @@ import { choisisApparence, useApparence } from '../lib/useApparence';
 import { useBadges } from '../lib/useBadges';
 import { usePseudo } from '../lib/usePseudo';
 import { aDecouvrir, cleObjet, debloques, marqueVus, objet, OBJETS, origine, permis, RAYONS, reste, type Objet } from '../lib/vestiaire';
+import { dit } from '../lib/langue';
 
 const ALLURES: { id: Allure; nom: string }[] = [
-  { id: 'repos', nom: 'Repos' },
-  { id: 'course', nom: 'Course' },
-  { id: 'victoire', nom: 'Victoire' },
-  { id: 'defaite', nom: 'Défaite' },
+  { id: 'repos', nom: dit('Repos', 'Rest') },
+  { id: 'course', nom: dit('Course', 'Run') },
+  { id: 'victoire', nom: dit('Victoire', 'Victory') },
+  { id: 'defaite', nom: dit('Défaite', 'Defeat') },
 ];
 
 /**
@@ -60,9 +61,9 @@ export default function Vestiaire() {
 
   return (
     <div className="prose vestiaire">
-      <h1>Vestiaire</h1>
+      <h1>{dit('Vestiaire', 'Wardrobe')}</h1>
       <p className="muted">
-        {nb} objet{nb > 1 ? 's' : ''} sur {total}. Chaque palier de <Link to="/profil">badge</Link> en débloque un.
+        {nb}{dit(' objet', ' item')}{nb > 1 ? 's' : ''}{dit(' sur ', ' out of ')}{total}{dit('. Chaque palier de ', '. Each ')}<Link to="/profil">{dit('badge', 'badge')}</Link>{dit(' en débloque un.', ' tier unlocks one.')}
       </p>
 
       <div className="vest-haut">
@@ -88,20 +89,20 @@ export default function Vestiaire() {
               </span>
             </span>
           )}
-          {essai && <span className="vest-essai">Essayage : pas encore débloqué</span>}
+          {essai && <span className="vest-essai">{dit('Essayage : pas encore débloqué', 'Trying on: not unlocked yet')}</span>}
           <span className="vest-actions">
             {essai ? (
               <button type="button" className="btn btn-sm" onClick={() => setEssai(null)}>
-                Reposer
+                {dit('Reposer', 'Take it off')}
               </button>
             ) : (
               <>
                 <button type="button" className="btn btn-sm" onClick={hasard}>
-                  Au hasard
+                  {dit('Au hasard', 'Random')}
                 </button>
                 {jetonLook(look) !== jetonLook(LOOK_DEFAUT) && (
                   <button type="button" className="btn btn-sm" onClick={() => choisisApparence(pseudo, LOOK_DEFAUT)}>
-                    Tout retirer
+                    {dit('Tout retirer', 'Remove everything')}
                   </button>
                 )}
               </>
@@ -124,7 +125,7 @@ export default function Vestiaire() {
             }}
           >
             {RAYONS[e]}
-            {rayon !== e && [...neufs].some((k) => k.startsWith(`${e}.`)) && <span className="pastille-neuf" title="Du nouveau" />}
+            {rayon !== e && [...neufs].some((k) => k.startsWith(`${e}.`)) && <span className="pastille-neuf" title={dit('Du nouveau', 'New')} />}
           </button>
         ))}
       </div>
@@ -141,11 +142,11 @@ export default function Vestiaire() {
                 aria-pressed={porte}
                 onClick={() => prend(o)}
               >
-                {neufs.has(cleObjet(o)) && <span className="vest-neuf">nouveau</span>}
+                {neufs.has(cleObjet(o)) && <span className="vest-neuf">{dit('nouveau', 'new')}</span>}
                 <Vignette ou={o.ou} id={o.id} cote={72} eteint={!ouvert} />
                 <span className="vest-case-nom">{o.nom}</span>
                 {ouvert ? (
-                  <span className="vest-case-etat">{porte ? 'porté' : ''}</span>
+                  <span className="vest-case-etat">{porte ? dit('porté', 'worn') : ''}</span>
                 ) : (
                   <span className="vest-case-etat">
                     <BadgeIcon id={o.badge!} niveau={o.niveau ?? 'or'} size={16} /> {reste(o, etats)}

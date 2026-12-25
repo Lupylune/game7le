@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { etatPseudo, ouvreCompte, useCompte } from '../lib/compte';
 import { loadSettings, saveSettings } from '../lib/storage';
 import { usePseudo } from '../lib/usePseudo';
+import { dit } from '../lib/langue';
 
 /**
  * Pseudo dans les paramètres. Enregistré en quittant le champ (ou avec Entrée)
@@ -26,13 +27,13 @@ export default function ChampPseudo() {
   return (
     <div className="settings-row">
       <label htmlFor="pseudo">
-        Pseudo
+        {dit('Pseudo', 'Username')}
         <span className="hint">
           {pris
-            ? 'Ce pseudo est réservé par un compte : choisissez-en un autre, ou connectez-vous.'
+            ? dit('Ce pseudo est réservé par un compte : choisissez-en un autre, ou connectez-vous.', 'This username is reserved by an account: pick another one, or sign in.')
             : reserve
-              ? 'Réservé par votre compte.'
-              : 'Affiché dans le classement.'}
+              ? dit('Réservé par votre compte.', 'Reserved by your account.')
+              : dit('Affiché dans le classement.', 'Shown on the leaderboard.')}
         </span>
       </label>
       <div className="compte-actions">
@@ -48,7 +49,7 @@ export default function ChampPseudo() {
         />
         {(moyens.length > 0 || connecte) && (
           <button type="button" className="btn btn-sm" onClick={ouvreCompte}>
-            {connecte ? 'Mon compte' : 'Se connecter'}
+            {connecte ? dit('Mon compte', 'My account') : dit('Se connecter', 'Sign in')}
           </button>
         )}
       </div>

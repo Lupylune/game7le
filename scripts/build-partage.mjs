@@ -6,7 +6,7 @@
 import { chromium } from 'playwright';
 
 const nav = await chromium.launch();
-const ctx = await nav.newContext({ viewport: { width: 600, height: 315 }, deviceScaleFactor: 2, timezoneId: 'Europe/Paris' });
+const ctx = await nav.newContext({ viewport: { width: 600, height: 315 }, deviceScaleFactor: 2, timezoneId: 'Europe/Paris', locale: 'fr-FR' });
 const page = await ctx.newPage();
 await page.clock.install({ time: new Date('2026-06-21T20:25:00+02:00') });
 await page.addInitScript(() => localStorage.setItem('game7le:settings', JSON.stringify({ pseudo: 'Renard' })));

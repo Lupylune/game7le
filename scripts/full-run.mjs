@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 
 const BASE = 'http://localhost:4183';
 const browser = await chromium.launch();
-const page = await browser.newPage();
+const page = await (await browser.newContext({ locale: 'fr-FR' })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 

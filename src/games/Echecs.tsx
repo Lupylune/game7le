@@ -3,6 +3,7 @@ import { PUZZLES, PUZZLES_DIFFICILES } from '../data/echecs';
 import Sprite from '../components/Sprite';
 import type { NomSprite } from '../lib/sprites';
 import type { GameProps } from './types';
+import { dit } from '../lib/langue';
 
 /** Échiquier en tableau de 64 cases, index 0 = a8 … 63 = h1. */
 type Board = string[];
@@ -188,7 +189,7 @@ export default function Echecs({ rng, difficile, onAdjust, onDone }: GameProps) 
         }, 600);
       }
     } else {
-      onAdjust(10000, 'Mauvais coup');
+      onAdjust(10000, dit('Mauvais coup', 'Wrong move'));
       setFlashSq(to);
       setTimeout(() => setFlashSq(null), 400);
       setSel(null);
@@ -266,7 +267,7 @@ export default function Echecs({ rng, difficile, onAdjust, onDone }: GameProps) 
   return (
     <div className="game-area">
       <p className="muted" style={{ fontSize: 'var(--text-sm)' }}>
-        Trait aux {joueurBlanc ? 'Blancs' : 'Noirs'} · puzzle Lichess ~{puzzle.elo} Elo
+        {dit('Trait aux ', 'To move: ')}{joueurBlanc ? dit('Blancs', 'White') : dit('Noirs', 'Black')}{dit(' · puzzle Lichess ~', ' · Lichess puzzle ~')}{puzzle.elo} Elo
       </p>
       <div
         className="chess-board"
@@ -313,16 +314,16 @@ export default function Echecs({ rng, difficile, onAdjust, onDone }: GameProps) 
           disabled={!ready}
           onClick={() => {
             if (doneRef.current || !ready) return;
-            onAdjust(15000, 'Indice');
+            onAdjust(15000, dit('Indice', 'Hint'));
             // Surligne la pièce à jouer pour le coup attendu
             setHintSq(idx(puzzle.coups[step].slice(0, 2)));
             setTimeout(() => setHintSq(null), 2500);
           }}
         >
-          Indice (+15 s)
+          {dit('Indice (+15 s)', 'Hint (+15 s)')}
         </button>
         <button className="btn btn-sm" disabled={!ready} onClick={reinitialiser}>
-          Réinitialiser
+          {dit('Réinitialiser', 'Reset')}
         </button>
       </div>
     </div>

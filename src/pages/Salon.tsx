@@ -17,6 +17,7 @@ import { useApparence } from '../lib/useApparence';
 import { usePseudo } from '../lib/usePseudo';
 import { poseRivaux } from '../lib/voyage';
 import RunPage from './RunPage';
+import { dit } from '../lib/langue';
 
 /** `/salon` : en ouvrir un, ou rejoindre avec un code. */
 export function SalonAccueil() {
@@ -31,24 +32,23 @@ export function SalonAccueil() {
   };
   return (
     <div className="prose salon" style={{ maxWidth: 560 }}>
-      <h1>Salon</h1>
+      <h1>{dit('Salon', 'Rooms')}</h1>
       <p>
-        Une course en direct jusqu'à {PLACES} : {JEUX_PAR_JOUR} épreuves tirées au hasard, les mêmes pour
-        tous, départ au même instant. Le meilleur temps total l'emporte, bonus et malus compris.
+        {dit("Une course en direct jusqu'à ", 'A live race for up to ')}{PLACES}{dit(' : ', ' players: ')}{JEUX_PAR_JOUR}{dit(" épreuves tirées au hasard, les mêmes pour tous, départ au même instant. Le meilleur temps total l'emporte, bonus et malus compris.", ' games drawn at random, the same for all, starting at the same instant. The best total time wins, bonuses and penalties included.')}
       </p>
       {!salonsOuverts ? (
-        <p className="muted">Les salons ne sont disponibles qu'en ligne.</p>
+        <p className="muted">{dit("Les salons ne sont disponibles qu'en ligne.", 'Rooms are only available online.')}</p>
       ) : (
         <>
           <button type="button" className="btn btn-primary btn-lg" onClick={() => navigate(`/salon/${creeSalon()}`)}>
-            Ouvrir un salon
+            {dit('Ouvrir un salon', 'Open a room')}
           </button>
           <form className="compte-ligne" onSubmit={rejoint}>
             <input
               type="text"
               value={saisie}
-              placeholder="Code ou lien du salon"
-              aria-label="Code ou lien du salon"
+              placeholder={dit('Code ou lien du salon', 'Room code or link')}
+              aria-label={dit('Code ou lien du salon', 'Room code or link')}
               autoCapitalize="characters"
               autoComplete="off"
               spellCheck={false}
@@ -57,15 +57,15 @@ export function SalonAccueil() {
                 setErreur(false);
               }}
             />
-            <button className="btn">Rejoindre</button>
+            <button className="btn">{dit('Rejoindre', 'Join')}</button>
           </form>
           {erreur && (
             <p className="compte-erreur" role="alert">
-              Ce code n'est pas valable : il compte six lettres.
+              {dit("Ce code n'est pas valable : il compte six lettres.", 'This code is not valid: it has six letters.')}
             </p>
           )}
           <p className="muted compte-note">
-            Ces courses restent entre vous : elles ne comptent ni au classement ni pour les badges.
+            {dit('Ces courses restent entre vous : elles ne comptent ni au classement ni pour les badges.', 'These races stay between you: they count neither for the leaderboard nor for badges.')}
           </p>
         </>
       )}
@@ -88,17 +88,17 @@ function Etapes({ j }: { j: Joueur }) {
 
 function situation(j: Concurrent): string {
   if (j.fini) return formatMs(j.total);
-  if (j.abandon) return 'abandon';
-  if (!j.present) return 'déconnecté';
-  return `épreuve ${Math.min(j.bilan.length + 1, JEUX_PAR_JOUR)} / ${JEUX_PAR_JOUR}`;
+  if (j.abandon) return dit('abandon', 'gave up');
+  if (!j.present) return dit('déconnecté', 'disconnected');
+  return dit(`épreuve ${Math.min(j.bilan.length + 1, JEUX_PAR_JOUR)} / ${JEUX_PAR_JOUR}`, `game ${Math.min(j.bilan.length + 1, JEUX_PAR_JOUR)} / ${JEUX_PAR_JOUR}`);
 }
 
 /** Pendant la course : où en sont tous les coureurs, sur une ligne. */
 function Bandeau({ etat }: { etat: EtatSalon }) {
   return (
-    <ol className="salon-bandeau" data-hors-jeu aria-label="Avancée des joueurs">
+    <ol className="salon-bandeau" data-hors-jeu aria-label={dit('Avancée des joueurs', "Players' progress")}>
       {etat.spectateurs > 0 && (
-        <li className="spectateurs" title={`${etat.spectateurs > 1 ? `${etat.spectateurs} joueurs vous regardent` : 'Un joueur vous regarde'}`}>
+        <li className="spectateurs" title={`${etat.spectateurs > 1 ? dit(`${etat.spectateurs} joueurs vous regardent`, `${etat.spectateurs} players are watching you`) : dit('Un joueur vous regarde', 'One player is watching you')}`}>
           <IconePixel dessin="oeil" size={20} />
           <span className="ou">{etat.spectateurs}</span>
         </li>
@@ -108,10 +108,10 @@ function Bandeau({ etat }: { etat: EtatSalon }) {
           <span className="rang">{i + 1}</span>
           <Vignette ou="compagnon" id={lisLook(j.look).compagnon} cote={28} />
           <span className="nom">{j.pseudo}</span>
-          <span className="ou">{j.fini ? formatMs(j.total) : j.abandon ? 'abandon' : !j.present ? 'parti' : `${j.bilan.length}/${JEUX_PAR_JOUR}`}</span>
+          <span className="ou">{j.fini ? formatMs(j.total) : j.abandon ? dit('abandon', 'gave up') : !j.present ? dit('parti', 'left') : `${j.bilan.length}/${JEUX_PAR_JOUR}`}</span>
         </li>
       ))}
-      {etat.liaison !== 'dedans' && <li className="absent">reconnexion…</li>}
+      {etat.liaison !== 'dedans' && <li className="absent">{dit('reconnexion…', 'reconnecting…')}</li>}
     </ol>
   );
 }
@@ -129,18 +129,18 @@ function Classement({ etat, vu, onVoir }: { etat: EtatSalon; vu: string | null; 
   const titre = terminee
     ? premier?.fini
       ? premier.id === moi.id
-        ? 'Vous gagnez la course !'
-        : `${premier.pseudo} gagne la course !`
-      : 'Course interrompue'
+        ? dit('Vous gagnez la course !', 'You win the race!')
+        : dit(`${premier.pseudo} gagne la course !`, `${premier.pseudo} wins the race!`)
+      : dit('Course interrompue', 'Race interrupted')
     : moi.fini && rang > 0
-      ? `Vous êtes ${rang === 1 ? 'en tête' : `en position ${rang}`}`
-      : 'Course en cours';
+      ? dit(`Vous êtes ${rang === 1 ? dit('en tête', 'in the lead') : dit(`en position ${rang}`, `in position ${rang}`)}`, `You are ${rang === 1 ? dit('en tête', 'in the lead') : dit(`en position ${rang}`, `in position ${rang}`)}`)
+      : dit('Course en cours', 'Race in progress');
   return (
     <section className="salon-course" aria-live="polite">
       <h2>{titre}</h2>
       {!terminee && (
         <p className="muted">
-          {reste > 1 ? `${reste} joueurs courent encore.` : 'Un joueur court encore.'} Le classement peut changer.
+          {reste > 1 ? dit(`${reste} joueurs courent encore.`, `${reste} players are still racing.`) : dit('Un joueur court encore.', 'One player is still racing.')}{dit(' Le classement peut changer.', ' The ranking can still change.')}
         </p>
       )}
       <ol className="salon-podium">
@@ -161,8 +161,8 @@ function Classement({ etat, vu, onVoir }: { etat: EtatSalon; vu: string | null; 
                   <button
                     type="button"
                     className="btn btn-sm salon-oeil"
-                    aria-label={`Regarder ${j.pseudo} jouer`}
-                    title="Regarder en direct"
+                    aria-label={dit(`Regarder ${j.pseudo} jouer`, `Watch ${j.pseudo} play`)}
+                    title={dit('Regarder en direct', 'Watch live')}
                     aria-pressed={vu === j.id}
                     onClick={() => onVoir(vu === j.id ? null : j.id)}
                   >
@@ -190,25 +190,25 @@ function Partage({ code }: { code: string }) {
     try {
       // sur téléphone, la feuille de partage ; ailleurs, le presse-papiers
       if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
-        await navigator.share({ title: 'Game7le', text: 'Une course sur Game7le ?', url: lien });
+        await navigator.share({ title: 'Game7le', text: dit('Une course sur Game7le ?', 'A race on Game7le?'), url: lien });
         return;
       }
       await navigator.clipboard.writeText(lien);
-      setFait('Lien copié !');
+      setFait(dit('Lien copié !', 'Link copied!'));
     } catch (e) {
       if ((e as Error).name === 'AbortError') return;
-      setFait('Copie impossible');
+      setFait(dit('Copie impossible', 'Could not copy'));
     }
     window.setTimeout(() => setFait(''), 2500);
   };
   return (
     <div className="salon-code">
       <span>
-        <span className="muted">Code du salon</span>
+        <span className="muted">{dit('Code du salon', 'Room code')}</span>
         <strong>{code}</strong>
       </span>
       <button type="button" className="btn btn-primary" onClick={partage}>
-        {fait || 'Inviter'}
+        {fait || dit('Inviter', 'Invite')}
       </button>
     </div>
   );
@@ -237,16 +237,16 @@ function Attente({ code, salon, etat }: { code: string; salon: Liaison; etat: Et
   const action = jeHote ? (
         <>
           <button type="button" className="btn btn-primary btn-lg" disabled={!enLigne || prets.length < 2} onClick={() => salon.lance()}>
-            {prets.length < 2 ? 'Lancer la course' : `Lancer la course à ${prets.length}`}
+            {prets.length < 2 ? dit('Lancer la course', 'Start the race') : dit(`Lancer la course à ${prets.length}`, `Start the race with ${prets.length}`)}
           </button>
           <p className="muted" role="status">
             {joueurs.length < 2
-              ? 'Invitez au moins un autre joueur.'
+              ? dit('Invitez au moins un autre joueur.', 'Invite at least one other player.')
               : prets.length < 2
-                ? 'En attente : il faut un autre joueur prêt.'
+                ? dit('En attente : il faut un autre joueur prêt.', 'Waiting: another player needs to be ready.')
                 : prets.length < joueurs.length
-                  ? 'Seuls les joueurs prêts partiront.'
-                  : 'Tout le monde est prêt.'}
+                  ? dit('Seuls les joueurs prêts partiront.', 'Only the players who are ready will start.')
+                  : dit('Tout le monde est prêt.', 'Everyone is ready.')}
           </p>
         </>
       ) : (
@@ -258,10 +258,10 @@ function Attente({ code, salon, etat }: { code: string; salon: Liaison; etat: Et
             disabled={!enLigne}
             onClick={() => salon.pret(!moi.pret)}
           >
-            {moi.pret ? 'Annuler' : finie ? 'Prêt·e pour la revanche' : 'Prêt·e'}
+            {moi.pret ? dit('Annuler', 'Cancel') : finie ? dit('Prêt·e pour la revanche', 'Ready for a rematch') : dit('Prêt·e', 'Ready')}
           </button>
           <p className="muted" role="status">
-            {moi.pret ? `Vous êtes prêt·e. ${nomHote} lancera la course.` : `${nomHote} lance la course quand vous êtes prêts.`}
+            {moi.pret ? dit(`Vous êtes prêt·e. ${nomHote} lancera la course.`, `You are ready. ${nomHote} will start the race.`) : dit(`${nomHote} lance la course quand vous êtes prêts.`, `${nomHote} starts the race when you are all ready.`)}
           </p>
         </>
       );
@@ -272,10 +272,10 @@ function Attente({ code, salon, etat }: { code: string; salon: Liaison; etat: Et
         <VueDirect code={code} graine={course.graine} joueur={regarde} coureurs={aRegarder(etat)} onChoix={voit} />
       )}
       <div className="prose salon">
-        <h1>Salon</h1>
+        <h1>{dit('Salon', 'Room')}</h1>
         {!enLigne && (
           <p className="compte-erreur" role="status">
-            {etat.liaison === 'connexion' ? 'Connexion au salon…' : 'Connexion perdue. Nouvel essai en cours…'}
+            {etat.liaison === 'connexion' ? dit('Connexion au salon…', 'Connecting to the room…') : dit('Connexion perdue. Nouvel essai en cours…', 'Connection lost. Trying again…')}
           </p>
         )}
         {course && <Classement etat={etat} vu={regarde?.id ?? null} onVoir={voit} />}
@@ -283,14 +283,14 @@ function Attente({ code, salon, etat }: { code: string; salon: Liaison; etat: Et
         {finie && terminee && course && (
           <>
             <button type="button" className="btn btn-sm" aria-expanded={solutions} onClick={() => setSolutions((v) => !v)}>
-              {solutions ? 'Masquer les solutions' : 'Voir les solutions'}
+              {solutions ? dit('Masquer les solutions', 'Hide the solutions') : dit('Voir les solutions', 'See the solutions')}
             </button>
             {solutions && <Solutions date={`salon:${course.graine}`} ids={jeuxCourse(course.graine).map((j) => j.id)} onglets />}
           </>
         )}
         <Partage code={code} />
         <h2>
-          Dans le salon <span className="muted">{joueurs.length} / {PLACES}</span>
+          {dit('Dans le salon ', 'In the room ')}<span className="muted">{joueurs.length} / {PLACES}</span>
         </h2>
         <ul className="salon-joueurs">
           {joueurs.map((j) => {
@@ -301,7 +301,7 @@ function Attente({ code, salon, etat }: { code: string; salon: Liaison; etat: Et
                 <Coureur j={j} allure={court ? 'course' : 'repos'} />
                 <strong>{j.pseudo}</strong>
                 <span className="muted">
-                  {court ? 'en course' : j.id === hote ? 'hôte' : j.pret ? 'prêt·e' : 'en attente'}
+                  {court ? dit('en course', 'racing') : j.id === hote ? dit('hôte', 'host') : j.pret ? dit('prêt·e', 'ready') : dit('en attente', 'waiting')}
                 </span>
               </li>
             );
@@ -309,7 +309,7 @@ function Attente({ code, salon, etat }: { code: string; salon: Liaison; etat: Et
         </ul>
         {!course && action}
         <p className="muted compte-note">
-          <Link to="/salon">Quitter le salon</Link>
+          <Link to="/salon">{dit('Quitter le salon', 'Leave the room')}</Link>
         </p>
       </div>
     </>
@@ -368,18 +368,18 @@ function SalonDe({ code }: { code: string }) {
   if (!salon || !etat)
     return (
       <div className="prose salon">
-        <h1>Salon</h1>
-        <p className="muted">Choisissez un pseudo pour entrer.</p>
+        <h1>{dit('Salon', 'Room')}</h1>
+        <p className="muted">{dit('Choisissez un pseudo pour entrer.', 'Choose a username to come in.')}</p>
       </div>
     );
 
   if (etat.liaison === 'plein')
     return (
       <div className="prose salon">
-        <h1>Salon complet</h1>
-        <p>Les {PLACES} places sont prises.</p>
+        <h1>{dit('Salon complet', 'Room full')}</h1>
+        <p>{dit('Les ', 'All ')}{PLACES}{dit(' places sont prises.', ' places are taken.')}</p>
         <Link className="btn btn-primary" to="/salon">
-          Ouvrir un autre salon
+          {dit('Ouvrir un autre salon', 'Open another room')}
         </Link>
       </div>
     );
@@ -387,14 +387,14 @@ function SalonDe({ code }: { code: string }) {
   if (mienne && (premierRef.current || reprise === mienne.graine))
     return (
       <div className="prose salon">
-        <h1>Votre course continue</h1>
-        <p>Vous l'avez quittée en route. Le chrono, lui, ne s'est pas arrêté.</p>
+        <h1>{dit('Votre course continue', 'Your race goes on')}</h1>
+        <p>{dit("Vous l'avez quittée en route. Le chrono, lui, ne s'est pas arrêté.", 'You left it along the way. The clock, however, did not stop.')}</p>
         <div className="compte-actions" style={{ '--i': 0 } as CSSProperties}>
           <button type="button" className="btn btn-primary btn-lg" onClick={() => setReprise(null)}>
-            Reprendre la course
+            {dit('Reprendre la course', 'Back to the race')}
           </button>
           <button type="button" className="btn btn-lg" onClick={() => salon.abandonne()}>
-            Abandonner
+            {dit('Abandonner', 'Give up')}
           </button>
         </div>
       </div>

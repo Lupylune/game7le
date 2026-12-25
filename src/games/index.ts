@@ -1,4 +1,5 @@
 import type { Fenetre, GameDef } from './types';
+import { nomJeu } from '../lib/noms';
 import { LANCEMENT, seededRng, shuffle } from '../lib/rng';
 import LeMot from './LeMot';
 import Croises from './Croises';
@@ -17,6 +18,7 @@ import Pokedle from './Pokedle';
 import Atlas from './Atlas';
 import Tempo from './Tempo';
 import Ricochet from './Ricochet';
+import { dit } from '../lib/langue';
 
 /**
  * Dates repères de l'historique du tirage. Le tirage d'un jour n'utilise que
@@ -42,21 +44,21 @@ const DEFI_LANCEMENT = '2026-07-13'; // lundi de la semaine où le défi diffici
 export const JEUX: GameDef[] = [
   {
     id: 'lemot',
-    nom: 'Le Mot',
-    regles: 'Devinez le mot de 5 lettres en 6 essais maximum.',
-    reglesDifficile: 'Devinez le mot de 8 lettres en 6 essais maximum.',
+    nom: nomJeu('lemot'),
+    regles: dit('Devinez le mot de 5 lettres en 6 essais maximum.', 'Guess the 5-letter word in 6 tries or fewer.'),
+    reglesDifficile: dit('Devinez le mot de 8 lettres en 6 essais maximum.', 'Guess the 8-letter word in 6 tries or fewer.'),
     aide: [
-      'Vert = lettre bien placée.',
-      'Orange = lettre présente, mais ailleurs dans le mot.',
-      'Gris = lettre absente du mot.',
+      dit('Vert = lettre bien placée.', 'Green = right letter, right spot.'),
+      dit('Orange = lettre présente, mais ailleurs dans le mot.', 'Orange = letter is in the word, but elsewhere.'),
+      dit('Gris = lettre absente du mot.', 'Gray = letter is not in the word.'),
     ],
-    enBref: ['5 lettres', '8 lettres'],
+    enBref: [dit('5 lettres', '5 letters'), dit('8 lettres', '8 letters')],
     scoring: [
-      ['1 à 3 essais', -15],
-      ['4 essais', -10],
-      ['5 essais', -5],
-      ['6 essais', 0],
-      ['Mot non trouvé', 60, '+90 s au défi'],
+      [dit('1 à 3 essais', '1 to 3 tries'), -15],
+      [dit('4 essais', '4 tries'), -10],
+      [dit('5 essais', '5 tries'), -5],
+      [dit('6 essais', '6 tries'), 0],
+      [dit('Mot non trouvé', 'Word not found'), 60, dit('+90 s au défi', '+90 s in the challenge')],
     ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -65,15 +67,15 @@ export const JEUX: GameDef[] = [
   },
   {
     id: 'croises',
-    nom: 'Mini Croisés',
-    regles: 'Remplissez la mini-grille de mots croisés — la première lettre de chaque mot est donnée.',
+    nom: nomJeu('croises'),
+    regles: dit('Remplissez la mini-grille de mots croisés — la première lettre de chaque mot est donnée.', 'Fill in the mini crossword — the first letter of each word is given.'),
     reglesDifficile:
-      'Remplissez la mini-grille de mots croisés — vocabulaire plus rare, première lettre de chaque mot donnée.',
-    enBref: ['mots courants', 'mots plus rares'],
+      dit('Remplissez la mini-grille de mots croisés — vocabulaire plus rare, première lettre de chaque mot donnée.', 'Fill in the mini crossword — rarer vocabulary, first letter of each word given.'),
+    enBref: [dit('mots courants', 'common words'), dit('mots plus rares', 'rarer words')],
     scoring: [
-      ['Résolu sans aide', -10],
-      ['Révéler une lettre', 8],
-      ['Vérifier', 20],
+      [dit('Résolu sans aide', 'Solved without help'), -10],
+      [dit('Révéler une lettre', 'Reveal a letter'), 8],
+      [dit('Vérifier', 'Check'), 20],
     ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -82,14 +84,14 @@ export const JEUX: GameDef[] = [
   },
   {
     id: 'paire',
-    nom: 'Paire',
-    regles: '3 ★ et 3 ● par ligne et colonne, jamais 3 identiques à la suite. « = » impose l’égalité, « × » la différence.',
+    nom: nomJeu('paire'),
+    regles: dit('3 ★ et 3 ● par ligne et colonne, jamais 3 identiques à la suite. « = » impose l’égalité, « × » la différence.', '3 ★ and 3 ● per row and column, never 3 of the same in a row. “=” means equal, “×” means different.'),
     aide: [
-      'Clic sur une case : vide → ★ → ● → vide.',
+      dit('Clic sur une case : vide → ★ → ● → vide.', 'Click a square: empty → ★ → ● → empty.'),
     ],
     scoring: [
-      ['Résolu', -10],
-      ['Vérifier', 20, 'après 30 s'],
+      [dit('Résolu', 'Solved'), -10],
+      [dit('Vérifier', 'Check'), 20, dit('après 30 s', 'after 30 s')],
     ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -97,13 +99,13 @@ export const JEUX: GameDef[] = [
   },
   {
     id: 'sudoku',
-    nom: 'Mini Sudoku',
-    regles: 'Chiffres 1 à 6 : une fois par ligne, colonne et bloc 2×3.',
-    reglesDifficile: 'Chiffres 1 à 9 : une fois par ligne, colonne et bloc 3×3 — peu d’indices.',
-    enBref: ['grille 6×6', 'grille 9×9'],
+    nom: nomJeu('sudoku'),
+    regles: dit('Chiffres 1 à 6 : une fois par ligne, colonne et bloc 2×3.', 'Digits 1 to 6: once per row, column and 2×3 box.'),
+    reglesDifficile: dit('Chiffres 1 à 9 : une fois par ligne, colonne et bloc 3×3 — peu d’indices.', 'Digits 1 to 9: once per row, column and 3×3 box — few clues.'),
+    enBref: [dit('grille 6×6', '6×6 grid'), dit('grille 9×9', '9×9 grid')],
     scoring: [
-      ['Résolu', -10],
-      ['Vérifier', 20],
+      [dit('Résolu', 'Solved'), -10],
+      [dit('Vérifier', 'Check'), 20],
     ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -112,18 +114,18 @@ export const JEUX: GameDef[] = [
   },
   {
     id: 'reines',
-    nom: 'Reines',
-    regles: 'Placez 6 reines : une par ligne, colonne et région colorée, jamais deux qui se touchent.',
+    nom: nomJeu('reines'),
+    regles: dit('Placez 6 reines : une par ligne, colonne et région colorée, jamais deux qui se touchent.', 'Place 6 queens: one per row, column and colored region, never two touching.'),
     reglesDifficile:
-      'Placez 8 reines : une par ligne, colonne et région colorée, jamais deux qui se touchent.',
+      dit('Placez 8 reines : une par ligne, colonne et région colorée, jamais deux qui se touchent.', 'Place 8 queens: one per row, column and colored region, never two touching.'),
     aide: [
-      'Deux reines ne se touchent jamais, même en diagonale.',
-      'Clic sur une case : vide → reine → croix → vide.',
+      dit('Deux reines ne se touchent jamais, même en diagonale.', 'Two queens never touch, not even diagonally.'),
+      dit('Clic sur une case : vide → reine → croix → vide.', 'Click a square: empty → queen → cross → empty.'),
     ],
-    enBref: ['6 reines', '8 reines'],
+    enBref: [dit('6 reines', '6 queens'), dit('8 reines', '8 queens')],
     scoring: [
-      ['Résolu', -5],
-      ['Vérifier', 20],
+      [dit('Résolu', 'Solved'), -5],
+      [dit('Vérifier', 'Check'), 20],
     ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -132,19 +134,19 @@ export const JEUX: GameDef[] = [
   },
   {
     id: 'demineur',
-    nom: 'Démineur',
+    nom: nomJeu('demineur'),
     regles:
-      'Grille 12×12, 20 mines. Creusez la case marquée en premier : la grille est la même pour tous. Tout se déduit ensuite, aucun pari nécessaire.',
+      dit('Grille 12×12, 20 mines. Creusez la case marquée en premier : la grille est la même pour tous. Tout se déduit ensuite, aucun pari nécessaire.', '12×12 grid, 20 mines. Dig the marked square first: the grid is the same for everyone. Everything can then be worked out, no guessing needed.'),
     reglesDifficile:
-      'Grille 24×24, 80 mines. Creusez la case marquée en premier : la grille est la même pour tous. Tout se déduit ensuite, aucun pari nécessaire.',
+      dit('Grille 24×24, 80 mines. Creusez la case marquée en premier : la grille est la même pour tous. Tout se déduit ensuite, aucun pari nécessaire.', '24×24 grid, 80 mines. Dig the marked square first: the grid is the same for everyone. Everything can then be worked out, no guessing needed.'),
     aide: [
-      'Clic droit, ou mode « drapeau » : marquer une mine.',
-      'Clic sur un chiffre qui a tous ses drapeaux : ouvrir les cases autour.',
+      dit('Clic droit, ou mode « drapeau » : marquer une mine.', 'Right-click, or “flag” mode: mark a mine.'),
+      dit('Clic sur un chiffre qui a tous ses drapeaux : ouvrir les cases autour.', 'Click a number that has all its flags: open the squares around it.'),
     ],
     enBref: ['12×12, 20 mines', '24×24, 80 mines'],
     scoring: [
-      ['Grille nettoyée', -15, '−30 s au défi'],
-      ['Mine touchée', [120, 30], 'selon le temps passé'],
+      [dit('Grille nettoyée', 'Grid cleared'), -15, dit('−30 s au défi', '−30 s in the challenge')],
+      [dit('Mine touchée', 'Hit a mine'), [120, 30], dit('selon le temps passé', 'depending on time spent')],
     ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -153,19 +155,19 @@ export const JEUX: GameDef[] = [
   },
   {
     id: 'nonogramme',
-    nom: 'Nonogramme',
-    regles: 'Noircissez les cases selon les indices de chaque ligne et colonne.',
+    nom: nomJeu('nonogramme'),
+    regles: dit('Noircissez les cases selon les indices de chaque ligne et colonne.', 'Fill in the squares according to the clues of each row and column.'),
     reglesDifficile:
-      'Noircissez les cases selon les indices de chaque ligne et colonne — grille 15×15.',
+      dit('Noircissez les cases selon les indices de chaque ligne et colonne — grille 15×15.', 'Fill in the squares according to the clues of each row and column — 15×15 grid.'),
     aide: [
-      'Clic : remplir.',
-      'Clic droit : poser une croix.',
-      'Maintenez et glissez pour peindre plusieurs cases.',
+      dit('Clic : remplir.', 'Click: fill.'),
+      dit('Clic droit : poser une croix.', 'Right-click: place a cross.'),
+      dit('Maintenez et glissez pour peindre plusieurs cases.', 'Hold and drag to paint several squares.'),
     ],
-    enBref: ['grille 8×8', 'grille 15×15'],
+    enBref: [dit('grille 8×8', '8×8 grid'), dit('grille 15×15', '15×15 grid')],
     scoring: [
-      ['Résolu', -10],
-      ['Vérifier', 20, 'après 30 s'],
+      [dit('Résolu', 'Solved'), -10],
+      [dit('Vérifier', 'Check'), 20, dit('après 30 s', 'after 30 s')],
     ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -174,16 +176,16 @@ export const JEUX: GameDef[] = [
   },
   {
     id: 'ratiole',
-    nom: 'Ratiole',
-    regles: 'Coupez chaque forme d’un trait droit pour atteindre son ratio cible — 3 formes à la suite.',
+    nom: nomJeu('ratiole'),
+    regles: dit('Coupez chaque forme d’un trait droit pour atteindre son ratio cible — 3 formes à la suite.', 'Cut each shape with one straight line to reach its target ratio — 3 shapes in a row.'),
     aide: [
-      'Tracez une droite qui coupe la forme selon le ratio cible.',
-      'Une seule tentative par forme.',
+      dit('Tracez une droite qui coupe la forme selon le ratio cible.', 'Draw a straight line that cuts the shape at the target ratio.'),
+      dit('Une seule tentative par forme.', 'One try per shape.'),
     ],
     scoring: [
-      ['Coupe parfaite', -7],
-      ['Coupe très ratée', 15],
-      ['Une seule tentative par forme'],
+      [dit('Coupe parfaite', 'Perfect cut'), -7],
+      [dit('Coupe très ratée', 'Very bad cut'), 15],
+      [dit('Une seule tentative par forme', 'One try per shape')],
     ],
     skip: null,
     tirage: { depuis: LANCEMENT },
@@ -191,15 +193,15 @@ export const JEUX: GameDef[] = [
   },
   {
     id: 'melimelo',
-    nom: 'Mélimélo',
-    regles: 'Six lettres se révèlent une par une puis se masquent : retrouvez le mot qui les utilise toutes.',
+    nom: nomJeu('melimelo'),
+    regles: dit('Six lettres se révèlent une par une puis se masquent : retrouvez le mot qui les utilise toutes.', 'Six letters appear one by one, then hide: find the word that uses them all.'),
     reglesDifficile:
-      'Huit lettres se révèlent une par une puis se masquent : retrouvez le mot qui les utilise toutes.',
-    enBref: ['6 lettres', '8 lettres'],
+      dit('Huit lettres se révèlent une par une puis se masquent : retrouvez le mot qui les utilise toutes.', 'Eight letters appear one by one, then hide: find the word that uses them all.'),
+    enBref: [dit('6 lettres', '6 letters'), dit('8 lettres', '8 letters')],
     scoring: [
-      ['Mot trouvé', -8],
-      ['Mauvaise réponse', 10],
-      ['Revoir les lettres', 10],
+      [dit('Mot trouvé', 'Word found'), -8],
+      [dit('Mauvaise réponse', 'Wrong answer'), 10],
+      [dit('Revoir les lettres', 'Show the letters again'), 10],
     ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -208,14 +210,14 @@ export const JEUX: GameDef[] = [
   },
   {
     id: 'chromal',
-    nom: 'Chromal',
-    regles: '10 niveaux : cliquez la case légèrement différente parmi les 6. Un mauvais clic = éliminé.',
+    nom: nomJeu('chromal'),
+    regles: dit('10 niveaux : cliquez la case légèrement différente parmi les 6. Un mauvais clic = éliminé.', '10 levels: click the square that is slightly different among the 6. One wrong click = out.'),
     reglesDifficile:
-      '10 niveaux : cliquez la case légèrement différente parmi les 16. Un mauvais clic = éliminé.',
-    enBref: ['6 cases', '16 cases'],
+      dit('10 niveaux : cliquez la case légèrement différente parmi les 16. Un mauvais clic = éliminé.', '10 levels: click the square that is slightly different among the 16. One wrong click = out.'),
+    enBref: [dit('6 cases', '6 squares'), dit('16 cases', '16 squares')],
     scoring: [
-      ['10 niveaux réussis', -15],
-      ['Éliminé', [35, -10], 'du niveau 1 au niveau 10'],
+      [dit('10 niveaux réussis', '10 levels cleared'), -15],
+      [dit('Éliminé', 'Out'), [35, -10], dit('du niveau 1 au niveau 10', 'from level 1 to level 10')],
     ],
     skip: { apresS: 45, penaliteS: 60 },
     tirage: { depuis: LANCEMENT },
@@ -224,18 +226,18 @@ export const JEUX: GameDef[] = [
   },
   {
     id: 'trace',
-    nom: 'Tracé',
+    nom: nomJeu('trace'),
     regles:
-      'Un segment dessine la forme puis s’efface : reproduisez-la de mémoire, d’un seul trait.',
+      dit('Un segment dessine la forme puis s’efface : reproduisez-la de mémoire, d’un seul trait.', 'A line draws the shape, then fades: redraw it from memory in a single stroke.'),
     aide: [
-      'Attendez la fin du segment avant de dessiner.',
-      'Une seule tentative.',
+      dit('Attendez la fin du segment avant de dessiner.', 'Wait for the line to finish before drawing.'),
+      dit('Une seule tentative.', 'One try only.'),
     ],
     scoring: [
-      ['Précision 100 %', -40],
-      ['Précision 0 %', 90],
-      ['Revoir le tracé', 10],
-      ['Une seule tentative'],
+      [dit('Précision 100 %', '100% accuracy'), -40],
+      [dit('Précision 0 %', '0% accuracy'), 90],
+      [dit('Revoir le tracé', 'Show the shape again'), 10],
+      [dit('Une seule tentative', 'One try only')],
     ],
     skip: null,
     tirage: { depuis: LANCEMENT },
@@ -244,18 +246,18 @@ export const JEUX: GameDef[] = [
   },
   {
     id: 'dactylo',
-    nom: 'Dactylo',
-    regles: 'Recopiez la phrase le plus vite possible — seule la bonne lettre fait avancer.',
+    nom: nomJeu('dactylo'),
+    regles: dit('Recopiez la phrase le plus vite possible — seule la bonne lettre fait avancer.', 'Copy the words as fast as you can — only the right letter moves you forward.'),
     reglesDifficile:
-      'Recopiez la phrase (deux fois plus longue) le plus vite possible — seule la bonne lettre fait avancer.',
+      dit('Recopiez la phrase (deux fois plus longue) le plus vite possible — seule la bonne lettre fait avancer.', 'Copy the words (twice as many) as fast as you can — only the right letter moves you forward.'),
     aide: [
-      'Chaque erreur compte.',
+      dit('Chaque erreur compte.', 'Every mistake counts.'),
     ],
-    enBref: ['12 mots', '24 mots'],
+    enBref: [dit('12 mots', '12 words'), dit('24 mots', '24 words')],
     scoring: [
-      ['Sans faute', -15],
-      ['1 à 5 fautes', -10],
-      ['6 fautes et plus', -5],
+      [dit('Sans faute', 'No typos'), -15],
+      [dit('1 à 5 fautes', '1 to 5 typos'), -10],
+      [dit('6 fautes et plus', '6 typos or more'), -5],
     ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -264,20 +266,20 @@ export const JEUX: GameDef[] = [
   },
   {
     id: 'echecs',
-    nom: 'Échecs',
-    regles: 'Un puzzle Lichess : l’adversaire vient de jouer, menez l’attaque jusqu’au mat.',
+    nom: nomJeu('echecs'),
+    regles: dit('Un puzzle Lichess : l’adversaire vient de jouer, menez l’attaque jusqu’au mat.', 'A Lichess puzzle: your opponent has just moved, attack until checkmate.'),
     reglesDifficile:
-      'Un puzzle Lichess corsé : l’adversaire vient de jouer, menez l’attaque jusqu’au mat.',
+      dit('Un puzzle Lichess corsé : l’adversaire vient de jouer, menez l’attaque jusqu’au mat.', 'A tough Lichess puzzle: your opponent has just moved, attack until checkmate.'),
     aide: [
-      'Glissez la pièce, ou cliquez son départ puis son arrivée.',
-      'Mauvais coup : +10 s.',
+      dit('Glissez la pièce, ou cliquez son départ puis son arrivée.', 'Drag the piece, or click where it is and then where it goes.'),
+      dit('Mauvais coup : +10 s.', 'Wrong move: +10 s.'),
     ],
-    enBref: ['mat en 1 ou 2', 'mat en 2 ou 3'],
+    enBref: [dit('mat en 1 ou 2', 'mate in 1 or 2'), dit('mat en 2 ou 3', 'mate in 2 or 3')],
     scoring: [
-      ['Mat en 1 coup', -15],
-      ['Mat en 2 coups', -22],
-      ['Mauvais coup', 10],
-      ['Indice', 15],
+      [dit('Mat en 1 coup', 'Mate in 1 move'), -15],
+      [dit('Mat en 2 coups', 'Mate in 2 moves'), -22],
+      [dit('Mauvais coup', 'Wrong move'), 10],
+      [dit('Indice', 'Hint'), 15],
     ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -286,30 +288,30 @@ export const JEUX: GameDef[] = [
   },
   {
     id: 'pokedle',
-    nom: 'Pokédle',
+    nom: nomJeu('pokedle'),
     regles:
-      'Devinez le Pokémon (génération 1) en 8 essais : chaque proposition révèle type, stade, couleur et habitat.',
+      dit('Devinez le Pokémon (génération 1) en 8 essais : chaque proposition révèle type, stade, couleur et habitat.', 'Guess the Pokémon (generation 1) in 8 tries: each guess reveals type, stage, color and habitat.'),
     reglesDifficile:
-      'Devinez le Pokémon (toutes générations) en 12 essais : chaque proposition révèle type, stade, couleur et génération.',
+      dit('Devinez le Pokémon (toutes générations) en 12 essais : chaque proposition révèle type, stade, couleur et génération.', 'Guess the Pokémon (all generations) in 12 tries: each guess reveals type, stage, color and generation.'),
     aide: [
-      'Vert = exact.',
-      'Orange (types) = ce type est dans l’autre emplacement.',
-      '↑ / ↓ = valeur cible plus haute / plus basse.',
-      'Génération 1 uniquement.',
+      dit('Vert = exact.', 'Green = exact.'),
+      dit('Orange (types) = ce type est dans l’autre emplacement.', 'Orange (types) = this type is in the other slot.'),
+      dit('↑ / ↓ = valeur cible plus haute / plus basse.', '↑ / ↓ = the target value is higher / lower.'),
+      dit('Génération 1 uniquement.', 'Generation 1 only.'),
     ],
     aideDifficile: [
-      'Vert = exact.',
-      'Orange (types) = ce type est dans l’autre emplacement.',
-      '↑ / ↓ = valeur cible plus haute / plus basse.',
-      'Toutes générations.',
+      dit('Vert = exact.', 'Green = exact.'),
+      dit('Orange (types) = ce type est dans l’autre emplacement.', 'Orange (types) = this type is in the other slot.'),
+      dit('↑ / ↓ = valeur cible plus haute / plus basse.', '↑ / ↓ = the target value is higher / lower.'),
+      dit('Toutes générations.', 'All generations.'),
     ],
-    enBref: ['1re génération', 'toutes générations'],
+    enBref: [dit('1re génération', 'generation 1'), dit('toutes générations', 'all generations')],
     scoring: [
-      ['1 à 3 essais', -15],
-      ['4 ou 5 essais', -10],
-      ['6 à 8 essais', -5],
-      ['Non trouvé', 60, '+180 s au défi'],
-      ['Au défi : 12 essais, paliers à 4, 8 et 12'],
+      [dit('1 à 3 essais', '1 to 3 tries'), -15],
+      [dit('4 ou 5 essais', '4 or 5 tries'), -10],
+      [dit('6 à 8 essais', '6 to 8 tries'), -5],
+      [dit('Non trouvé', 'Not found'), 60, dit('+180 s au défi', '+180 s in the challenge')],
+      [dit('Au défi : 12 essais, paliers à 4, 8 et 12', 'In the challenge: 12 tries, steps at 4, 8 and 12')],
     ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -318,16 +320,16 @@ export const JEUX: GameDef[] = [
   },
   {
     id: 'atlas',
-    nom: 'Atlas',
+    nom: nomJeu('atlas'),
     regles:
-      'Un panorama 360° d’un lieu du monde : explorez-le puis placez votre marqueur sur la carte pour deviner où vous êtes.',
+      dit('Un panorama 360° d’un lieu du monde : explorez-le puis placez votre marqueur sur la carte pour deviner où vous êtes.', 'A 360° panorama somewhere in the world: explore it, then place your marker on the map to guess where you are.'),
     aide: [
-      'Explorez le panorama, puis cliquez sur la carte pour situer le lieu.',
-      'Validez avec « Deviner ».',
+      dit('Explorez le panorama, puis cliquez sur la carte pour situer le lieu.', 'Explore the panorama, then click the map to pin the place.'),
+      dit('Validez avec « Deviner ».', 'Confirm with “Guess”.'),
     ],
     scoring: [
-      ['À moins de 100 m', -35],
-      ['Très loin', [120, 60], 'selon le temps passé'],
+      [dit('À moins de 100 m', 'Less than 100 m away'), -35],
+      [dit('Très loin', 'Very far'), [120, 60], dit('selon le temps passé', 'depending on time spent')],
     ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -335,21 +337,21 @@ export const JEUX: GameDef[] = [
   },
   {
     id: 'tempo',
-    nom: 'Tempo',
+    nom: nomJeu('tempo'),
     regles:
-      'Cinq durées pulsent une à une : reproduisez chacune de mémoire en maintenant l’appui (ou la barre d’espace).',
+      dit('Cinq durées pulsent une à une : reproduisez chacune de mémoire en maintenant l’appui (ou la barre d’espace).', 'Five durations pulse one by one: reproduce each from memory by holding the button (or the space bar).'),
     reglesDifficile:
-      'Cinq durées (0,5 à 6 s) pulsent une à une : reproduisez chacune de mémoire, à l’aveugle et sans compteur.',
+      dit('Cinq durées (0,5 à 6 s) pulsent une à une : reproduisez chacune de mémoire, à l’aveugle et sans compteur.', 'Five durations (0.5 to 6 s) pulse one by one: reproduce each from memory, blind and without a counter.'),
     aide: [
-      'Ressentez la durée de la pulsation : aucun décompte.',
-      'Maintenez le clic (ou la barre d’espace) exactement aussi longtemps.',
-      'Plus votre durée est proche de la cible, plus la manche rapporte.',
+      dit('Ressentez la durée de la pulsation : aucun décompte.', 'Feel how long the pulse lasts: no countdown.'),
+      dit('Maintenez le clic (ou la barre d’espace) exactement aussi longtemps.', 'Hold the click (or the space bar) for exactly as long.'),
+      dit('Plus votre durée est proche de la cible, plus la manche rapporte.', 'The closer you are to the target, the more the round is worth.'),
     ],
-    enBref: ['compteur visible', 'sans compteur'],
+    enBref: [dit('compteur visible', 'visible counter'), dit('sans compteur', 'no counter')],
     scoring: [
-      ['Précision 100 %', -30],
-      ['Précision 0 %', 45],
-      ['Une seule tentative par durée'],
+      [dit('Précision 100 %', '100% accuracy'), -30],
+      [dit('Précision 0 %', '0% accuracy'), 45],
+      [dit('Une seule tentative par durée', 'One try per duration')],
     ],
     skip: { apresS: 45, penaliteS: 90 },
     // Sorti du tirage quotidien à partir du 2026-09-16 (borne exclusive) : le
@@ -366,30 +368,30 @@ export const JEUX: GameDef[] = [
   },
   {
     id: 'ricochet',
-    nom: 'Ricochet',
+    nom: nomJeu('ricochet'),
     regles:
-      'Les robots glissent jusqu’au premier obstacle : amenez le robot ciblé sur sa cible en un minimum de coups.',
+      dit('Les robots glissent jusqu’au premier obstacle : amenez le robot ciblé sur sa cible en un minimum de coups.', 'Robots slide until they hit something: bring the chosen robot to its target in as few moves as possible.'),
     reglesDifficile:
-      'Les robots glissent jusqu’au premier obstacle : cinq cibles à enchaîner sur le même plateau, les robots restant où vous les laissez d’une cible à la suivante.',
+      dit('Les robots glissent jusqu’au premier obstacle : cinq cibles à enchaîner sur le même plateau, les robots restant où vous les laissez d’une cible à la suivante.', 'Robots slide until they hit something: five targets in a row on the same board, and the robots stay where you leave them from one target to the next.'),
     aide: [
-      'Un robot glisse jusqu’à un mur, le bloc central ou un autre robot.',
-      'Cliquez un robot, puis sa case d’arrivée (ou les flèches du clavier).',
-      'Résoudre à l’optimum vaut −30 s ; chaque tranche de 3 coups au-delà retire 10 s de ce bonus, jusqu’à +10 s au pire.',
+      dit('Un robot glisse jusqu’à un mur, le bloc central ou un autre robot.', 'A robot slides until it hits a wall, the central block or another robot.'),
+      dit('Cliquez un robot, puis sa case d’arrivée (ou les flèches du clavier).', 'Click a robot, then the square it should reach (or use the arrow keys).'),
+      dit('Résoudre à l’optimum vaut −30 s ; chaque tranche de 3 coups au-delà retire 10 s de ce bonus, jusqu’à +10 s au pire.', 'Solving it in the fewest moves is worth −30 s; every 3 moves beyond that takes 10 s off this bonus, down to +10 s at worst.'),
     ],
     aideDifficile: [
-      'Un robot glisse jusqu’à un mur, le bloc central ou un autre robot.',
-      'Cliquez un robot, puis sa case d’arrivée (ou les flèches du clavier).',
-      'Résoudre à l’optimum vaut −50 s ; chaque tranche de 5 coups au-delà retire 10 s de ce bonus, jusqu’à +10 s au pire.',
+      dit('Un robot glisse jusqu’à un mur, le bloc central ou un autre robot.', 'A robot slides until it hits a wall, the central block or another robot.'),
+      dit('Cliquez un robot, puis sa case d’arrivée (ou les flèches du clavier).', 'Click a robot, then the square it should reach (or use the arrow keys).'),
+      dit('Résoudre à l’optimum vaut −50 s ; chaque tranche de 5 coups au-delà retire 10 s de ce bonus, jusqu’à +10 s au pire.', 'Solving it in the fewest moves is worth −50 s; every 5 moves beyond that takes 10 s off this bonus, down to +10 s at worst.'),
     ],
-    enBref: ['1 cible', '5 cibles à la suite'],
+    enBref: [dit('1 cible', '1 target'), dit('5 cibles à la suite', '5 targets in a row')],
     scoring: [
-      ['Au plus court', -30, '−50 s au défi'],
-      ['1 à 3 coups de trop', -20],
-      ['4 à 6 de trop', -10],
-      ['7 à 9 de trop', 0],
-      ['10 de trop et plus', 10],
-      ['Indice', 15],
-      ['Recommencer', 10],
+      [dit('Au plus court', 'Fewest moves'), -30, dit('−50 s au défi', '−50 s in the challenge')],
+      [dit('1 à 3 coups de trop', '1 to 3 extra moves'), -20],
+      [dit('4 à 6 de trop', '4 to 6 extra'), -10],
+      [dit('7 à 9 de trop', '7 to 9 extra'), 0],
+      [dit('10 de trop et plus', '10 extra or more'), 10],
+      [dit('Indice', 'Hint'), 15],
+      [dit('Recommencer', 'Restart'), 10],
     ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: '2026-09-10' },

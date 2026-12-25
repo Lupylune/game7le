@@ -12,6 +12,7 @@ import Compte, { BoutonCompte } from './Compte';
 import Nouveautes from './Nouveautes';
 import PseudoModal from './PseudoModal';
 import Scene from './Scene';
+import { changeLangue, dit } from '../lib/langue';
 
 function basculeSon() {
   const s = loadSettings();
@@ -54,7 +55,7 @@ export default function Layout() {
         <BoutonCompte />
         <div className="top-right">
           <Nouveautes />
-          <Link to="/profil" className="icon-btn" aria-label="Mon profil" title="Mon profil">
+          <Link to="/profil" className="icon-btn" aria-label={dit('Mon profil', 'My profile')} title={dit('Mon profil', 'My profile')}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="8" r="4" />
               <path d="M4.5 20.5 C5.5 16.5 8.5 14.5 12 14.5 C15.5 14.5 18.5 16.5 19.5 20.5" />
@@ -62,9 +63,9 @@ export default function Layout() {
           </Link>
           <button
             className="icon-btn"
-            aria-label="Son"
+            aria-label={dit('Son', 'Sound')}
             aria-pressed={son}
-            title={son ? 'Couper le son' : 'Remettre le son'}
+            title={son ? dit('Couper le son', 'Mute') : dit('Remettre le son', 'Unmute')}
             onClick={basculeSon}
           >
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -72,7 +73,7 @@ export default function Layout() {
               {son ? <path d="M15.5 9 A4.2 4.2 0 0 1 15.5 15 M18.2 6.2 A8.2 8.2 0 0 1 18.2 17.8" /> : <path d="M16 9.5 L21 14.5 M21 9.5 L16 14.5" />}
             </svg>
           </button>
-          <Link to="/parametres" className="icon-btn" aria-label="Paramètres" title="Paramètres">
+          <Link to="/parametres" className="icon-btn" aria-label={dit('Paramètres', 'Settings')} title={dit('Paramètres', 'Settings')}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
@@ -82,9 +83,9 @@ export default function Layout() {
       </header>
       {perimee && (
         <p className="version-perimee" role="status">
-          Une nouvelle version du site est en ligne.
+          {dit('Une nouvelle version du site est en ligne.', 'A new version of the site is online.')}
           <button type="button" className="btn btn-primary btn-sm" onClick={() => window.location.reload()}>
-            Recharger
+            {dit('Recharger', 'Reload')}
           </button>
         </p>
       )}
@@ -94,16 +95,19 @@ export default function Layout() {
         </div>
       </main>
       <footer className="footer">
-        <Link to="/profil">Profil</Link>
-        <Link to="/vestiaire">Vestiaire</Link>
-        <Link to="/comment-jouer">Comment jouer</Link>
-        <Link to="/entrainement">Entraînement</Link>
-        <Link to="/illimite">Illimité</Link>
-        {salonsOuverts && <Link to="/salon">Salon</Link>}
-        <Link to="/archives">Archives</Link>
-        <Link to="/classement">Classement</Link>
-        <Link to="/statistiques">Statistiques</Link>
-        <Link to="/parametres">Paramètres</Link>
+        <Link to="/profil">{dit('Profil', 'Profile')}</Link>
+        <Link to="/vestiaire">{dit('Vestiaire', 'Wardrobe')}</Link>
+        <Link to="/comment-jouer">{dit('Comment jouer', 'How to play')}</Link>
+        <Link to="/entrainement">{dit('Entraînement', 'Practice')}</Link>
+        <Link to="/illimite">{dit('Illimité', 'Unlimited')}</Link>
+        {salonsOuverts && <Link to="/salon">{dit('Salon', 'Rooms')}</Link>}
+        <Link to="/archives">{dit('Archives', 'Archive')}</Link>
+        <Link to="/classement">{dit('Classement', 'Leaderboard')}</Link>
+        <Link to="/statistiques">{dit('Statistiques', 'Statistics')}</Link>
+        <Link to="/parametres">{dit('Paramètres', 'Settings')}</Link>
+        <button type="button" lang={dit('en', 'fr')} onClick={() => changeLangue(dit('en', 'fr'))}>
+          {dit('English', 'Français')}
+        </button>
       </footer>
     </div>
   );

@@ -9,6 +9,7 @@ import { classePodium } from '../lib/useChampion';
 import SplitsPeriode from './SplitsPeriode';
 import SplitsRun from './SplitsRun';
 import SplitsSemaine from './SplitsSemaine';
+import { dit } from '../lib/langue';
 
 /**
  * Ligne d'un classement (top 5 de l'accueil, classement complet). Si le run
@@ -85,11 +86,11 @@ export default function LigneClassement({
         ) : (
           <span className={classePodium(podium ?? [], e.pseudo)}>{e.pseudo}</span>
         )}
-        {e.me && ' (vous)'}
+        {e.me && dit(' (vous)', ' (you)')}
       </span>
       {e.jours != null && (
         <span className="jours">
-          {e.jours} j
+          {e.jours} {dit('j', 'd')}
         </span>
       )}
       <span className="time">{formatMs(e.ms)}</span>
@@ -100,8 +101,8 @@ export default function LigneClassement({
           <button
             type="button"
             className="row-revoir-icone verrou"
-            aria-label={`Revoir le run de ${e.pseudo} (verrouillé)`}
-            title="Revoir le run"
+            aria-label={dit(`Revoir le run de ${e.pseudo} (verrouillé)`, `Watch ${e.pseudo}'s run (locked)`)}
+            title={dit('Revoir le run', 'Watch the run')}
             onClick={() => setVerrouAffiche(true)}
           >
             <IconeRevoir />
@@ -110,8 +111,8 @@ export default function LigneClassement({
           <Link
             className="row-revoir-icone"
             to={revoir}
-            aria-label={`Revoir le run de ${e.pseudo}`}
-            title="Revoir le run"
+            aria-label={dit(`Revoir le run de ${e.pseudo}`, `Watch ${e.pseudo}'s run`)}
+            title={dit('Revoir le run', 'Watch the run')}
           >
             <IconeRevoir />
           </Link>
@@ -156,7 +157,7 @@ export default function LigneClassement({
             type="button"
             className="row-toggle"
             aria-expanded={verrouille ? undefined : ouvert}
-            aria-label={`Détail des temps de ${e.pseudo}`}
+            aria-label={dit(`Détail des temps de ${e.pseudo}`, `${e.pseudo}'s time details`)}
             onClick={onClic}
           />
         )}
@@ -164,7 +165,7 @@ export default function LigneClassement({
       </div>
       {verrouAffiche && (
         <div className="row-verrou" role="status">
-          {messageVerrou ?? 'Terminez le défi pour voir le détail des temps.'}
+          {messageVerrou ?? dit('Terminez le défi pour voir le détail des temps.', 'Finish the challenge to see the time details.')}
         </div>
       )}
       {ouvert && !verrouille && e.semaine?.length ? <SplitsSemaine jours={e.semaine} /> : null}
@@ -174,7 +175,7 @@ export default function LigneClassement({
       {ouvert && !verrouille && e.lines && <SplitsRun lines={e.lines} />}
       {ouvert && !verrouille && e.lines && revoir && (
         <Link className="btn btn-sm row-revoir" to={revoir}>
-          Revoir le run
+          {dit('Revoir le run', 'Watch the run')}
         </Link>
       )}
     </li>

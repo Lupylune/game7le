@@ -1,4 +1,6 @@
 import { supabase } from './supabase';
+import { LANGUE } from './langue';
+import { nomJeu } from './noms';
 import { loadDefis, loadRuns, type GameLine } from './storage';
 import { estEnDirect } from './stats';
 
@@ -335,7 +337,7 @@ export function calculeStatsGlobales(
       const a: AccJeu =
         jeux.get(l.id) ??
         {
-          nom: l.nom,
+          nom: nomJeu(l.id, l.nom),
           parties: 0,
           reussies: 0,
           passees: 0,
@@ -460,7 +462,7 @@ export function calculeStatsGlobales(
           },
         } satisfies StatsJeuGlobal;
       })
-      .sort((a, b) => a.nom.localeCompare(b.nom, 'fr')),
+      .sort((a, b) => a.nom.localeCompare(b.nom, LANGUE)),
   };
 }
 

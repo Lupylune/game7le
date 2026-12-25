@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { dit } from '../lib/langue';
 
 interface Pas {
   libelle: string;
@@ -37,13 +38,13 @@ export default function Pagination({
     </button>
   );
   return (
-    <nav className="pagination" aria-label="Pages" ref={ref}>
-      {bouton(avant, '‹', 'Pas de page précédente')}
+    <nav className="pagination" aria-label={dit('Pages', 'Pages')} ref={ref}>
+      {bouton(avant, '‹', dit('Pas de page précédente', 'No previous page'))}
       <span aria-live={remonte ? undefined : 'polite'}>
         <strong>{titre}</strong>
         {detail && <small className="muted">{detail}</small>}
       </span>
-      {bouton(apres, '›', 'Pas de page suivante')}
+      {bouton(apres, '›', dit('Pas de page suivante', 'No next page'))}
     </nav>
   );
 }

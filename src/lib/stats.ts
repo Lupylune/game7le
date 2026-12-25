@@ -1,4 +1,6 @@
 import type { GameLine } from './storage';
+import { LANGUE, LOCALE } from './langue';
+import { nomJeu } from './noms';
 import { rangEstime } from './classement';
 import { todayStr } from './rng';
 
@@ -122,7 +124,7 @@ export function statsParJeu(historique: RunPourStats[]): StatsJeu[] {
   const acc = new Map<string, { nom: string; joues: number; totalMs: number; mesures: number }>();
   for (const r of historique)
     for (const l of r.lines) {
-      const j = acc.get(l.id) ?? { nom: l.nom, joues: 0, totalMs: 0, mesures: 0 };
+      const j = acc.get(l.id) ?? { nom: nomJeu(l.id, l.nom), joues: 0, totalMs: 0, mesures: 0 };
       j.joues++;
       if (l.ms != null) {
         j.totalMs += l.ms;
@@ -137,7 +139,7 @@ export function statsParJeu(historique: RunPourStats[]): StatsJeu[] {
       joues: j.joues,
       moyenneMs: j.mesures > 0 ? j.totalMs / j.mesures : null,
     }))
-    .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+    .sort((a, b) => a.nom.localeCompare(b.nom, LANGUE));
 }
 
 /** Durée compacte « 1h 6m » / « 26m ». */
@@ -151,7 +153,7 @@ export function formatHeures(ms: number): string {
 /** Date courte « 13 juil. 2026 ». */
 export function formatDateCourte(dateStr: string): string {
   const [y, m, d] = dateStr.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('fr-FR', {
+  return new Date(y, m - 1, d).toLocaleDateString(LOCALE, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

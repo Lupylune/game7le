@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { shuffle, type RNG } from '../lib/rng';
 import type { GameProps } from './types';
+import { dit } from '../lib/langue';
 
 /**
  * Tempo — cinq durées à reproduire de mémoire (d'après le jeu « Time » de
@@ -211,7 +212,7 @@ export default function Tempo({ rng, difficile, onDone }: GameProps) {
   return (
     <div className="game-area">
       <p className="tempo-manche">
-        Manche {Math.min(manche + 1, MANCHES)} / {MANCHES} · {fmtPts(total)} / {MANCHES * 10} pts
+        {dit('Manche ', 'Round ')}{Math.min(manche + 1, MANCHES)} / {MANCHES} · {fmtPts(total)} / {MANCHES * 10} pts
       </p>
       <div
         className={`tempo-scene${actif ? ' actif' : ''}${sortie ? ' sortie' : ''}${
@@ -223,25 +224,25 @@ export default function Tempo({ rng, difficile, onDone }: GameProps) {
         }}
         role="button"
         tabIndex={-1}
-        aria-label="Maintenez pour reproduire la durée"
+        aria-label={dit('Maintenez pour reproduire la durée', 'Hold to reproduce the duration')}
       >
         <span className="tempo-pulse" aria-hidden>
           <Disque />
         </span>
         <span className="tempo-texte">
-          {phase === 'pulsation' && 'mémorisez…'}
+          {phase === 'pulsation' && dit('mémorisez…', 'memorize…')}
           {phase === 'pret' && (
             <>
-              à vous
-              <span className="tempo-hint">maintenez</span>
+              {dit('à vous', 'your turn')}
+              <span className="tempo-hint">{dit('maintenez', 'hold')}</span>
             </>
           )}
-          {phase === 'appui' && (compteur ? fmt(tenu) : 'appui…')}
+          {phase === 'appui' && (compteur ? fmt(tenu) : dit('appui…', 'holding…'))}
           {phase === 'resultat' && derniere && (
             <>
               {fmtPts(derniere.points)} / 10
               <span className="tempo-hint">
-                cible {fmt(derniere.cible)} · vous {fmt(derniere.tenu)}
+                {dit('cible ', 'target ')}{fmt(derniere.cible)}{dit(' · vous ', ' · you ')}{fmt(derniere.tenu)}
               </span>
             </>
           )}
@@ -249,7 +250,7 @@ export default function Tempo({ rng, difficile, onDone }: GameProps) {
             <>
               {fmtPts(total)} / {MANCHES * 10}
               <span className="tempo-hint">
-                précision {((total / (MANCHES * 10)) * 100).toFixed(0)} %
+                {dit('précision ', 'accuracy ')}{((total / (MANCHES * 10)) * 100).toFixed(0)} %
               </span>
             </>
           )}

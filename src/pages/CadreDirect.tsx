@@ -5,6 +5,7 @@ import type { GameResult } from '../games/types';
 import { modeLecture, rejoue, type Evenement } from '../lib/enregistrement';
 import { Horloge } from '../lib/horloge';
 import { seededRng } from '../lib/rng';
+import { dit, type Langue } from '../lib/langue';
 
 export const CHEMIN_CADRE = '/direct';
 export const CADRE_PRET = 'direct-pret';
@@ -12,7 +13,7 @@ export const CADRE_PRET = 'direct-pret';
 /** Ce que la page du salon peut demander au cadre (`cadre.contentWindow.direct`). */
 export interface Direct {
   /** Remonte une épreuve à son début ; `h` : hauteur offerte au plateau (px). */
-  monte(graine: string, id: string, h: number, onAdjust: (ms: number, label: string) => void): void;
+  monte(graine: string, id: string, langue: Langue, h: number, onAdjust: (ms: number, label: string) => void): void;
   ajoute(ev: readonly Evenement[]): void;
   /** Joue l'épreuve jusqu'à cet instant : en temps voulu si l'on suit, d'un trait si l'on rattrape. */
   vise(t: number): void;
@@ -29,6 +30,7 @@ interface Epreuve {
   n: number;
   graine: string;
   id: string;
+  langue: Langue;
   onAdjust: (ms: number, label: string) => void;
 }
 
@@ -64,13 +66,13 @@ export default function CadreDirect() {
       return p ? { t: p.t, fais: () => rejoue(racineRef.current!, pas[k++].e) } : null;
     };
     window.direct = {
-      monte(graine, id, h, onAdjust) {
+      monte(graine, id, langue, h, onAdjust) {
         horloge.raz();
         pas = [];
         k = 0;
         cible = 0;
         document.documentElement.style.setProperty('--direct-h', `${h}px`);
-        flushSync(() => setEpreuve({ n: ++n, graine, id, onAdjust }));
+        flushSync(() => setEpreuve({ n: ++n, graine, id, langue, onAdjust }));
       },
       ajoute(ev) {
         let t = pas.length ? pas[pas.length - 1].t : 0;
@@ -102,14 +104,14 @@ export default function CadreDirect() {
   );
 }
 
-function Plateau({ graine, id, onAdjust }: Epreuve) {
+function Plateau({ graine, id, langue, onAdjust }: Epreuve) {
   const jeu = JEU_PAR_ID.get(id)!;
   const rng = useMemo(() => seededRng(graine), [graine]);
   const finiRef = useRef(false);
   const onDone = (r: GameResult) => {
     if (finiRef.current) return;
     finiRef.current = true;
-    if (r.adjustMs !== 0) onAdjust(r.adjustMs, r.adjustMs < 0 ? 'Bonus !' : 'Pénalité');
+    if (r.adjustMs !== 0) onAdjust(r.adjustMs, r.adjustMs < 0 ? dit('Bonus !', 'Bonus!') : dit('Pénalité', 'Penalty'));
   };
-  return <jeu.Component rng={rng} difficile={false} onAdjust={onAdjust} onDone={onDone} />;
+  return <jeu.Component rng={rng} difficile={false} langue={langue} onAdjust={onAdjust} onDone={onDone} />;
 }

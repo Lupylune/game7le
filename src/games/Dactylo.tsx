@@ -1,19 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { pick } from '../lib/rng';
 import { ATTRS_SAISIE, EST_TACTILE, useSaisieTexte } from '../lib/saisie';
-import { SOL5, SOL6 } from '../data/lexique';
+import { mots } from '../lib/mots';
 import type { GameProps } from './types';
+import { dit } from '../lib/langue';
 
 const N_MOTS = 12;
 
-export default function Dactylo({ rng, difficile, onDone }: GameProps) {
+export default function Dactylo({ rng, difficile, langue = 'fr', onDone }: GameProps) {
   const phrase = useMemo(() => {
     // Défi difficile : deux fois plus de mots à recopier
     const n = difficile ? N_MOTS * 2 : N_MOTS;
-    const mots: string[] = [];
-    for (let i = 0; i < n; i++) mots.push(pick(rng, i % 2 ? SOL6 : SOL5).toLowerCase());
-    return mots.join(' ');
-  }, [rng, difficile]);
+    const { SOL5, SOL6 } = mots(langue);
+    const suite: string[] = [];
+    for (let i = 0; i < n; i++) suite.push(pick(rng, i % 2 ? SOL6 : SOL5).toLowerCase());
+    return suite.join(' ');
+  }, [rng, difficile, langue]);
 
   const [pos, setPos] = useState(0);
   const [typos, setTypos] = useState(0);
@@ -87,15 +89,15 @@ export default function Dactylo({ rng, difficile, onDone }: GameProps) {
           et on le remet si le champ perd le foyer en cours d'épreuve. */}
       {EST_TACTILE && (pos + typos === 0 || !foyer) && (
         <button className="btn btn-primary dactylo-clavier" onClick={ouvrirClavier}>
-          Ouvrir le clavier
+          {dit('Ouvrir le clavier', 'Open the keyboard')}
         </button>
       )}
       <input
         ref={inputRef}
         {...ATTRS_SAISIE}
         autoCapitalize="none"
-        aria-label="Zone de frappe"
-        placeholder="Tapez ici…"
+        aria-label={dit('Zone de frappe', 'Typing area')}
+        placeholder={dit('Tapez ici…', 'Type here…')}
         onFocus={() => setFoyer(true)}
         onBlur={() => setFoyer(false)}
         onInput={saisie}
@@ -105,7 +107,7 @@ export default function Dactylo({ rng, difficile, onDone }: GameProps) {
         }}
       />
       <p className="muted" style={{ fontSize: 'var(--text-sm)' }}>
-        {typos > 0 && `Fautes : ${typos}`}
+        {typos > 0 && dit(`Fautes : ${typos}`, `Typos: ${typos}`)}
       </p>
     </div>
   );

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   COULEURS,
+  NOMS_COULEURS,
+  NOMS_SYMBOLES,
   DIRECTIONS,
   MUR,
   TEINTES,
@@ -23,6 +25,7 @@ import { formatAdjust } from '../lib/time';
 import { useChronoVisible } from '../lib/usePseudo';
 import { Traces } from '../components/Sprite';
 import type { GameProps } from './types';
+import { dit } from '../lib/langue';
 
 /** Pénalités : un indice, un retour au départ de la manche. */
 const PENALITE_INDICE = 15000;
@@ -59,6 +62,8 @@ const FLECHES: Record<Direction, string> = {
   bas: '↓',
   gauche: '←',
 };
+
+const DIRECTIONS_EN: Record<Direction, string> = { haut: 'up', droite: 'right', bas: 'down', gauche: 'left' };
 
 const TOUCHES: Record<string, Direction> = {
   ArrowUp: 'haut',
@@ -106,7 +111,7 @@ function teinteCible(cible: Cible): string {
 
 /** Libellé du robot attendu sur une cible. */
 function robotAttendu(cible: Cible): string {
-  return cible.robot === null ? 'n’importe quel robot' : `le robot ${COULEURS[cible.robot]}`;
+  return cible.robot === null ? dit('n’importe quel robot', 'any robot') : dit(`le robot ${NOMS_COULEURS[cible.robot]}`, `the ${NOMS_COULEURS[cible.robot]} robot`);
 }
 
 /**
@@ -394,7 +399,7 @@ export default function Ricochet({ rng, difficile, onAdjust, onDone }: GameProps
       setTimeout(() => setTropLoin(false), 3000);
       return;
     }
-    onAdjust(PENALITE_INDICE, 'Indice');
+    onAdjust(PENALITE_INDICE, dit('Indice', 'Hint'));
     aideRef.current = true;
     setSel(coup.robot);
     setIndice(coup);
@@ -403,7 +408,7 @@ export default function Ricochet({ rng, difficile, onAdjust, onDone }: GameProps
 
   function recommence() {
     if (doneRef.current || coups === 0) return;
-    onAdjust(PENALITE_RESET, 'Retour au départ');
+    onAdjust(PENALITE_RESET, dit('Retour au départ', 'Back to the start'));
     aideRef.current = true;
     // Départ de la manche courante, pas de l'épreuve : les cibles déjà gagnées
     // ne se rejouent pas. Le surplus, lui, n'est pas remis à zéro (voir plus
@@ -421,16 +426,16 @@ export default function Ricochet({ rng, difficile, onAdjust, onDone }: GameProps
         {manches.length > 1 && (
           <>
             <strong>
-              Cible {iManche + 1}/{manches.length}
+              {dit('Cible ', 'Target ')}{iManche + 1}/{manches.length}
             </strong>{' '}
             ·{' '}
           </>
         )}
-        Amenez <strong style={{ color: teinteCible(cible) }}>{robotAttendu(cible)}</strong> sur{' '}
-        <svg className="ric-symbole" viewBox="0 0 8 8" role="img" aria-label={cible.symbole}>
+        {dit('Amenez ', 'Bring ')}<strong style={{ color: teinteCible(cible) }}>{robotAttendu(cible)}</strong>{dit(' sur', ' to')}{' '}
+        <svg className="ric-symbole" viewBox="0 0 8 8" role="img" aria-label={NOMS_SYMBOLES[cible.symbole] ?? cible.symbole}>
           <path d={FORMES[cible.symbole]} fill={teinteCible(cible)} />
         </svg>{' '}
-        · coups joués <strong className={surplus > 0 ? 'malus' : ''}>{coups}</strong>
+        {dit('· coups joués ', '· moves played ')}<strong className={surplus > 0 ? 'malus' : ''}>{coups}</strong>
         {/* Ce qui est encore en jeu fond à vue d'œil : c'est le seul retour
             immédiat sur un coup perdu, l'optimum lui-même n'étant jamais
             annoncé. Le libellé suit le signe — au-delà de trois coups en trop la
@@ -439,7 +444,7 @@ export default function Ricochet({ rng, difficile, onAdjust, onDone }: GameProps
         {chronoVisible && (
           <>
             {' '}
-            · {ajustementCourant(surplus, bareme) > 0 ? 'malus' : 'bonus'}{' '}
+            · {ajustementCourant(surplus, bareme) > 0 ? dit('malus', 'penalty') : 'bonus'}{' '}
             <strong
               className={
                 ajustementCourant(surplus, bareme) > 0
@@ -461,7 +466,7 @@ export default function Ricochet({ rng, difficile, onAdjust, onDone }: GameProps
         className="ric-plateau"
         viewBox={`-0.15 -0.15 ${taille + 0.3} ${taille + 0.3}`}
         role="img"
-        aria-label={`Plateau de ricochet ${taille}×${taille}`}
+        aria-label={dit(`Plateau de ricochet ${taille}×${taille}`, `Ricochet board ${taille}×${taille}`)}
       >
         <DecorPlateau plateau={plateau} cible={cible} onCase={() => setSel(null)} />
 
@@ -483,7 +488,7 @@ export default function Ricochet({ rng, difficile, onAdjust, onDone }: GameProps
                   onClick={() => joue(sel, m.dir)}
                   role="button"
                   tabIndex={0}
-                  aria-label={`Déplacer vers ${m.dir}`}
+                  aria-label={dit(`Déplacer vers ${m.dir}`, `Move ${DIRECTIONS_EN[m.dir]}`)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') joue(sel, m.dir);
                   }}
@@ -524,7 +529,7 @@ export default function Ricochet({ rng, difficile, onAdjust, onDone }: GameProps
             transform={`translate(${colDe(pos, taille)} ${ligneDe(pos, taille)})`}
             role="button"
             tabIndex={0}
-            aria-label={`Robot ${COULEURS[i]}`}
+            aria-label={dit(`Robot ${NOMS_COULEURS[i]}`, `${NOMS_COULEURS[i]} robot`)}
             onClick={() => setSel(sel === i ? null : i)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') setSel(sel === i ? null : i);
@@ -544,23 +549,23 @@ export default function Ricochet({ rng, difficile, onAdjust, onDone }: GameProps
       <p className="muted" hidden={!indice && !tropLoin} style={{ fontSize: 'var(--text-sm)' }}>
         {indice && (
           <>
-            Indice : robot <strong>{COULEURS[indice.robot]}</strong> vers{' '}
+            {dit('Indice : robot ', 'Hint: ')}<strong>{NOMS_COULEURS[indice.robot]}</strong>{dit(' vers', ' robot to')}{' '}
             <strong>{FLECHES[indice.dir]}</strong>
           </>
         )}
         {tropLoin && (
           <>
-            <strong>Trop loin de la cible pour un indice</strong> — revenez au départ
+            <strong>{dit('Trop loin de la cible pour un indice', 'Too far from the target for a hint')}</strong>{dit(' — revenez au départ', ' — go back to the start')}
           </>
         )}
       </p>
 
       <div className="game-actions">
         <button className="btn btn-sm" onClick={montreIndice}>
-          Indice (+15 s)
+          {dit('Indice (+15 s)', 'Hint (+15 s)')}
         </button>
         <button className="btn btn-sm" onClick={recommence} disabled={coups === 0}>
-          Recommencer (+10 s)
+          {dit('Recommencer (+10 s)', 'Restart (+10 s)')}
         </button>
       </div>
     </div>

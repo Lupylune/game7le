@@ -7,17 +7,36 @@ const errors = [];
 let failures = 0;
 
 const browser = await chromium.launch();
-const page = await browser.newPage();
+// `node scripts/smoke.mjs en` : le même tour en anglais, où aucun texte français ne doit rester
+const EN = process.argv[2] === 'en';
+const page = await (await browser.newContext({ locale: EN ? 'en-US' : 'fr-FR' })).newPage();
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
 page.on('console', (m) => {
   if (m.type() === 'error') errors.push(`console: ${m.text()}`);
 });
+
+const FRANCAIS = /\b(les?|la|des|du|une?|votre|vos|vous|et|dans|pour|sur|avec|jour|jeux?|mot|épreuves?|temps|aucun|pas)\b|[«»œ]|[àèêçùâ]/i;
+/** Textes de la page (visibles ou lus par un lecteur d'écran) qui semblent français. */
+const oublis = () =>
+  page.evaluate(() => {
+    const t = [];
+    const v = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (v.nextNode()) {
+      const p = v.currentNode.parentElement;
+      // pseudos des joueurs, et le bouton qui ramène au français
+      if (!p.closest('script, style, .logo-mot, .logo-ombre, .pseudo, .sous, [lang="fr"], option, .stats-jeux .temps, .leaflet-control')) t.push(v.currentNode.data.trim());
+    }
+    for (const e of document.querySelectorAll('[title], [aria-label], [placeholder], [alt]'))
+      if (!e.closest('.row')) for (const a of ['title', 'aria-label', 'placeholder', 'alt']) t.push(e.getAttribute(a) ?? '');
+    return [...new Set(t.filter(Boolean))];
+  });
 
 async function check(path, selector, label) {
   errors.length = 0;
   await page.goto(BASE + path, { waitUntil: 'networkidle' });
   try {
     await page.waitForSelector(selector, { timeout: 8000 });
+    if (EN) for (const t of await oublis()) if (FRANCAIS.test(t)) errors.push(`français : ${t.slice(0, 90)}`);
     if (errors.length) {
       failures++;
       console.log(`✗ ${label} (${path}) — erreurs: ${errors.join(' | ')}`);

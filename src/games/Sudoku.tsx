@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { shuffle, type RNG } from '../lib/rng';
 import type { GameProps } from './types';
+import { dit } from '../lib/langue';
 
 /** Géométrie : 6×6 en blocs 2×3 (quotidien) ou 9×9 en blocs 3×3 (défi difficile). */
 interface Geo {
@@ -144,7 +145,7 @@ export default function Sudoku({ rng, difficile, onAdjust, onDone }: GameProps) 
 
   function verifier() {
     if (doneRef.current) return;
-    onAdjust(20000, 'Vérification');
+    onAdjust(20000, dit('Vérification', 'Check'));
     verifieRef.current = true;
     const w = new Set<number>();
     grid.forEach((v, i) => {
@@ -197,7 +198,7 @@ export default function Sudoku({ rng, difficile, onAdjust, onDone }: GameProps) 
       </div>
       <div className="game-actions">
         <button className="btn btn-sm" onClick={verifier}>
-          Vérifier (+20 s)
+          {dit('Vérifier (+20 s)', 'Check (+20 s)')}
         </button>
       </div>
     </div>

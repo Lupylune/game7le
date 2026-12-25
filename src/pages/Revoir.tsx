@@ -8,6 +8,7 @@ import { fetchEnregistrement } from '../lib/sync';
 import { formatDateFr, formatMs } from '../lib/time';
 import { useHistorique, useHistoriqueDefis } from '../lib/useHistorique';
 import { usePseudo } from '../lib/usePseudo';
+import { dit } from '../lib/langue';
 
 /**
  * Revoir un run : `/revoir/:date?pseudo=…&defi=1`. Sans pseudo (ou avec le
@@ -47,19 +48,18 @@ export default function Revoir() {
     };
   }, [verrouille, moi, pseudo, date, defi]);
 
-  const titre = defi ? `Défi difficile — semaine du ${formatDateFr(date)}` : formatDateFr(date);
+  const titre = defi ? dit(`Défi difficile — semaine du ${formatDateFr(date)}`, `Hard challenge — week of ${formatDateFr(date)}`) : formatDateFr(date);
 
   if (verrouille) {
     return (
       <div className="interstitial">
-        <h2>Run de {pseudo}</h2>
+        <h2>{dit('Run de ', 'Run by ')}{pseudo}</h2>
         <p className="muted mt-4">{titre}</p>
         <p className="mt-4">
-          Terminez {defi ? 'le défi difficile' : 'le défi du jour'} pour revoir le run des autres :
-          il dévoile les solutions.
+          {dit('Terminez ', 'Finish ')}{defi ? dit('le défi difficile', 'the hard challenge') : dit('le défi du jour', "today's challenge")}{dit(' pour revoir le run des autres : il dévoile les solutions.', " to watch other players' runs: they give away the solutions.")}
         </p>
         <Link className="btn btn-primary mt-6" to={defi ? '/defi' : '/jouer'}>
-          Jouer
+          {dit('Jouer', 'Play')}
         </Link>
       </div>
     );
@@ -68,18 +68,17 @@ export default function Revoir() {
   return (
     <div className="revoir">
       <div className="revoir-titre">
-        <h1>Run de {pseudo}</h1>
+        <h1>{dit('Run de ', 'Run by ')}{pseudo}</h1>
         <p className="muted">
           {titre}
           {enr && <> · {formatMs(enr.totalMs)}</>}
         </p>
       </div>
       {enr === undefined ? (
-        <p className="muted revoir-etat">Chargement de l'enregistrement…</p>
+        <p className="muted revoir-etat">{dit("Chargement de l'enregistrement…", 'Loading the recording…')}</p>
       ) : enr === null ? (
         <p className="muted revoir-etat">
-          Pas d'enregistrement pour ce run : seuls les runs en direct joués depuis l'arrivée de la
-          relecture sont gardés, et au-delà d'un mois, seulement ceux du top 10 du jour.
+          {dit("Pas d'enregistrement pour ce run : seuls les runs en direct joués depuis l'arrivée de la relecture sont gardés, et au-delà d'un mois, seulement ceux du top 10 du jour.", "No recording for this run: only live runs played since replays were added are kept, and after a month, only those of the day's top 10.")}
         </p>
       ) : (
         <LecteurRun key={`${pseudo}-${date}-${defi}`} enr={enr} />

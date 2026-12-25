@@ -1,3 +1,5 @@
+import { dit, EN, LOCALE } from './langue';
+
 /** Formate des millisecondes en `M:SS.cc` (ou `+/-Xs` pour un ajustement). */
 export function formatMs(ms: number): string {
   const neg = ms < 0;
@@ -22,7 +24,7 @@ export function formatAdjust(ms: number): string {
 /** Durée en secondes décimales, sans unité : « 22,7 » — pour les colonnes de
  *  tableau dont l'en-tête porte déjà l'unité. */
 export function formatSecNu(ms: number): string {
-  return (ms / 1000).toFixed(1).replace('.', ',');
+  return (ms / 1000).toFixed(1).replace('.', EN ? '.' : ',');
 }
 
 /** Formate une durée en secondes décimales : « 22,7 s ». */
@@ -39,7 +41,13 @@ export function formatLong(ms: number): string {
   return `${m}\u00a0min ${String(s).padStart(2, '0')}\u00a0s`;
 }
 
-export const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+export const JOURS = dit(
+  ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'],
+  ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+);
+
+/** Date en chiffres : « 27/08 », “08/27” */
+export const jourMois = (d: string) => (EN ? `${d.slice(5, 7)}/${d.slice(8, 10)}` : `${d.slice(8, 10)}/${d.slice(5, 7)}`);
 
 /** Jour de la semaine capitalisé d'une date AAAA-MM-JJ (arithmétique en UTC). */
 export function nomJour(dateStr: string): string {
@@ -51,7 +59,7 @@ export function nomJour(dateStr: string): string {
 /** Date française lisible : « dimanche 13 juillet 2026 ». */
 export function formatDateFr(dateStr: string): string {
   const [y, m, d] = dateStr.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('fr-FR', {
+  return new Date(y, m - 1, d).toLocaleDateString(LOCALE, {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -73,7 +81,7 @@ export function formatCompteARebours(ms: number): string {
   const m = Math.floor((totalS % 3600) / 60);
   const s = totalS % 60;
   const p2 = (n: number) => String(n).padStart(2, '0');
-  if (j > 0) return `${j}\u00a0j ${p2(h)}\u00a0h ${p2(m)}\u00a0min`;
+  if (j > 0) return `${j}\u00a0${dit('j', 'd')} ${p2(h)}\u00a0h ${p2(m)}\u00a0min`;
   if (h > 0) return `${h}\u00a0h ${p2(m)}\u00a0min ${p2(s)}\u00a0s`;
   if (m > 0) return `${m}\u00a0min ${p2(s)}\u00a0s`;
   return `${s}\u00a0s`;
@@ -82,13 +90,13 @@ export function formatCompteARebours(ms: number): string {
 /** Jour et mois : « 30 septembre ». */
 export function formatDateJourMois(dateStr: string): string {
   const [y, m, d] = dateStr.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+  return new Date(y, m - 1, d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' });
 }
 
 /** Date française sans l'année : « jeudi 27 août ». */
 export function formatDateCourte(dateStr: string): string {
   const [y, m, d] = dateStr.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('fr-FR', {
+  return new Date(y, m - 1, d).toLocaleDateString(LOCALE, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',

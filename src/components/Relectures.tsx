@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { Piece, estBlanche, lectureEchecs } from '../games/Echecs';
 import { DecorPlateau, Robot } from '../games/Ricochet';
-import { COULEURS, TEINTES, colDe, deplace, ligneDe, type Enigme } from '../lib/ricochet';
+import { COULEURS, NOMS_COULEURS, NOMS_SYMBOLES, TEINTES, colDe, deplace, ligneDe, type Enigme } from '../lib/ricochet';
 import { useLecture } from '../lib/useLecture';
+import { dit } from '../lib/langue';
 
 /**
  * Relectures animées des solutions (écran de résultats), à la manière d'un GIF :
@@ -27,7 +28,7 @@ function Commandes({
         className="btn btn-sm"
         onClick={lecture.precedent}
         disabled={lecture.etape === 0}
-        aria-label="Coup précédent"
+        aria-label={dit('Coup précédent', 'Previous move')}
       >
         ‹
       </button>
@@ -35,7 +36,7 @@ function Commandes({
         type="button"
         className="btn btn-sm"
         onClick={lecture.basculer}
-        aria-label={lecture.enLecture ? 'Mettre en pause' : 'Lire en boucle'}
+        aria-label={lecture.enLecture ? dit('Mettre en pause', 'Pause') : dit('Lire en boucle', 'Play in a loop')}
       >
         {lecture.enLecture ? '❚❚' : '▶'}
       </button>
@@ -44,7 +45,7 @@ function Commandes({
         className="btn btn-sm"
         onClick={lecture.suivant}
         disabled={lecture.etape === dernier}
-        aria-label="Coup suivant"
+        aria-label={dit('Coup suivant', 'Next move')}
       >
         ›
       </button>
@@ -62,7 +63,7 @@ export function RelectureEchecs({ rng, defi }: { rng: () => number; defi: boolea
   const { pieces, coup } = etapes[lecture.etape];
   // Même orientation que l'épreuve : les pièces du joueur en bas.
   const vue = (sq: number) => (joueurBlanc ? sq : 63 - sq);
-  const camp = joueurBlanc ? 'Blancs' : 'Noirs';
+  const camp = joueurBlanc ? dit('Blancs', 'White') : dit('Noirs', 'Black');
   return (
     <div className="relecture">
       <div className="chess-board relecture-echiquier" aria-hidden>
@@ -91,13 +92,13 @@ export function RelectureEchecs({ rng, defi }: { rng: () => number; defi: boolea
         dernier={dernier}
         libelle={
           lecture.etape === 0
-            ? `Trait aux ${camp}`
+            ? dit(`Trait aux ${camp}`, `${camp} to move`)
             : lecture.etape === dernier
-              ? 'Mat'
-              : `Coup ${lecture.etape}/${dernier}`
+              ? dit('Mat', 'Checkmate')
+              : dit(`Coup ${lecture.etape}/${dernier}`, `Move ${lecture.etape}/${dernier}`)
         }
       />
-      <p className="solution-mot">{coups.join(' · ')} (mat)</p>
+      <p className="solution-mot">{coups.join(' · ')}{dit(' (mat)', ' (mate)')}</p>
     </div>
   );
 }
@@ -160,10 +161,10 @@ export function RelectureRicochet({ enigme }: { enigme: Enigme }) {
         lecture={lecture}
         dernier={dernier}
         libelle={[
-          manches.length > 1 && `Cible ${manche + 1}/${manches.length}`,
+          manches.length > 1 && dit(`Cible ${manche + 1}/${manches.length}`, `Target ${manche + 1}/${manches.length}`),
           lecture.etape === 0
-            ? 'Départ'
-            : `coup ${coupDansManche}/${manches[manche].solution.length}`,
+            ? dit('Départ', 'Start')
+            : dit(`coup ${coupDansManche}/${manches[manche].solution.length}`, `move ${coupDansManche}/${manches[manche].solution.length}`),
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -172,12 +173,12 @@ export function RelectureRicochet({ enigme }: { enigme: Enigme }) {
         <p className="solution-coups" key={im}>
           {manches.length > 1 && (
             <span className="solution-coup muted">
-              {m.cible.symbole} {im + 1}/{manches.length}
+              {NOMS_SYMBOLES[m.cible.symbole] ?? m.cible.symbole} {im + 1}/{manches.length}
             </span>
           )}
           {m.solution.map((c, i) => (
             <span key={i} className="solution-coup" style={{ color: TEINTES[COULEURS[c.robot]] }}>
-              {COULEURS[c.robot]} {fleches[c.dir]}
+              {NOMS_COULEURS[c.robot]} {fleches[c.dir]}
             </span>
           ))}
         </p>

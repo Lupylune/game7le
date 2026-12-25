@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { nomDetail, nomJeu } from '../lib/noms';
 import type { GameLine } from '../lib/storage';
 import { formatAdjust, formatMs } from '../lib/time';
 
@@ -14,8 +15,8 @@ export default function SplitsRun({ lines }: { lines: GameLine[] }) {
       <tbody>
         {lines.map((l, i) => (
           <tr key={l.id} style={{ '--i': i } as CSSProperties}>
-            <td>{l.nom}</td>
-            <td className="muted">{l.detail}</td>
+            <td>{nomJeu(l.id, l.nom)}</td>
+            <td className="muted">{nomDetail(l.detail)}</td>
             {avecDuree && <td className="duree">{l.ms != null && formatMs(l.ms)}</td>}
             <td className={`adj ${l.adjustMs < 0 ? 'bonus' : l.adjustMs > 0 ? 'malus' : ''}`}>
               {l.adjustMs === 0 ? '—' : formatAdjust(l.adjustMs)}

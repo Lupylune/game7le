@@ -2,6 +2,11 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import GameIcon from './GameIcon';
 import IconePixel from './IconePixel';
+import { dit, EN } from '../lib/langue';
+
+/** Jeux où l'on lit des mots : filmés dans les deux langues. */
+const AVEC_TEXTE = new Set(['lemot', 'croises', 'melimelo', 'chromal', 'dactylo', 'pokedle', 'ratiole', 'atlas']);
+const film = (id: string) => (EN && AVEC_TEXTE.has(id) ? `${id}-en` : id);
 
 const image = (nom: string) => `${import.meta.env.BASE_URL}apercus/${nom}.webp`;
 
@@ -25,12 +30,12 @@ export default function Apercu({ id, nom }: { id: string; nom: string }) {
         type="button"
         ref={boutonRef}
         className="apercu"
-        aria-label={`Voir l'aperçu : ${nom}`}
+        aria-label={dit(`Voir l'aperçu : ${nom}`, `Watch the preview: ${nom}`)}
         aria-haspopup="dialog"
         onClick={() => setOuvert(true)}
       >
         <img
-          src={image(`${id}-fixe`)}
+          src={image(`${film(id)}-fixe`)}
           width={480}
           height={360}
           loading="lazy"
@@ -75,16 +80,16 @@ function Film({ id, nom, onFerme }: { id: string; nom: string; onFerme: () => vo
             <GameIcon id={id} size={24} /> {nom}
           </h2>
           <button type="button" className="btn btn-sm" ref={fermeRef} onClick={onFerme}>
-            Fermer
+            {dit('Fermer', 'Close')}
           </button>
         </header>
         {/* l'image fixe tient la place le temps que le film arrive */}
         <img
-          src={image(id)}
+          src={image(film(id))}
           width={960}
           height={720}
-          alt={`${nom}, en train d'être résolu`}
-          style={{ backgroundImage: `url("${image(`${id}-fixe`)}")` }}
+          alt={dit(`${nom}, en train d'être résolu`, `${nom} being solved`)}
+          style={{ backgroundImage: `url("${image(`${film(id)}-fixe`)}")` }}
         />
       </div>
     </div>,

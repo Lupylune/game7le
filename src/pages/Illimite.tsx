@@ -9,6 +9,7 @@ import { clearEnCours, type GameLine } from '../lib/storage';
 import { formatMs } from '../lib/time';
 import { poseCadre } from '../lib/voyage';
 import RunPage, { FLAWLESS_MS } from './RunPage';
+import { dit } from '../lib/langue';
 
 /** `/illimite` : sept épreuves au hasard, autant de runs qu'on veut, rien d'officiel. */
 export default function Illimite() {
@@ -62,7 +63,7 @@ function Change({ onChange }: { onChange: () => void }) {
           else setSur(true);
         }}
       >
-        {sur ? 'Abandonner ce run ?' : 'Changer de tirage'}
+        {sur ? dit('Abandonner ce run ?', 'Give up this run?') : dit('Changer de tirage', 'New draw')}
       </button>
     </div>
   );
@@ -87,26 +88,26 @@ function Arrivee({
   const flawless = total < FLAWLESS_MS && lines.every((l) => l.status === 'success' && l.adjustMs <= 0);
   return (
     <div className="results">
-      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-h2)' }}>Terminé !</h1>
+      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-h2)' }}>{dit('Terminé !', 'Finished!')}</h1>
       <div className="total">{formatMs(total)}</div>
       {flawless && (
         <p className="flawless">
           <SymEtincelle size={20} />
-          <span className="texte">SANS-FAUTE</span>
+          <span className="texte">{dit('SANS-FAUTE', 'FLAWLESS')}</span>
           <SymEtincelle size={20} />
         </p>
       )}
-      <p className="muted">Mode illimité : ce temps ne compte pas au classement.</p>
+      <p className="muted">{dit('Mode illimité : ce temps ne compte pas au classement.', 'Unlimited mode: this time does not count for the leaderboard.')}</p>
       <SplitsRun lines={lines} />
       <div className="game-actions">
         <button type="button" className="btn btn-primary" onClick={onRelance}>
-          Nouveau run
+          {dit('Nouveau run', 'New run')}
         </button>
         <button type="button" className="btn" aria-expanded={solutions} onClick={() => setSolutions((v) => !v)}>
-          {solutions ? 'Masquer les solutions' : 'Voir les solutions'}
+          {solutions ? dit('Masquer les solutions', 'Hide the solutions') : dit('Voir les solutions', 'See the solutions')}
         </button>
         <Link className="btn" to="/">
-          Accueil
+          {dit('Accueil', 'Home')}
         </Link>
       </div>
       {solutions && <Solutions date={cleRun(graine)} ids={lines.map((l) => l.id)} />}

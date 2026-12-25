@@ -10,6 +10,7 @@
  * Les gestes d'une épreuve sont numérotés. À qui arrive en route, ou en a manqué
  * (coupure), l'émetteur renvoie la suite depuis le numéro demandé.
  */
+import { lisLangue, type Langue } from './langue';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { estEvenement, type Enregistreur, type Evenement } from './enregistrement';
 import type { GameLine } from './storage';
@@ -38,6 +39,8 @@ interface Envoi {
   /** Où en est l'épreuve (ms) une fois ces gestes rendus ; `null` : la suite arrive. */
   o: number | null;
   fin: Fin | null;
+  /** Langue des mots de l'épreuve ; absente : français */
+  l?: Langue;
 }
 
 /* ===== Un canal qui se rouvre tout seul ===== */
@@ -118,6 +121,7 @@ export interface Source {
   /** Chrono et réserve au début de l'épreuve */
   avant: number;
   reserve: number;
+  langue: Langue;
 }
 
 export class Emetteur {
@@ -196,7 +200,7 @@ export class Emetteur {
           e: s.e, i: s.i, avant: Math.round(s.avant), reserve: s.reserve, k,
           ev: s.enreg.ev.slice(k, j) as Evenement[],
           o: j < s.enreg.ev.length && !(s.fin && j === 0) ? null : s.enreg.ecoule(),
-          fin: s.fin,
+          fin: s.fin, l: s.langue,
         }
       : { e: '', i: 0, avant: 0, reserve: 0, k: 0, ev: [], o: 0, fin: null };
     this.fil.envoie('gestes', m);
@@ -217,6 +221,7 @@ export interface Flux {
   /** Heure d'ici (`performance.now`) à laquelle elle a commencé là-bas, transport compris */
   ancre: number;
   fin: Fin | null;
+  langue: Langue;
 }
 
 const STATUTS = ['success', 'fail', 'skip'];
@@ -248,6 +253,7 @@ function lisEnvoi(x: unknown): Envoi | null {
     ev: m.ev,
     o: m.o === null ? null : borne(m.o, 0, JOUR_MS),
     fin: lisFin(m.fin),
+    l: lisLangue(m.l),
   };
 }
 
@@ -292,6 +298,7 @@ export class Recepteur {
       if (m.k > 0) return this.demande();
       f = this.flux = {
         e: m.e, i: m.i, avant: m.avant, reserve: m.reserve, ev: [], o: 0, ancre: Infinity, fin: null,
+        langue: lisLangue(m.l),
       };
     }
     if (m.k > f.ev.length) return this.demande();

@@ -4,6 +4,7 @@ import type { RunPourStats } from '../lib/stats';
 import { useBadges } from '../lib/useBadges';
 import { aDecouvrir, debloques } from '../lib/vestiaire';
 import { Vignette } from './Compagnon';
+import { dit } from '../lib/langue';
 
 /** Fin de run : ce qui vient de se débloquer au vestiaire, s'il y a du neuf. */
 export default function Deblocages({ pseudo, run, defi }: { pseudo: string; run: RunPourStats | null; defi: boolean }) {
@@ -19,8 +20,8 @@ export default function Deblocages({ pseudo, run, defi }: { pseudo: string; run:
         ))}
       </span>
       <span className="deblocages-texte">
-        <strong>{neufs.length === 1 ? `Débloqué : ${neufs[0].nom}` : `${neufs.length} objets débloqués`}</strong>
-        <span>Passer au vestiaire →</span>
+        <strong>{neufs.length === 1 ? dit(`Débloqué : ${neufs[0].nom}`, `Unlocked: ${neufs[0].nom}`) : dit(`${neufs.length} objets débloqués`, `${neufs.length} items unlocked`)}</strong>
+        <span>{dit('Passer au vestiaire →', 'Go to the wardrobe →')}</span>
       </span>
     </Link>
   );

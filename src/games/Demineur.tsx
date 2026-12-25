@@ -4,6 +4,7 @@ import Sprite from '../components/Sprite';
 import { SymDrapeau, SymMine, SymPioche } from '../components/GameIcon';
 import { joueEpreuve } from '../lib/son';
 import type { GameProps } from './types';
+import { dit } from '../lib/langue';
 
 /**
  * Plateau du jour, et celui du défi difficile : côté doublé (24×24 au lieu de
@@ -267,7 +268,7 @@ export default function Demineur({ rng, difficile, onDone }: GameProps) {
               !commence && i === depart ? 'ms-depart' : ''
             }`}
             style={s === 'open' && !mines[i] && adj[i] > 0 ? { color: MS_COLORS[adj[i]] } : undefined}
-            title={!commence && i === depart ? 'Commencez par cette case' : undefined}
+            title={!commence && i === depart ? dit('Commencez par cette case', 'Start with this square') : undefined}
             onClick={() => onCell(i, mode === 'flag' && s !== 'open')}
             onContextMenu={(e) => {
               e.preventDefault();
@@ -292,13 +293,13 @@ export default function Demineur({ rng, difficile, onDone }: GameProps) {
       </div>
       <div className="game-actions">
         <button className="btn btn-sm" onClick={() => setMode((m) => (m === 'dig' ? 'flag' : 'dig'))}>
-          Mode : {mode === 'dig' ? <SymPioche /> : <SymDrapeau />}{' '}
-          {mode === 'dig' ? 'creuser' : 'drapeau'}
+          {dit('Mode : ', 'Mode: ')}{mode === 'dig' ? <SymPioche /> : <SymDrapeau />}{' '}
+          {mode === 'dig' ? dit('creuser', 'dig') : dit('drapeau', 'flag')}
         </button>
         <span className="muted" style={{ fontSize: 'var(--text-sm)', alignSelf: 'center' }}>
           {commence
-            ? `${MINES - states.filter((s) => s === 'flag').length} mines restantes`
-            : 'Creusez la case marquée pour ouvrir la grille'}
+            ? dit(`${MINES - states.filter((s) => s === 'flag').length} mines restantes`, `${MINES - states.filter((s) => s === 'flag').length} mines left`)
+            : dit('Creusez la case marquée pour ouvrir la grille', 'Dig the marked square to open the grid')}
         </span>
       </div>
     </div>

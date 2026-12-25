@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { nomDetail, nomJeu } from '../lib/noms';
 import { JEU_PAR_ID } from '../games';
 import type { GameResult } from '../games/types';
 import {
@@ -16,6 +17,8 @@ import { VERDICTS } from '../lib/verdicts';
 import AideJeu from './AideJeu';
 import GameIcon from './GameIcon';
 import Reserve from './Reserve';
+import { dit, lisLangue, type Langue } from '../lib/langue';
+import { useMots } from '../lib/mots';
 
 /**
  * Lecteur d'un run enregistré (voir `lib/enregistrement`) : les sept épreuves
@@ -86,6 +89,7 @@ function Epreuve({
   journal,
   date,
   defi,
+  langue,
   enLecture,
   accelere,
   oRef,
@@ -96,6 +100,7 @@ function Epreuve({
   journal: JournalEpreuve;
   date: string;
   defi: boolean;
+  langue: Langue;
   enLecture: boolean;
   accelere: boolean;
   oRef: { current: number };
@@ -175,7 +180,7 @@ function Epreuve({
       if (resultatRef.current) return;
       resultatRef.current = r;
       finiARef.current = performance.now();
-      if (r.adjustMs !== 0) onAdjust(r.adjustMs, r.adjustMs < 0 ? 'Bonus !' : 'Pénalité');
+      if (r.adjustMs !== 0) onAdjust(r.adjustMs, r.adjustMs < 0 ? dit('Bonus !', 'Bonus!') : dit('Pénalité', 'Penalty'));
     },
     [onAdjust],
   );
@@ -184,7 +189,7 @@ function Epreuve({
     <>
       {/* Même enveloppe qu'en jeu (RunPage) : les chemins enregistrés partent d'elle */}
       <div ref={racineRef} className="zone-epreuve">
-        <jeu.Component rng={rng} difficile={defi} onAdjust={onAdjust} onDone={onDone} />
+        <jeu.Component rng={rng} difficile={defi} langue={langue} onAdjust={onAdjust} onDone={onDone} />
       </div>
     </>
   );
@@ -198,17 +203,17 @@ function Bilan({ line, ecart, journal }: { line: GameLine; ecart: boolean; journ
         {v.label}
       </p>
       <p className="recap-jeu">
-        <GameIcon id={line.id} /> {line.nom}
+        <GameIcon id={line.id} /> {nomJeu(line.id, line.nom)}
       </p>
-      {line.detail && <p className="muted">{line.detail}</p>}
+      {line.detail && <p className="muted">{nomDetail(line.detail)}</p>}
       <div className="recap-stats">
         <div className="recap-stat">
-          <span className="recap-label">Temps sur l'épreuve</span>
+          <span className="recap-label">{dit("Temps sur l'épreuve", 'Time on this game')}</span>
           <span className="recap-val">{formatMs(line.ms ?? journal.ms)}</span>
         </div>
         <div className="recap-stat">
           <span className="recap-label">
-            {line.adjustMs < 0 ? 'Temps gagné' : line.adjustMs > 0 ? 'Temps perdu' : 'Ajustement'}
+            {line.adjustMs < 0 ? dit('Temps gagné', 'Time gained') : line.adjustMs > 0 ? dit('Temps perdu', 'Time lost') : dit('Ajustement', 'Adjustment')}
           </span>
           <span className={`recap-val ${line.adjustMs < 0 ? 'bonus' : line.adjustMs > 0 ? 'malus' : ''}`}>
             {line.adjustMs === 0 ? '—' : formatAdjust(line.adjustMs)}
@@ -216,11 +221,11 @@ function Bilan({ line, ecart, journal }: { line: GameLine; ecart: boolean; journ
         </div>
       </div>
       {journal.tronque ? (
-        <p className="note">Enregistrement incomplet : la fin de l'épreuve n'a pas été gardée.</p>
+        <p className="note">{dit("Enregistrement incomplet : la fin de l'épreuve n'a pas été gardée.", 'Incomplete recording: the end of the game was not kept.')}</p>
       ) : (
         ecart && (
           <p className="note">
-            Relecture approximative : l'épreuve ne s'est pas terminée exactement comme pendant le run.
+            {dit("Relecture approximative : l'épreuve ne s'est pas terminée exactement comme pendant le run.", 'Approximate replay: the game did not end exactly as it did during the run.')}
           </p>
         )
       )}
@@ -239,6 +244,9 @@ export default function LecteurRun({ enr }: { enr: Enregistrement }) {
   const [adjustEpreuve, setAdjustEpreuve] = useState(0);
   const [motif, setMotif] = useState('');
   const oRef = useRef(0);
+  // Un run joué dans l'autre langue se revoit avec ses mots à lui
+  const langue = lisLangue(enr.langue);
+  const motsPrets = useMots(langue);
 
   const n = enr.epreuves.length;
   const journal = enr.epreuves[i];
@@ -292,8 +300,8 @@ export default function LecteurRun({ enr }: { enr: Enregistrement }) {
               <GameIcon id={jeu.id} /> {jeu.nom}
             </div>
             <div className="step">
-              Épreuve {i + 1} / {n}
-              {journal.reprise && ' · reprise après interruption'}
+              {dit('Épreuve ', 'Game ')}{i + 1} / {n}
+              {journal.reprise && dit(' · reprise après interruption', ' · resumed after an interruption')}
             </div>
           </div>
           <AideJeu key={jeu.id} jeu={jeu} difficile={enr.defi} />
@@ -305,7 +313,7 @@ export default function LecteurRun({ enr }: { enr: Enregistrement }) {
             className="btn btn-sm"
             onClick={() => aller(i - 1)}
             disabled={i === 0}
-            aria-label="Épreuve précédente"
+            aria-label={dit('Épreuve précédente', 'Previous game')}
           >
             ‹
           </button>
@@ -313,7 +321,7 @@ export default function LecteurRun({ enr }: { enr: Enregistrement }) {
             type="button"
             className="btn btn-sm"
             onClick={() => (finRun ? aller(0) : setEnLecture((l) => !l))}
-            aria-label={finRun ? 'Revoir depuis le début' : enLecture ? 'Mettre en pause' : 'Reprendre'}
+            aria-label={finRun ? dit('Revoir depuis le début', 'Watch from the start') : enLecture ? dit('Mettre en pause', 'Pause') : dit('Reprendre', 'Resume')}
           >
             {finRun ? '↺' : enLecture ? '❚❚' : '▶'}
           </button>
@@ -321,7 +329,7 @@ export default function LecteurRun({ enr }: { enr: Enregistrement }) {
             type="button"
             className="btn btn-sm"
             onClick={() => aller(i)}
-            aria-label="Recommencer l'épreuve"
+            aria-label={dit("Recommencer l'épreuve", 'Restart this game')}
           >
             ⟲
           </button>
@@ -330,7 +338,7 @@ export default function LecteurRun({ enr }: { enr: Enregistrement }) {
             className="btn btn-sm"
             onClick={() => aller(i + 1)}
             disabled={derniere}
-            aria-label="Épreuve suivante"
+            aria-label={dit('Épreuve suivante', 'Next game')}
           >
             ›
           </button>
@@ -342,19 +350,20 @@ export default function LecteurRun({ enr }: { enr: Enregistrement }) {
           <Bilan line={line} ecart={bilan.ecart} journal={journal} />
           {finRun && (
             <p className="lecteur-fin">
-              Fin du run — <strong>{formatMs(enr.totalMs)}</strong>{' '}
+              {dit('Fin du run — ', 'End of the run — ')}<strong>{formatMs(enr.totalMs)}</strong>{' '}
               <button type="button" className="btn btn-sm" onClick={() => aller(0)}>
-                Revoir depuis le début
+                {dit('Revoir depuis le début', 'Watch from the start')}
               </button>
             </p>
           )}
         </>
-      ) : (
+      ) : motsPrets && (
         <Epreuve
           key={`${i}-${essai}`}
           journal={journal}
           date={enr.date}
           defi={enr.defi}
+          langue={langue}
           enLecture={enLecture}
           accelere={accelere}
           oRef={oRef}
@@ -374,14 +383,14 @@ export default function LecteurRun({ enr }: { enr: Enregistrement }) {
                 aria-current={j === i ? 'step' : undefined}
                 onClick={() => aller(j)}
               >
-                <GameIcon id={l.id} /> {l.nom}
+                <GameIcon id={l.id} /> {nomJeu(l.id, l.nom)}
               </button>
             </li>
           ))}
         </ol>
         <label className="lecteur-option">
           <input type="checkbox" checked={accelere} onChange={(e) => setAccelere(e.target.checked)} />
-          Écourter les temps morts
+          {dit('Écourter les temps morts', 'Shorten idle time')}
         </label>
       </div>
     </div>

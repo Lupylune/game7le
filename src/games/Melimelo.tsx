@@ -1,21 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { pick, shuffle } from '../lib/rng';
-import { SOL6, DICO6, SOL8, DICO8 } from '../data/lexique';
+import { mots } from '../lib/mots';
 import { joueEpreuve } from '../lib/son';
 import type { GameProps } from './types';
+import { dit } from '../lib/langue';
 
 const norm = (w: string) => w.split('').sort().join('');
 const REVEAL_MS = 650; // durée d'affichage de chaque lettre
 
-export default function Melimelo({ rng, difficile, onAdjust, onDone }: GameProps) {
+export default function Melimelo({ rng, difficile, langue = 'fr', onAdjust, onDone }: GameProps) {
   const { letters, solutions } = useMemo(() => {
+    const { SOL6, DICO6, SOL8, DICO8 } = mots(langue);
     // Défi difficile : mot de 8 lettres au lieu de 6
     const target = pick(rng, difficile ? SOL8 : SOL6);
     // toute anagramme du dictionnaire complet est acceptée
     const dico = difficile ? DICO8 : DICO6;
     const solutions = new Set(dico.filter((w) => norm(w) === norm(target)));
     return { letters: shuffle(rng, target.split('')), solutions };
-  }, [rng, difficile]);
+  }, [rng, difficile, langue]);
   const L = letters.length;
 
   // Les lettres se révèlent une par une (comme l'original), puis tout se masque.
@@ -45,7 +47,7 @@ export default function Melimelo({ rng, difficile, onAdjust, onDone }: GameProps
     if (doneRef.current || sequenceActive || input.length !== L) return;
     if (solutions.has(input)) {
       doneRef.current = true;
-      setMessage('Bien joué !');
+      setMessage(dit('Bien joué !', 'Well done!'));
       setTimeout(
         () =>
           onDone({
@@ -59,8 +61,8 @@ export default function Melimelo({ rng, difficile, onAdjust, onDone }: GameProps
       );
     } else {
       setErrors((e) => e + 1);
-      onAdjust(10000, 'Mauvaise réponse');
-      setMessage("Ce n'était pas ça… (+10 s)");
+      onAdjust(10000, dit('Mauvaise réponse', 'Wrong answer'));
+      setMessage(dit("Ce n'était pas ça… (+10 s)", 'Not quite… (+10 s)'));
       setInput('');
     }
   }
@@ -88,7 +90,7 @@ export default function Melimelo({ rng, difficile, onAdjust, onDone }: GameProps
         className="meli-input"
         value={input}
         maxLength={L}
-        placeholder={sequenceActive ? 'Mémorisez…' : '·'.repeat(L)}
+        placeholder={sequenceActive ? dit('Mémorisez…', 'Memorize…') : '·'.repeat(L)}
         disabled={sequenceActive}
         autoCapitalize="characters"
         autoComplete="off"
@@ -102,19 +104,19 @@ export default function Melimelo({ rng, difficile, onAdjust, onDone }: GameProps
           onClick={submit}
           disabled={sequenceActive || input.length !== L}
         >
-          Valider
+          {dit('Valider', 'Submit')}
         </button>
         {!sequenceActive && (
           <button
             className="btn btn-sm"
             onClick={() => {
               if (doneRef.current) return;
-              onAdjust(10000, 'Lettres revues');
+              onAdjust(10000, dit('Lettres revues', 'Letters shown again'));
               setErrors((e) => e + 1);
               setRevealIdx(0);
             }}
           >
-            Revoir les lettres (+10 s)
+            {dit('Revoir les lettres (+10 s)', 'Show the letters again (+10 s)')}
           </button>
         )}
       </div>

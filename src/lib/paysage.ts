@@ -16,6 +16,7 @@
  * à la lumière près.
  */
 import type { Moment } from './heure';
+import { dit } from './langue';
 import { seededRng, type RNG } from './rng';
 
 type Ctx = CanvasRenderingContext2D;
@@ -368,7 +369,7 @@ function lac(m: Moment): Lieu {
   const P = paletteLac(m);
   return {
     id: 'lac',
-    nom: 'Le lac du départ',
+    nom: dit('Le lac du départ', 'The home lake'),
     ciel: { jour: LAC.jour.ciel, couchant: LAC.couchant.ciel, nuit: LAC.nuit.ciel },
     lumiere: { couchant: 0, nuit: 0 },
     fond: (c, { L, H }, rng) => {
@@ -463,7 +464,7 @@ function tronc(c: Ctx, x: number, bas: number, l: number, [sombre, corps, clair]
 
 const foret: Lieu = {
   id: 'foret',
-  nom: 'La forêt aux lucioles',
+  nom: dit('La forêt aux lucioles', 'The firefly forest'),
   ciel: {
     jour: ['#2f6a6a', '#4f9480', '#86bf90', '#c2e0a0', '#eef2c0'],
     couchant: ['#2a3a44', '#5a5a50', '#a87a50', '#e0a860', '#f6d890'],
@@ -531,7 +532,7 @@ const AILE = 26;
 const MOULINS: [number, number][] = [[0.3, 1], [0.52, 0.7], [0.72, 1.15]];
 const moulins: Lieu = {
   id: 'moulins',
-  nom: 'La plaine des moulins',
+  nom: dit('La plaine des moulins', 'The windmill plain'),
   ciel: {
     jour: ['#4a7fc0', '#7fb0dc', '#b8d9e0', '#f2ecc6'],
     couchant: ['#50608a', '#a8748c', '#e8926e', '#fbd090'],
@@ -596,7 +597,7 @@ const moulins: Lieu = {
 
 const desert: Lieu = {
   id: 'desert',
-  nom: 'Le désert des colosses',
+  nom: dit('Le désert des colosses', 'The desert of giants'),
   ciel: {
     jour: ['#3f86c0', '#78b4d4', '#b8d8d4', '#f0e4b8', '#fdf0c8'],
     couchant: ['#7a3f68', '#b85a62', '#e88f5c', '#f8c476', '#fdeab0'],
@@ -681,7 +682,7 @@ function ile(c: Ctx, x: number, y: number, l: number, rng: RNG, [herbe, clair, r
 const PIERRES_ILE = ['#6fae6a', '#b8e08c', '#a88fa8', '#75628c'];
 const iles: Lieu = {
   id: 'iles',
-  nom: 'Les îles célestes',
+  nom: dit('Les îles célestes', 'The sky islands'),
   ciel: {
     jour: ['#4f8ae0', '#84b4f0', '#b8d4f8', '#e4e4fa', '#fff4e8'],
     couchant: ['#5a5aa8', '#a07cc8', '#e09cc0', '#fbc0b0', '#ffe4c0'],
@@ -762,7 +763,7 @@ function cristal(c: Ctx, x: number, bas: number, h: number, l: number, [clair, c
 const GLACE = ['#e8ffff', '#8fd8ea', '#4a94bc'];
 const givre: Lieu = {
   id: 'givre',
-  nom: 'Les cimes de givre',
+  nom: dit('Les cimes de givre', 'The frost peaks'),
   ciel: {
     jour: ['#3a78b8', '#6aa4d4', '#9cc8e4', '#cce4ee', '#f0f8fa'],
     couchant: ['#3a4a8a', '#7a6aa8', '#c088b0', '#f0b0b0', '#fde0d0'],
@@ -822,7 +823,7 @@ const givre: Lieu = {
 
 const braise: Lieu = {
   id: 'braise',
-  nom: 'Les terres de braise',
+  nom: dit('Les terres de braise', 'The ember lands'),
   ciel: {
     jour: ['#4a2a30', '#7c4240', '#b06048', '#dc8c50', '#f8c070'],
     couchant: ['#180d18', '#3c1424', '#7c2428', '#c84a28', '#f6a048'],
@@ -890,7 +891,7 @@ const DRAGON = [
 ];
 const citadelle: Lieu = {
   id: 'citadelle',
-  nom: 'La citadelle du dragon',
+  nom: dit('La citadelle du dragon', 'The dragon citadel'),
   ciel: {
     jour: ['#6a64b8', '#9484cc', '#bca4dc', '#e0c4e4', '#f8dce0'],
     couchant: ['#3a2468', '#74388c', '#b8549a', '#ec8490', '#fcc090'],
@@ -939,7 +940,7 @@ const citadelle: Lieu = {
 
 const aube: Lieu = {
   id: 'aube',
-  nom: "Le sanctuaire de l'aube",
+  nom: dit("Le sanctuaire de l'aube", 'The dawn shrine'),
   ciel: {
     jour: ['#5a98e0', '#94c0ec', '#c8dcec', '#f6ecc8', '#fff8dc'],
     couchant: ['#6a8fd0', '#a8b8e0', '#f6c8b0', '#ffdf9a', '#fff6d0'],
@@ -982,7 +983,7 @@ const CONTREES = [foret, moulins, desert, iles, givre, braise, citadelle, aube];
 
 /** Le sanctuaire, dernier lieu : c'est là qu'est le coffre */
 export const SANCTUAIRE = CONTREES.length;
-export const NOMS_LIEUX = ['Le lac du départ', ...CONTREES.map((l) => l.nom)];
+export const NOMS_LIEUX = [dit('Le lac du départ', 'The home lake'), ...CONTREES.map((l) => l.nom)];
 
 const eclaires = new Map<number, { cle: number; l: Lieu; lum: Eclairage }>();
 /** Un lieu à la lumière d'un moment ; gardé en mémoire, l'animation le relit à chaque image */

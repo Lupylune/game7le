@@ -22,6 +22,7 @@ import { lienRevoir, useRevoyables } from '../lib/useRevoyables';
 import BalleDeFoin from '../components/BalleDeFoin';
 import Pagination from '../components/Pagination';
 import LigneClassement from '../components/LigneClassement';
+import { dit } from '../lib/langue';
 
 type Onglet = 'jour' | 'semaine' | 'mois' | 'general' | 'defi';
 
@@ -37,42 +38,42 @@ const ONGLETS: {
 }[] = [
   {
     id: 'jour',
-    label: 'Défi du jour',
-    titre: 'Classement du jour',
-    source: 'du jour',
-    invite: "Vous n'avez pas encore couru aujourd'hui.",
+    label: dit('Défi du jour', "Today's challenge"),
+    titre: dit('Classement du jour', 'Leaderboard of the day'),
+    source: dit('du jour', 'of the day'),
+    invite: dit("Vous n'avez pas encore couru aujourd'hui.", "You haven't raced yet today."),
     lien: '/jouer',
   },
   {
     id: 'semaine',
-    label: 'Semaine',
-    titre: 'Classement de la semaine',
-    source: 'de la semaine',
-    invite: "Vous n'avez couru aucun jour de cette semaine.",
+    label: dit('Semaine', 'Week'),
+    titre: dit('Classement de la semaine', 'Leaderboard of the week'),
+    source: dit('de la semaine', 'of the week'),
+    invite: dit("Vous n'avez couru aucun jour de cette semaine.", "You haven't raced on any day this week."),
     lien: '/jouer',
   },
   {
     id: 'mois',
-    label: 'Mois',
-    titre: 'Classement du mois',
-    source: 'du mois',
-    invite: "Vous n'avez couru aucun jour de ce mois.",
+    label: dit('Mois', 'Month'),
+    titre: dit('Classement du mois', 'Leaderboard of the month'),
+    source: dit('du mois', 'of the month'),
+    invite: dit("Vous n'avez couru aucun jour de ce mois.", "You haven't raced on any day this month."),
     lien: '/jouer',
   },
   {
     id: 'general',
-    label: 'Général',
-    titre: 'Classement général',
-    source: 'depuis le lancement',
-    invite: "Vous n'avez encore jamais couru.",
+    label: dit('Général', 'All time'),
+    titre: dit('Classement général', 'All-time leaderboard'),
+    source: dit('depuis le lancement', 'since launch'),
+    invite: dit("Vous n'avez encore jamais couru.", 'You have never raced yet.'),
     lien: '/jouer',
   },
   {
     id: 'defi',
-    label: 'Défi difficile',
-    titre: 'Classement du défi difficile',
-    source: 'du défi de la semaine',
-    invite: "Vous n'avez pas encore relevé le défi de la semaine.",
+    label: dit('Défi difficile', 'Hard challenge'),
+    titre: dit('Classement du défi difficile', 'Hard challenge leaderboard'),
+    source: dit('du défi de la semaine', "of this week's challenge"),
+    invite: dit("Vous n'avez pas encore relevé le défi de la semaine.", "You haven't taken on this week's challenge yet."),
     lien: '/defi',
   },
 ];
@@ -225,7 +226,7 @@ export default function Classement() {
       {onglets}
       {!aCouru && (
         <p className="note">
-          {infos.invite} <Link to={infos.lien}>C'est par ici →</Link>
+          {infos.invite} <Link to={infos.lien}>{dit("C'est par ici →", 'This way →')}</Link>
         </p>
       )}
       {all.length === 0 && <BalleDeFoin />}
@@ -246,8 +247,8 @@ export default function Classement() {
             }
             messageVerrou={
               onglet === 'defi'
-                ? 'Terminez le défi difficile pour voir le détail des temps.'
-                : 'Terminez le défi du jour pour voir le détail des temps.'
+                ? dit('Terminez le défi difficile pour voir le détail des temps.', 'Finish the hard challenge to see the time details.')
+                : dit('Terminez le défi du jour pour voir le détail des temps.', "Finish today's challenge to see the time details.")
             }
           />
         ))}
@@ -255,23 +256,23 @@ export default function Classement() {
       {pages > 1 && (
         <Pagination
           titre={`${debut + 1} – ${debut + visibles.length}`}
-          detail={`sur ${all.length} joueurs`}
-          avant={page > 0 ? { libelle: 'Page précédente', va: () => setPage(page - 1) } : null}
-          apres={page < pages - 1 ? { libelle: 'Page suivante', va: () => setPage(page + 1) } : null}
+          detail={dit(`sur ${all.length} joueurs`, `of ${all.length} players`)}
+          avant={page > 0 ? { libelle: dit('Page précédente', 'Previous page'), va: () => setPage(page - 1) } : null}
+          apres={page < pages - 1 ? { libelle: dit('Page suivante', 'Next page'), va: () => setPage(page + 1) } : null}
           remonte
         />
       )}
       {maPage !== page && (
         <button type="button" className="btn btn-sm lb-ma-place" onClick={() => setPage(maPage)}>
-          Ma place : {monRang + 1}
-          {monRang === 0 ? 'er' : 'e'}
+          {dit('Ma place : ', 'My place: ')}{monRang + 1}
+          {dit(monRang === 0 ? 'er' : 'e', '')}
         </button>
       )}
       {(!board.reel || all.length > 0) && (
         <p className="note">
           {board.reel
-            ? `Classement basé sur les runs réels ${infos.source}.`
-            : "Version démo hors-ligne : les autres joueurs sont simulés (déterministes). Seul votre temps est réel."}
+            ? dit(`Classement basé sur les runs réels ${infos.source}.`, `Leaderboard based on the real runs ${infos.source}.`)
+            : dit("Version démo hors-ligne : les autres joueurs sont simulés (déterministes). Seul votre temps est réel.", 'Offline demo version: the other players are simulated (always the same). Only your time is real.')}
         </p>
       )}
     </div>

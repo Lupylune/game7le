@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { nomDetail } from '../lib/noms';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { JEUX, JEU_PAR_ID } from '../games';
 import { todayStr } from '../lib/rng';
@@ -11,6 +12,7 @@ import { ambianceLieu, joue } from '../lib/son';
 import { poseCadre } from '../lib/voyage';
 import AideJeu from '../components/AideJeu';
 import GameIcon from '../components/GameIcon';
+import { dit, LANGUE } from '../lib/langue';
 
 /**
  * Un jeu a une variante corsée dès qu'il en décrit les règles — c'est le seul
@@ -33,10 +35,10 @@ function SelecteurMode({
   onChange: (difficile: boolean) => void;
 }) {
   return (
-    <div className="entr-modes" role="tablist" aria-label="Difficulté">
+    <div className="entr-modes" role="tablist" aria-label={dit('Difficulté', 'Difficulty')}>
       {[
-        { dur: false, label: 'Normal' },
-        { dur: true, label: 'Difficile' },
+        { dur: false, label: dit('Normal', 'Normal') },
+        { dur: true, label: dit('Difficile', 'Hard') },
       ].map((m) => (
         <button
           key={m.label}
@@ -67,14 +69,13 @@ export function EntrainementListe() {
 
   return (
     <div className="prose" style={{ maxWidth: 720 }}>
-      <h1>Entraînement</h1>
+      <h1>{dit('Entraînement', 'Practice')}</h1>
       <div className="entr-entete">
         <p className="muted">
-          Jouez chaque épreuve à volonté, hors chrono officiel. Les grilles changent à chaque essai —
-          rien n'est enregistré.{' '}
+          {dit("Jouez chaque épreuve à volonté, hors chrono officiel. Les grilles changent à chaque essai — rien n'est enregistré.", 'Play each game as much as you like, off the official clock. The puzzles change every time — nothing is recorded.')}{' '}
           {difficile
-            ? `Voici les ${jeux.length} épreuves qui ont une variante corsée, celle du défi hebdomadaire : les ouvrir depuis ici les lance dans cette variante.`
-            : 'Les jeux marqués « difficile » ont une variante corsée, celle du défi hebdomadaire.'}
+            ? dit(`Voici les ${jeux.length} épreuves qui ont une variante corsée, celle du défi hebdomadaire : les ouvrir depuis ici les lance dans cette variante.`, `Here are the ${jeux.length} games that have a harder version, the one from the weekly challenge: opening them from here starts that version.`)
+            : dit('Les jeux marqués « difficile » ont une variante corsée, celle du défi hebdomadaire.', 'Games marked “hard” have a harder version, the one from the weekly challenge.')}
         </p>
         <SelecteurMode
           difficile={difficile}
@@ -91,7 +92,7 @@ export function EntrainementListe() {
             <strong>
               <GameIcon id={j.id} /> {j.nom}
               {/* Inutile de marquer les cartes quand elles le sont toutes. */}
-              {!difficile && aVarianteDifficile(j) && <span className="entr-badge">difficile</span>}
+              {!difficile && aVarianteDifficile(j) && <span className="entr-badge">{dit('difficile', 'hard')}</span>}
             </strong>
             <span className="desc">{difficile ? (j.reglesDifficile ?? j.regles) : j.regles}</span>
           </Link>
@@ -148,7 +149,7 @@ export function EntrainementJeu() {
   if (!jeu)
     return (
       <p>
-        Jeu introuvable. <Link to="/entrainement">Retour</Link>
+        {dit('Jeu introuvable. ', 'Game not found. ')}<Link to="/entrainement">{dit('Retour', 'Back')}</Link>
       </p>
     );
 
@@ -172,7 +173,7 @@ export function EntrainementJeu() {
             <div className="game-name">
               <GameIcon id={jeu.id} /> {jeu.nom}
             </div>
-            <div className="step">Entraînement libre{difficile && ' · difficile'}</div>
+            <div className="step">{dit('Entraînement libre', 'Free practice')}{difficile && dit(' · difficile', ' · hard')}</div>
           </div>
           <AideJeu key={jeu.id} jeu={jeu} difficile={difficile} />
         </div>
@@ -187,7 +188,7 @@ export function EntrainementJeu() {
         </div>
         {/* Le retour garde le mode : on revient à la liste telle qu'on l'a quittée. */}
         <Link className="btn btn-sm" to={`/entrainement${difficile ? '?mode=difficile' : ''}`}>
-          ← Tous les jeux
+          {dit('← Tous les jeux', '← All games')}
         </Link>
       </div>
       {result ? (
@@ -197,23 +198,23 @@ export function EntrainementJeu() {
           </p>
           <div className="total">{formatMs(result.ms)}</div>
           <p>
-            {result.detail} ·{' '}
+            {nomDetail(result.detail)} ·{' '}
             <span className={result.adjustMs < 0 ? 'bonus' : result.adjustMs > 0 ? 'malus' : ''}>
-              {result.adjustMs === 0 ? 'sans ajustement' : formatAdjust(result.adjustMs)}
+              {result.adjustMs === 0 ? dit('sans ajustement', 'no adjustment') : formatAdjust(result.adjustMs)}
             </span>
           </p>
           <div className="game-actions">
             <button className="btn btn-primary" onClick={relance}>
-              Rejouer
+              {dit('Rejouer', 'Play again')}
             </button>
           </div>
         </div>
       ) : count > 0 ? (
         <div className="transition">
-          <p className="verdict">Prêt·e ?</p>
+          <p className="verdict">{dit('Prêt·e ?', 'Ready?')}</p>
           <p className="next-up">
             <GameIcon id={jeu.id} /> <strong>{jeu.nom}</strong>
-            {difficile && <span className="entr-badge">difficile</span>}
+            {difficile && <span className="entr-badge">{dit('difficile', 'hard')}</span>}
           </p>
           <div className="countdown" key={count}>
             {count}
@@ -222,6 +223,7 @@ export function EntrainementJeu() {
       ) : (
         <>
           <jeu.Component
+            langue={LANGUE}
             key={`${nonce}-${difficile}`}
             rng={rng}
             difficile={difficile}

@@ -3,6 +3,7 @@ import Mentions from '../components/Mentions';
 import ChampPseudo from '../components/ChampPseudo';
 import { deconnecte } from '../lib/compte';
 import { EV_SETTINGS, loadSettings, resetAll, saveSettings, type Settings } from '../lib/storage';
+import { changeLangue, dit, LANGUE, lisLangue } from '../lib/langue';
 
 export default function Parametres() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
@@ -32,12 +33,12 @@ export default function Parametres() {
 
   return (
     <div className="prose" style={{ maxWidth: 560 }}>
-      <h1>Paramètres</h1>
+      <h1>{dit('Paramètres', 'Settings')}</h1>
       <ChampPseudo />
       <div className="settings-row">
         <label id="label-musique">
-          Musique
-          <span className="hint">Un air à l'accueil, puis un par lieu traversé pendant les épreuves.</span>
+          {dit('Musique', 'Music')}
+          <span className="hint">{dit("Un air à l'accueil, puis un par lieu traversé pendant les épreuves.", 'A tune on the home page, then one for each place you cross during the games.')}</span>
         </label>
         <button
           type="button"
@@ -47,7 +48,7 @@ export default function Parametres() {
           className={`switch${settings.son && settings.musique ? ' actif' : ''}`}
           onClick={() => basculeCanal('musique')}
         >
-          <span className="switch-etat">{settings.son && settings.musique ? 'Oui' : 'Non'}</span>
+          <span className="switch-etat">{settings.son && settings.musique ? dit('Oui', 'Yes') : dit('Non', 'No')}</span>
           <span className="switch-piste" aria-hidden>
             <span className="switch-pastille" />
           </span>
@@ -55,8 +56,8 @@ export default function Parametres() {
       </div>
       <div className="settings-row">
         <label id="label-bruitages">
-          Bruitages
-          <span className="hint">Touches, compte à rebours, verdicts.</span>
+          {dit('Bruitages', 'Sound effects')}
+          <span className="hint">{dit('Touches, compte à rebours, verdicts.', 'Keys, countdown, verdicts.')}</span>
         </label>
         <button
           type="button"
@@ -66,14 +67,24 @@ export default function Parametres() {
           className={`switch${settings.son && settings.bruitages ? ' actif' : ''}`}
           onClick={() => basculeCanal('bruitages')}
         >
-          <span className="switch-etat">{settings.son && settings.bruitages ? 'Oui' : 'Non'}</span>
+          <span className="switch-etat">{settings.son && settings.bruitages ? dit('Oui', 'Yes') : dit('Non', 'No')}</span>
           <span className="switch-piste" aria-hidden>
             <span className="switch-pastille" />
           </span>
         </button>
       </div>
       <div className="settings-row">
-        <label htmlFor="volume">Volume</label>
+        <label htmlFor="langue">
+          {dit('Langue', 'Language')}
+          <span className="hint">{dit('Les mots à trouver changent aussi.', 'The words to find change too.')}</span>
+        </label>
+        <select id="langue" value={LANGUE} onChange={(e) => changeLangue(lisLangue(e.target.value))}>
+          <option value="fr">Français</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+      <div className="settings-row">
+        <label htmlFor="volume">{dit('Volume', 'Volume')}</label>
         <input
           id="volume"
           type="range"
@@ -86,10 +97,9 @@ export default function Parametres() {
       </div>
       <div className="settings-row">
         <label id="label-chrono">
-          Chrono pendant le run
+          {dit('Chrono pendant le run', 'Clock during the run')}
           <span className="hint">
-            Masqué, on joue à l'aveugle : ni chrono ni bonus/malus, le temps n'apparaît qu'aux
-            résultats.
+            {dit("Masqué, on joue à l'aveugle : ni chrono ni bonus/malus, le temps n'apparaît qu'aux résultats.", 'When hidden, you play blind: no clock, no bonus or penalty, the time only shows in the results.')}
           </span>
         </label>
         <button
@@ -100,7 +110,7 @@ export default function Parametres() {
           className={`switch${settings.chrono ? ' actif' : ''}`}
           onClick={() => update({ chrono: !settings.chrono })}
         >
-          <span className="switch-etat">{settings.chrono ? 'Affiché' : 'Masqué'}</span>
+          <span className="switch-etat">{settings.chrono ? dit('Affiché', 'Shown') : dit('Masqué', 'Hidden')}</span>
           <span className="switch-piste" aria-hidden>
             <span className="switch-pastille" />
           </span>
@@ -108,8 +118,8 @@ export default function Parametres() {
       </div>
       <div className="settings-row">
         <label>
-          Effacer mes données
-          <span className="hint">Temps, historique et réglages de ce navigateur, connexion comprise.</span>
+          {dit('Effacer mes données', 'Erase my data')}
+          <span className="hint">{dit('Temps, historique et réglages de ce navigateur, connexion comprise.', 'Times, history and settings in this browser, sign-in included.')}</span>
         </label>
         {confirm ? (
           <button
@@ -120,11 +130,11 @@ export default function Parametres() {
               window.location.href = '/';
             }}
           >
-            Confirmer la suppression
+            {dit('Confirmer la suppression', 'Confirm deletion')}
           </button>
         ) : (
           <button className="btn btn-sm" onClick={() => setConfirm(true)}>
-            Tout effacer…
+            {dit('Tout effacer…', 'Erase everything…')}
           </button>
         )}
       </div>

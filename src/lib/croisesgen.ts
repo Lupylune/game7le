@@ -1,6 +1,6 @@
 import { pick, shuffle, type RNG } from './rng';
-import { CROISES5, CROISES5_RARE } from '../data/lexique';
-import { DEFS5 } from '../data/definitions';
+import type { Langue } from './langue';
+import { mots } from './mots';
 import type { Croise } from '../data/croises';
 
 /**
@@ -14,9 +14,17 @@ import type { Croise } from '../data/croises';
  * courants pour le quotidien, mots plus rares pour le défi difficile.
  */
 
-const poolDe = (src: string[]) => src.map((p) => p.split(':')[0]).filter((w) => DEFS5.has(w));
-const POOL = poolDe(CROISES5);
-const POOL_RARE = poolDe(CROISES5_RARE);
+const pools = new Map<string, string[]>();
+function poolDe(langue: Langue, difficile: boolean): string[] {
+  const cle = `${langue}${difficile ? ' rares' : ''}`;
+  let pool = pools.get(cle);
+  if (!pool) {
+    const m = mots(langue);
+    pool = (difficile ? m.CROISES5_RARE : m.CROISES5).map((p) => p.split(':')[0]).filter((w) => m.DEFS5.has(w));
+    pools.set(cle, pool);
+  }
+  return pool;
+}
 
 /** Sous-ensembles de {0..4} sans éléments adjacents (taille 2 ou 3). */
 const SOUS_ENSEMBLES = [
@@ -34,7 +42,7 @@ interface Slot {
   i: number; // index de ligne (h) ou de colonne (v)
 }
 
-function tryFill(rng: RNG, pool: string[], R: number[], C: number[]): Croise | null {
+function tryFill(rng: RNG, pool: string[], defs: Map<string, string>, R: number[], C: number[]): Croise | null {
   // Lignes et colonnes entrelacées : chaque pose contraint la suivante au plus tôt
   const slots: Slot[] = [];
   const hs: Slot[] = R.map((r) => ({ dir: 'h' as const, i: r }));
@@ -86,21 +94,24 @@ function tryFill(rng: RNG, pool: string[], R: number[], C: number[]): Croise | n
     grille,
     horizontaux: R.map((r) => {
       const mot = mots.get(hs.find((s) => s.i === r)!)!;
-      return { ligne: r, mot, indice: DEFS5.get(mot)! };
+      return { ligne: r, mot, indice: defs.get(mot)! };
     }),
     verticaux: C.map((c) => {
       const mot = mots.get(vs.find((s) => s.i === c)!)!;
-      return { col: c, mot, indice: DEFS5.get(mot)! };
+      return { col: c, mot, indice: defs.get(mot)! };
     }),
   };
 }
 
-export function genCroise(rng: RNG, difficile = false): Croise | null {
-  const pool = difficile ? POOL_RARE : POOL;
-  for (let attempt = 0; attempt < 25; attempt++) {
+export function genCroise(rng: RNG, difficile = false, langue: Langue = 'fr'): Croise | null {
+  const pool = poolDe(langue, difficile);
+  const { DEFS5 } = mots(langue);
+  // en français, un échec se rabat sur une grille écrite à la main ; pas de secours en anglais
+  const essais = langue === 'fr' ? 25 : 500;
+  for (let attempt = 0; attempt < essais; attempt++) {
     const R = pick(rng, SOUS_ENSEMBLES);
     const C = pick(rng, SOUS_ENSEMBLES);
-    const grille = tryFill(rng, pool, R, C);
+    const grille = tryFill(rng, pool, DEFS5, R, C);
     if (grille) return grille;
   }
   return null;

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { pick } from '../lib/rng';
 import { traitPixel } from '../lib/pixels';
 import type { GameProps } from './types';
+import { dit } from '../lib/langue';
 
 // « Comète » qui parcourt la forme : taille du segment visible et durée du tour
 const SEGMENT = 18;
@@ -249,17 +250,17 @@ export default function Trace({ rng, onAdjust, onDone }: GameProps) {
           <button
             className="btn btn-sm"
             onClick={() => {
-              onAdjust(10000, 'Tracé revu');
+              onAdjust(10000, dit('Tracé revu', 'Shape shown again'));
               setStroke([]);
               setReplays((r) => r + 1);
             }}
           >
-            Revoir le tracé (+10 s)
+            {dit('Revoir le tracé (+10 s)', 'Show the shape again (+10 s)')}
           </button>
         </div>
       )}
       <p className="muted" style={{ fontSize: 'var(--text-sm)' }}>
-        {revealing ? 'Mémorisez…' : 'À vous de dessiner !'}
+        {revealing ? dit('Mémorisez…', 'Memorize…') : dit('À vous de dessiner !', 'Your turn to draw!')}
       </p>
     </div>
   );

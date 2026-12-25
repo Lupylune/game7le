@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import type { GameProps } from './types';
+import { dit } from '../lib/langue';
 
 const LEVELS = 10;
 
@@ -70,7 +71,7 @@ export default function Chromal({ rng, difficile, onDone }: GameProps) {
   return (
     <div className="game-area">
       <p className="chromal-level">
-        Niveau {level + 1} / {LEVELS}
+        {dit('Niveau ', 'Level ')}{level + 1} / {LEVELS}
       </p>
       <div className={`chromal-grid${difficile ? ' seize' : ''}`} key={level}>
         {Array.from({ length: nCases }, (_, i) => (

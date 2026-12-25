@@ -1,4 +1,5 @@
 import { type RunPourStats, estEnDirect, joursEnDirect } from './stats';
+import { dit } from './langue';
 
 /**
  * Système de badges (achievements). Chaque badge se calcule intégralement
@@ -84,15 +85,15 @@ function joursArchives(runs: RunPourStats[]): number {
 export const BADGES: BadgeDef[] = [
   {
     id: 'premiers-pas',
-    nom: 'Premiers pas',
-    desc: 'Terminer un premier run.',
+    nom: dit('Premiers pas', 'First steps'),
+    desc: dit('Terminer un premier run.', 'Finish your first run.'),
     paliers: null,
     valeur: (c) => c.runsLive.length,
   },
   {
     id: 'sans-faute',
-    nom: 'Sans-faute',
-    desc: 'Boucler des runs sans la moindre erreur.',
+    nom: dit('Sans-faute', 'Flawless'),
+    desc: dit('Boucler des runs sans la moindre erreur.', 'Finish runs without a single mistake.'),
     unite: 'run',
     paliers: [
       { niveau: 'bronze', seuil: 1 },
@@ -103,9 +104,9 @@ export const BADGES: BadgeDef[] = [
   },
   {
     id: 'en-feu',
-    nom: 'En feu',
-    desc: 'Enchaîner les jours sans en manquer un.',
-    unite: 'j',
+    nom: dit('En feu', 'On fire'),
+    desc: dit('Enchaîner les jours sans en manquer un.', 'Play day after day without missing one.'),
+    unite: dit('j', 'd'),
     paliers: [
       { niveau: 'bronze', seuil: 3 },
       { niveau: 'argent', seuil: 7 },
@@ -115,8 +116,8 @@ export const BADGES: BadgeDef[] = [
   },
   {
     id: 'assidu',
-    nom: 'Assidu',
-    desc: 'Accumuler les runs quotidiens.',
+    nom: dit('Assidu', 'Regular'),
+    desc: dit('Accumuler les runs quotidiens.', 'Build up daily runs.'),
     unite: 'run',
     paliers: [
       { niveau: 'bronze', seuil: 7 },
@@ -127,8 +128,8 @@ export const BADGES: BadgeDef[] = [
   },
   {
     id: 'centurion',
-    nom: 'Centurion',
-    desc: 'Terminer 100 runs.',
+    nom: dit('Centurion', 'Centurion'),
+    desc: dit('Terminer 100 runs.', 'Finish 100 runs.'),
     unite: 'run',
     paliers: null,
     seuil: 100,
@@ -136,8 +137,8 @@ export const BADGES: BadgeDef[] = [
   },
   {
     id: 'bolide',
-    nom: 'Bolide',
-    desc: 'Boucler un run sous la barre du temps.',
+    nom: dit('Bolide', 'Speedster'),
+    desc: dit('Boucler un run sous la barre du temps.', 'Finish a run under the time limit.'),
     unite: 's',
     sens: 'min',
     paliers: [
@@ -150,9 +151,9 @@ export const BADGES: BadgeDef[] = [
   },
   {
     id: 'numero-un',
-    nom: 'Numéro 1',
-    desc: 'Décrocher la première place du jour.',
-    unite: 'fois',
+    nom: dit('Numéro 1', 'Number 1'),
+    desc: dit('Décrocher la première place du jour.', 'Take first place of the day.'),
+    unite: dit('fois', 'times'),
     paliers: [
       { niveau: 'bronze', seuil: 1 },
       { niveau: 'argent', seuil: 3 },
@@ -162,9 +163,9 @@ export const BADGES: BadgeDef[] = [
   },
   {
     id: 'archiviste',
-    nom: 'Archiviste',
-    desc: 'Rejouer les Game7le des jours passés.',
-    unite: 'j',
+    nom: dit('Archiviste', 'Archivist'),
+    desc: dit('Rejouer les Game7le des jours passés.', 'Replay the Game7les of past days.'),
+    unite: dit('j', 'd'),
     paliers: [
       { niveau: 'bronze', seuil: 3 },
       { niveau: 'argent', seuil: 15 },
@@ -174,8 +175,8 @@ export const BADGES: BadgeDef[] = [
   },
   {
     id: 'marathonien',
-    nom: 'Marathonien',
-    desc: 'Cumuler du temps de jeu.',
+    nom: dit('Marathonien', 'Marathoner'),
+    desc: dit('Cumuler du temps de jeu.', 'Build up playing time.'),
     unite: 'h',
     paliers: [
       { niveau: 'bronze', seuil: 1 },
@@ -186,9 +187,9 @@ export const BADGES: BadgeDef[] = [
   },
   {
     id: 'costaud',
-    nom: 'Costaud',
-    desc: 'Relever le défi difficile de la semaine.',
-    unite: 'défi',
+    nom: dit('Costaud', 'Tough one'),
+    desc: dit('Relever le défi difficile de la semaine.', 'Take on the hard challenge of the week.'),
+    unite: dit('défi', 'challenge'),
     paliers: [
       { niveau: 'bronze', seuil: 1 },
       { niveau: 'argent', seuil: 5 },
@@ -198,8 +199,8 @@ export const BADGES: BadgeDef[] = [
   },
   {
     id: 'elite',
-    nom: 'Élite',
-    desc: 'Terminer un défi difficile sans aucune faute.',
+    nom: dit('Élite', 'Elite'),
+    desc: dit('Terminer un défi difficile sans aucune faute.', 'Finish a hard challenge without any mistake.'),
     paliers: null,
     valeur: (c) => c.defis.filter((r) => r.flawless).length,
   },

@@ -11,6 +11,9 @@
  *   npm run preview                       # port 4183
  *   node scripts/build-apercus.mjs [ids…]
  *
+ * `LANGUE=en` filme les seuls jeux où l'on lit des mots, en <id>-en.webp (la liste
+ * est celle de `components/Apercu.tsx`).
+ *
  * Demande ffmpeg. `POLICES=<dossier @fontsource>` sert les polices sans réseau.
  */
 import { execFileSync } from 'node:child_process';
@@ -26,6 +29,8 @@ const SORTIE = join(RACINE, 'public/apercus');
 const SITE = 'http://localhost:4183';
 const [L, H] = [480, 360]; // l'image fixe, dans la page
 const NET = 2; // le film s'ouvre en grand : deux fois plus de points
+const LANGUE = process.env.LANGUE === 'en' ? 'en' : 'fr';
+const AVEC_TEXTE = ['lemot', 'croises', 'melimelo', 'chromal', 'dactylo', 'pokedle', 'ratiole', 'atlas'];
 const FOND = '#15222d';
 const TENUE_S = 1.8; // dernière image, avant de reprendre au début
 const tmp = mkdtempSync(join(tmpdir(), 'apercus-'));
@@ -44,7 +49,7 @@ const de = (f) => JSON.stringify(join(RACINE, 'src', f));
 writeFileSync(
   entree,
   `export { seededRng, pick } from ${de('lib/rng.ts')};
-export { SOL5, SOL6 } from ${de('data/lexique.ts')};
+export { chargeMots, mots } from ${de('lib/mots.ts')};
 export { genCroise } from ${de('lib/croisesgen.ts')};
 export { generate as genPaire } from ${de('games/Paire.tsx')};
 export { generate as genSudoku } from ${de('games/Sudoku.tsx')};
@@ -52,7 +57,7 @@ export { generate as genReines } from ${de('games/Reines.tsx')};
 export { generate as genNono } from ${de('games/Nonogramme.tsx')};
 export { genRicochet } from ${de('lib/ricochet.ts')};
 export { PUZZLES } from ${de('data/echecs.ts')};
-export { POKEMONS } from ${de('data/pokemon.ts')};
+export { pokemons } from ${de('lib/pokemons.ts')};
 export * from ${de('games/Demineur.tsx')};
 export * from ${de('games/Ratiole.tsx')};
 export * from ${de('games/Trace.tsx')};`,
@@ -80,6 +85,8 @@ globalThis.window ??= globalThis;
 globalThis.document ??= {};
 globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 const S = await import(pathToFileURL(paquet));
+await S.chargeMots(LANGUE);
+const M = { ...S.mots(LANGUE), POKEMONS: S.pokemons(false, LANGUE) };
 rmSync(paquet);
 
 /** Première graine qui convient, et ce que `lit` en a tiré. */
@@ -155,11 +162,11 @@ const JEUX = {
     cadre: '.wordy-board',
     graine: () =>
       cherche('lemot', (rng) => {
-        const mot = S.pick(rng, S.SOL5);
-        const essais = ['CARTE'];
+        const mot = S.pick(rng, M.SOL5);
+        const essais = [LANGUE === 'en' ? 'CRANE' : 'CARTE'];
         while (essais.at(-1) !== mot && essais.length < 6)
           essais.push(
-            S.SOL5.filter((m) => !essais.includes(m) && essais.every((e) => compte(e, m) === compte(e, mot)))[0],
+            M.SOL5.filter((m) => !essais.includes(m) && essais.every((e) => compte(e, m) === compte(e, mot)))[0],
           );
         return essais.length === 4 && essais[3] === mot && new Set(mot).size === 5 && essais;
       }),
@@ -175,7 +182,7 @@ const JEUX = {
   croises: {
     cadre: '.cw-grid',
     fixe: 0.46, // hors de la vague d'un mot trouvé
-    graine: () => cherche('croises', (rng) => ((g) => g?.grille.join('').split('#').length <= 6 && g)(S.genCroise(rng))),
+    graine: () => cherche('croises', (rng) => ((g) => g?.grille.join('').split('#').length <= 6 && g)(S.genCroise(rng, false, LANGUE))),
     async joue(p) {
       const lettres = p.grille.join('');
       const cases = page.locator('.cw-grid > *');
@@ -323,7 +330,7 @@ const JEUX = {
   },
   melimelo: {
     cadre: '.meli-reveal, .meli-input',
-    graine: () => cherche('melimelo', (rng) => S.pick(rng, S.SOL6)),
+    graine: () => cherche('melimelo', (rng) => S.pick(rng, M.SOL6)),
     async joue(mot) {
       await page.waitForSelector('.meli-input:not(:disabled)');
       await dort(700);
@@ -351,7 +358,7 @@ const JEUX = {
     graine: () => cherche('trace', (rng) => ((nom) => nom === 'etoile' && S.formeTrace(nom))(S.pick(rng, S.FORMES))),
     async joue(pts) {
       const b = await page.locator('.draw-svg').boundingBox();
-      await page.waitForSelector('text=À vous de dessiner');
+      await page.waitForSelector(LANGUE === 'en' ? 'text=Your turn to draw' : 'text=À vous de dessiner');
       await dort(250);
       const main = (i) => [Math.sin(i / 9) * 2.4, Math.cos(i / 7) * 2.4]; // un trait de la main
       const suite = [...pts, pts[0]].filter((_, i) => i % 3 === 0);
@@ -365,7 +372,7 @@ const JEUX = {
     cadre: '.dactylo-phrase',
     graine: () =>
       cherche('dactylo', (rng) => {
-        const mots = Array.from({ length: 12 }, (_, i) => S.pick(rng, i % 2 ? S.SOL6 : S.SOL5).toLowerCase());
+        const mots = Array.from({ length: 12 }, (_, i) => S.pick(rng, i % 2 ? M.SOL6 : M.SOL5).toLowerCase());
         return mots.join(' ');
       }),
     joue: (phrase) => tape(phrase, 62),
@@ -390,8 +397,8 @@ const JEUX = {
     hauteur: 0.75, // le tableau grandit : on réserve sa place, et celle de la saisie
     graine: () =>
       cherche('pokedle', (rng) => {
-        const p = S.pick(rng, S.POKEMONS);
-        const [a, b] = ['Bulbizarre', 'Caninos'].map((n) => S.POKEMONS.find((x) => x.nom === n));
+        const p = S.pick(rng, M.POKEMONS);
+        const [a, b] = [1, 58].map((n) => M.POKEMONS.find((x) => x.num === n));
         return p.type1 === b.type1 && p.nom.length < 9 && p !== a && p !== b && [a.nom, b.nom, p.nom];
       }),
     async joue(noms) {
@@ -460,7 +467,7 @@ const MONDE = [
   '....................#...................................................',
 ];
 
-function maquetteAtlas(monde) {
+function maquetteAtlas([monde, ville]) {
   const [W, H] = [240, 180];
   document.body.innerHTML = '<canvas width="240" height="180" style="width:480px;height:360px;image-rendering:pixelated;display:block"></canvas>';
   const c = document.querySelector('canvas').getContext('2d');
@@ -551,7 +558,7 @@ function maquetteAtlas(monde) {
         pin(b, '#6fbf73', Math.max(0, 14 - (s - 7.3) * 90));
         const [f, g] = [VRAI, MIEN].map(([lo, la]) => [(lo * Math.PI) / 180, (la * Math.PI) / 180]);
         const km = 6371 * Math.acos(Math.sin(f[1]) * Math.sin(g[1]) + Math.cos(f[1]) * Math.cos(g[1]) * Math.cos(f[0] - g[0]));
-        texte('LISBONNE', W / 2, 24);
+        texte(ville, W / 2, 24);
         texte(`${Math.round(km / 10) * 10} KM`, W / 2, 158, '#f4c84a');
       }
     }
@@ -604,6 +611,7 @@ async function filmeJeu(id, j) {
   const ctx = await contexte();
   page = await ctx.newPage();
   page.on('pageerror', (e) => console.error(id, e.message));
+  await page.addInitScript((l) => localStorage.setItem('game7le:langue', l), LANGUE);
   await page.addInitScript((n) => {
     localStorage.setItem('game7le:settings', JSON.stringify({ pseudo: 'Aperçu', son: false }));
     Math.random = () => (n + 0.5) / 1e9; // la graine de l'entraînement
@@ -668,7 +676,7 @@ async function filmeMaquette() {
   await page.setViewportSize({ width: L, height: H });
   await page.goto(`${SITE}/parametres`); // pour les polices du site
   await page.evaluate(() => document.fonts.load("8px 'Press Start 2P'", 'LISBONNE0123456789'));
-  await page.evaluate(maquetteAtlas, MONDE);
+  await page.evaluate(maquetteAtlas, [MONDE, LANGUE === 'en' ? 'LISBON' : 'LISBONNE']);
   await page.addStyleTag({ content: 'body{margin:0;background:#15222d}' });
   const images = [];
   for (let t = 0; t <= 8200; t += 90) {
@@ -705,8 +713,9 @@ function monte(id, images, part = 0.6, net = false) {
 const voulus = process.argv.slice(2);
 for (const [id, j] of Object.entries(JEUX)) {
   if (voulus.length && !voulus.includes(id)) continue;
+  if (LANGUE === 'en' && !AVEC_TEXTE.includes(id)) continue;
   const { images, reussi } = j.maquette ? await filmeMaquette() : await filmeJeu(id, j);
-  const r = monte(id, images, j.fixe, j.maquette);
+  const r = monte(LANGUE === 'en' ? `${id}-en` : id, images, j.fixe, j.maquette);
   console.log(`${id.padEnd(11)} ${reussi.trim().padEnd(11)} ${r.n} images, ${r.s.toFixed(1)} s, ${r.ko} ko`);
 }
 await nav.close();

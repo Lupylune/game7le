@@ -3,6 +3,7 @@ import Sprite from '../components/Sprite';
 import type { RNG } from '../lib/rng';
 import { useVerrou } from '../lib/useVerrou';
 import type { GameProps } from './types';
+import { dit } from '../lib/langue';
 
 const N = 6;
 /** « Vérifier » indisponible pendant les 30 premières secondes. */
@@ -152,7 +153,7 @@ export default function Paire({ rng, onAdjust, onDone }: GameProps) {
 
   function verifier() {
     if (doneRef.current || verrou > 0) return;
-    onAdjust(20000, 'Vérification');
+    onAdjust(20000, dit('Vérification', 'Check'));
     verifieRef.current = true;
     const w = new Set<number>();
     grid.forEach((v, i) => {
@@ -196,7 +197,7 @@ export default function Paire({ rng, onAdjust, onDone }: GameProps) {
       <p hidden />
       <div className="game-actions">
         <button className="btn btn-sm" onClick={verifier} disabled={verrou > 0}>
-          {verrou > 0 ? `Vérifier dans ${verrou} s` : 'Vérifier (+20 s)'}
+          {verrou > 0 ? dit(`Vérifier dans ${verrou} s`, `Check in ${verrou} s`) : dit('Vérifier (+20 s)', 'Check (+20 s)')}
         </button>
       </div>
     </div>

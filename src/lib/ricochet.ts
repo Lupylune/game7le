@@ -15,6 +15,7 @@
  * Tout est dérivé du `RNG` seedé du jour : même plateau, mêmes robots et même
  * cible pour tout le monde.
  */
+import { dit } from './langue';
 import { shuffle, type RNG } from './rng';
 
 export const TAILLE = 16;
@@ -43,6 +44,11 @@ const OPPOSE: Record<Direction, Direction> = {
 
 /** Les quatre robots, dans l'ordre de leur index (les cibles s'y réfèrent). */
 export const COULEURS = ['rouge', 'vert', 'bleu', 'jaune'] as const;
+export const NOMS_COULEURS = dit(COULEURS as readonly string[], ['red', 'green', 'blue', 'yellow']);
+export const NOMS_SYMBOLES: Record<string, string> = dit<Record<string, string>>(
+  {},
+  { triangle: 'triangle', hexagone: 'hexagon', cercle: 'circle', carre: 'square', vortex: 'vortex' },
+);
 export type Couleur = (typeof COULEURS)[number];
 
 /** Teintes reprises de la palette des régions de Reines : lisibles sur les deux thèmes. */

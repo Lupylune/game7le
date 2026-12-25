@@ -7,6 +7,7 @@ import { usePseudo } from '../lib/usePseudo';
 import Pagination from '../components/Pagination';
 import { SymEtincelle } from '../components/GameIcon';
 import { joursEnregistres } from '../lib/enregistrement';
+import { dit, LOCALE } from '../lib/langue';
 
 /** Jours d'un mois `AAAA-MM`, du plus récent au plus ancien, bornés au jeu. */
 function joursDuMois(mois: string, today: string): string[] {
@@ -24,7 +25,7 @@ const decale = (mois: string, de: number) => {
 };
 
 const nomMois = (mois: string) =>
-  new Date(`${mois}-01T00:00:00Z`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  new Date(`${mois}-01T00:00:00Z`).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 export default function Archives() {
   // Meilleur temps par jour, direct ou archive confondus.
@@ -44,20 +45,18 @@ export default function Archives() {
   const pages = (haut: boolean) => (
     <Pagination
       titre={nomMois(mois)}
-      detail={haut ? `${jours.filter((d) => runs[d]).length} joués sur ${jours.length}` : undefined}
-      avant={mois > premier ? { libelle: 'Mois précédent', va: () => va(-1) } : null}
-      apres={mois < dernier ? { libelle: 'Mois suivant', va: () => va(1) } : null}
+      detail={haut ? dit(`${jours.filter((d) => runs[d]).length} joués sur ${jours.length}`, `${jours.filter((d) => runs[d]).length} played out of ${jours.length}`) : undefined}
+      avant={mois > premier ? { libelle: dit('Mois précédent', 'Previous month'), va: () => va(-1) } : null}
+      apres={mois < dernier ? { libelle: dit('Mois suivant', 'Next month'), va: () => va(1) } : null}
       remonte={!haut}
     />
   );
 
   return (
     <div className="prose" style={{ maxWidth: 560 }}>
-      <h1>Archives</h1>
+      <h1>{dit('Archives', 'Archive')}</h1>
       <p className="muted">
-        Rejouez les défis des jours précédents (chaque jour a son propre tirage de 7 épreuves).
-        Les temps d'archive sont conservés (le meilleur
-        temps par jour) mais seule la course du jour compte pour la série.
+        {dit("Rejouez les défis des jours précédents (chaque jour a son propre tirage de 7 épreuves). Les temps d'archive sont conservés (le meilleur temps par jour) mais seule la course du jour compte pour la série.", 'Replay the challenges of past days (each day has its own draw of 7 games). Archive times are kept (best time per day) but only the race on the day itself counts for your streak.')}
       </p>
       {pages(true)}
       <ul className="archive-list" key={mois}>
@@ -67,7 +66,7 @@ export default function Archives() {
             <li key={date}>
               <span className="date">
                 {formatDateFr(date)}
-                {date === today && ' · aujourd’hui'}
+                {date === today && dit(' · aujourd’hui', ' · today')}
               </span>
               {run ? (
                 <>
@@ -76,16 +75,16 @@ export default function Archives() {
                   </span>
                   {enregistres.has(date) && (
                     <Link className="btn btn-sm" to={`/revoir/${date}`}>
-                      Revoir
+                      {dit('Revoir', 'Watch')}
                     </Link>
                   )}
                   <Link className="btn btn-sm" to={`/jouer/${date}`}>
-                    Rejouer
+                    {dit('Rejouer', 'Replay')}
                   </Link>
                 </>
               ) : (
                 <Link className="btn btn-primary btn-sm" to={`/jouer/${date}`}>
-                  Jouer
+                  {dit('Jouer', 'Play')}
                 </Link>
               )}
             </li>

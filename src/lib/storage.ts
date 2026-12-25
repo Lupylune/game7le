@@ -1,4 +1,5 @@
 import { resetEnregistrements } from './enregistrement';
+import type { Langue } from './langue';
 import { todayStr } from './rng';
 
 export interface GameLine {
@@ -157,6 +158,8 @@ export interface RunEnCours {
   /** Temps déjà passé sur l'épreuve en cours (barème de passe) */
   gameMs: number;
   majAt: number;
+  /** Langue des mots du run : la changer en route ne change pas les énigmes. Absente : français. */
+  langue?: Langue;
 }
 
 /** Une sauvegarde par run (jour + type) : lancer un rejeu d'archive ou le défi

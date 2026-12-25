@@ -1,7 +1,9 @@
 import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { seededRng, pick } from '../lib/rng';
 import { JEU_PAR_ID } from '../games';
-import { SOL5, SOL6, DICO6, SOL8, DICO8 } from '../data/lexique';
+import { LANGUE, type Langue } from '../lib/langue';
+import { mots, useMots } from '../lib/mots';
+import { nomLieu } from '../lib/noms';
 import { CROISES } from '../data/croises';
 import { genCroise } from '../lib/croisesgen';
 import { SymPaire, generate as genPaire } from '../games/Paire';
@@ -11,10 +13,11 @@ import { generate as genNono } from '../games/Nonogramme';
 import { cibleDe } from '../lib/geo';
 import { styleRegion } from '../lib/sprites';
 import { genRicochet } from '../lib/ricochet';
-import { POKEMONS } from '../data/pokemon';
+import { pokemons } from '../lib/pokemons';
 import GameIcon, { SymCouronne } from './GameIcon';
 import HauteurFluide from './HauteurFluide';
 import { RelectureEchecs, RelectureRicochet } from './Relectures';
+import { dit } from '../lib/langue';
 
 /**
  * Solutions des épreuves du jour, régénérées depuis le même seed que le run —
@@ -46,13 +49,13 @@ function MiniGrille({
   );
 }
 
-function solutionDe(id: string, date: string, defi: boolean): ReactNode | null {
+function solutionDe(id: string, date: string, defi: boolean, langue: Langue): ReactNode | null {
   const rng = seededRng(`game7le:${defi ? 'defi:' : ''}${date}:${id}`);
   switch (id) {
     case 'lemot':
-      return <p className="solution-mot">{pick(rng, defi ? SOL8 : SOL5)}</p>;
+      return <p className="solution-mot">{pick(rng, defi ? mots(langue).SOL8 : mots(langue).SOL5)}</p>;
     case 'croises': {
-      const puzzle = genCroise(rng, defi) ?? CROISES[Math.floor(rng() * CROISES.length)];
+      const puzzle = genCroise(rng, defi, langue) ?? CROISES[Math.floor(rng() * CROISES.length)];
       return (
         <MiniGrille
           n={5}
@@ -109,10 +112,11 @@ function solutionDe(id: string, date: string, defi: boolean): ReactNode | null {
       );
     }
     case 'melimelo': {
+      const { SOL6, SOL8, DICO6, DICO8 } = mots(langue);
       const cible = pick(rng, defi ? SOL8 : SOL6);
       const dico = defi ? DICO8 : DICO6;
-      const mots = dico.filter((w) => norm(w) === norm(cible));
-      return <p className="solution-mot">{mots.join(' / ')}</p>;
+      const trouves = dico.filter((w) => norm(w) === norm(cible));
+      return <p className="solution-mot">{trouves.join(' / ')}</p>;
     }
     case 'echecs':
       return <RelectureEchecs rng={rng} defi={defi} />;
@@ -120,12 +124,12 @@ function solutionDe(id: string, date: string, defi: boolean): ReactNode | null {
       const { ville } = cibleDe(rng);
       return (
         <p className="solution-mot">
-          {ville.nom} — {ville.pays}
+          {nomLieu(ville.nom)} — {nomLieu(ville.pays)}
         </p>
       );
     }
     case 'pokedle': {
-      const p = pick(rng, POKEMONS);
+      const p = pick(rng, pokemons(defi, langue));
       return (
         <p className="solution-mot solution-pokemon">
           <img
@@ -148,8 +152,8 @@ function solutionDe(id: string, date: string, defi: boolean): ReactNode | null {
   }
 }
 
-function Carte({ id, date, defi }: { id: string; date: string; defi: boolean }) {
-  const contenu = solutionDe(id, date, defi);
+function Carte({ id, date, defi, langue }: { id: string; date: string; defi: boolean; langue: Langue }) {
+  const contenu = solutionDe(id, date, defi, langue);
   const jeu = JEU_PAR_ID.get(id);
   if (!jeu || !contenu) return null;
   return (
@@ -166,7 +170,7 @@ function Carte({ id, date, defi }: { id: string; date: string; defi: boolean }) 
  * Une solution à la fois, choisie par un onglet à pictogramme (la première
  * épreuve par défaut) : seule la solution affichée est générée et montée.
  */
-function SolutionsOnglets({ date, ids, defi }: { date: string; ids: string[]; defi: boolean }) {
+function SolutionsOnglets({ date, ids, defi, langue }: { date: string; ids: string[]; defi: boolean; langue: Langue }) {
   const dispo = ids.filter((id) => JEU_PAR_ID.has(id) && !SANS_SOLUTION.has(id));
   const [actif, setActif] = useState(0);
   // La solution suivante glisse depuis le côté de l'onglet choisi
@@ -190,7 +194,7 @@ function SolutionsOnglets({ date, ids, defi }: { date: string; ids: string[]; de
 
   return (
     <div className="solutions solutions-a-onglets">
-      <div className="solutions-onglets" role="tablist" aria-label="Épreuves" onKeyDown={clavier}>
+      <div className="solutions-onglets" role="tablist" aria-label={dit('Épreuves', 'Games')} onKeyDown={clavier}>
         {dispo.map((id, j) => (
           <button
             key={id}
@@ -216,7 +220,7 @@ function SolutionsOnglets({ date, ids, defi }: { date: string; ids: string[]; de
           aria-labelledby={`onglet-solution-${dispo[i]}`}
           style={{ '--sens': sens } as CSSProperties}
         >
-          <Carte key={dispo[i]} id={dispo[i]} date={date} defi={defi} />
+          <Carte key={dispo[i]} id={dispo[i]} date={date} defi={defi} langue={langue} />
         </div>
       </HauteurFluide>
     </div>
@@ -228,18 +232,22 @@ export default function Solutions({
   ids,
   defi = false,
   onglets = false,
+  langue = LANGUE,
 }: {
   date: string;
   ids: string[];
   defi?: boolean;
   /** Une solution à la fois, derrière des onglets à pictogramme. */
   onglets?: boolean;
+  /** Langue dans laquelle le run a été joué */
+  langue?: Langue;
 }) {
-  if (onglets) return <SolutionsOnglets date={date} ids={ids} defi={defi} />;
+  if (!useMots(langue)) return null;
+  if (onglets) return <SolutionsOnglets date={date} ids={ids} defi={defi} langue={langue} />;
   return (
     <div className="solutions">
       {ids.map((id) => (
-        <Carte key={id} id={id} date={date} defi={defi} />
+        <Carte key={id} id={id} date={date} defi={defi} langue={langue} />
       ))}
     </div>
   );

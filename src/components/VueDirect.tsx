@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { nomDetail } from '../lib/noms';
 import { jeuxCourse, JEU_PAR_ID, JEUX_PAR_JOUR } from '../games';
 import { lisLook } from '../lib/compagnon';
 import { RECUL_MS, Recepteur, type Fin } from '../lib/direct';
@@ -10,6 +11,7 @@ import { Vignette } from './Compagnon';
 import GameIcon from './GameIcon';
 import IconePixel from './IconePixel';
 import Reserve from './Reserve';
+import { dit } from '../lib/langue';
 
 /** Au-delà de ce retard, on annonce un rattrapage */
 const RETARD_MS = 1500;
@@ -88,6 +90,7 @@ export default function VueDirect({
         direct.monte(
           `game7le:salon:${graine}:${jeux[f.i].id}`,
           jeux[f.i].id,
+          f.langue,
           Math.max(260, window.innerHeight - AUTOUR_PX),
           (ms, motif) => f.e === montee && setReserve((r) => ({ ms: r.ms + ms, motif })),
         );
@@ -125,19 +128,19 @@ export default function VueDirect({
   const jeu = vue.quoi === 'attente' ? null : JEU_PAR_ID.get(jeux[vue.i].id)!;
   const message = !court
     ? joueur.fini
-      ? `${joueur.pseudo} est à l'arrivée : ${formatMs(joueur.total)}`
-      : `${joueur.pseudo} abandonne la course.`
+      ? dit(`${joueur.pseudo} est à l'arrivée : ${formatMs(joueur.total)}`, `${joueur.pseudo} has finished: ${formatMs(joueur.total)}`)
+      : dit(`${joueur.pseudo} abandonne la course.`, `${joueur.pseudo} drops out of the race.`)
     : !joueur.present
-      ? `${joueur.pseudo} n'est plus connecté. En attente de son retour…`
+      ? dit(`${joueur.pseudo} n'est plus connecté. En attente de son retour…`, `${joueur.pseudo} is disconnected. Waiting for them to come back…`)
       : vue.quoi === 'attente'
-        ? `Connexion au jeu de ${joueur.pseudo}…`
+        ? dit(`Connexion au jeu de ${joueur.pseudo}…`, `Connecting to ${joueur.pseudo}'s game…`)
         : vue.quoi === 'jeu' && vue.rattrape
-          ? 'Rattrapage…'
+          ? dit('Rattrapage…', 'Catching up…')
           : null;
   const enJeu = vue.quoi === 'jeu' && !message;
 
   return (
-    <section className="direct" aria-label={`Le jeu de ${joueur.pseudo} en direct`}>
+    <section className="direct" aria-label={dit(`Le jeu de ${joueur.pseudo} en direct`, `${joueur.pseudo}'s game, live`)}>
       <div className="run-header">
         <div>
           <div className="game-name">
@@ -146,20 +149,20 @@ export default function VueDirect({
                 <GameIcon id={jeu.id} /> {jeu.nom}
               </>
             ) : (
-              'En direct'
+              dit('En direct', 'Live')
             )}
           </div>
-          <div className="step">{vue.quoi !== 'attente' && `Épreuve ${vue.i + 1} / ${JEUX_PAR_JOUR}`}</div>
+          <div className="step">{vue.quoi !== 'attente' && dit(`Épreuve ${vue.i + 1} / ${JEUX_PAR_JOUR}`, `Game ${vue.i + 1} / ${JEUX_PAR_JOUR}`)}</div>
         </div>
         <div className="timer">
           <span ref={chronoRef}>{formatMs(0)}</span>
           <Reserve key={joueur.id} ms={reserve.ms} motif={reserve.motif} />
         </div>
         <button type="button" className="btn btn-sm" onClick={() => onChoix(null)}>
-          Fermer
+          {dit('Fermer', 'Close')}
         </button>
       </div>
-      <ul className="salon-bandeau" aria-label="Joueurs à regarder">
+      <ul className="salon-bandeau" aria-label={dit('Joueurs à regarder', 'Players to watch')}>
         {[joueur, ...coureurs.filter((j) => j.id !== joueur.id)]
           .sort((a, b) => a.arrivee - b.arrivee)
           .map((j) => (
@@ -187,7 +190,7 @@ export default function VueDirect({
         ref={cadreRef}
         className={`direct-cadre${enJeu ? '' : ' cache'}`}
         src={CHEMIN_CADRE}
-        title={`Plateau de ${joueur.pseudo}`}
+        title={dit(`Plateau de ${joueur.pseudo}`, `${joueur.pseudo}'s board`)}
         tabIndex={-1}
         aria-hidden
       />
@@ -206,14 +209,14 @@ function Bilan({ id, nom, fin }: { id: string; nom: string; fin: Fin }) {
       <p className="recap-jeu">
         <GameIcon id={id} /> {nom}
       </p>
-      {fin.detail && <p className="muted">{fin.detail}</p>}
+      {fin.detail && <p className="muted">{nomDetail(fin.detail)}</p>}
       <div className="recap-stats">
         <div className="recap-stat">
-          <span className="recap-label">Temps sur l'épreuve</span>
+          <span className="recap-label">{dit("Temps sur l'épreuve", 'Time on this game')}</span>
           <span className="recap-val">{formatMs(fin.ms)}</span>
         </div>
         <div className="recap-stat">
-          <span className="recap-label">{a < 0 ? 'Temps gagné' : a > 0 ? 'Temps perdu' : 'Ajustement'}</span>
+          <span className="recap-label">{a < 0 ? dit('Temps gagné', 'Time gained') : a > 0 ? dit('Temps perdu', 'Time lost') : dit('Ajustement', 'Adjustment')}</span>
           <span className={`recap-val ${a < 0 ? 'bonus' : a > 0 ? 'malus' : ''}`}>{a === 0 ? '—' : formatAdjust(a)}</span>
         </div>
       </div>

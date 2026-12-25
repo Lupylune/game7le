@@ -10,6 +10,7 @@
  */
 
 import { VILLES } from '../data/villes';
+import { dit, LOCALE } from './langue';
 
 /** Jeton d'accès Mapillary (gratuit, à créer sur mapillary.com → Developers). */
 export const MAPILLARY_TOKEN = import.meta.env.VITE_MAPILLARY_TOKEN;
@@ -61,10 +62,10 @@ export function scoreDistance(
 }
 
 /** Distance lisible : « 340 m » sous 1 km, sinon « 12 km ». */
-export function formatKm(km: number): string {
+export function formatKm(km: number, locale = LOCALE): string {
   if (km < 1) return `${Math.round(km * 1000)} m`;
   if (km < 100) return `${km.toFixed(1)} km`;
-  return `${Math.round(km).toLocaleString('fr-FR')} km`;
+  return `${Math.round(km).toLocaleString(locale)} km`;
 }
 
 /** Décalage maxi autour du centre-ville (~0,015° ≈ 1–1,5 km selon la latitude). */
@@ -292,7 +293,7 @@ async function chercher(
       vu500 = true;
       continue;
     }
-    if (code === 0) throw new Error('réseau indisponible');
+    if (code === 0) throw new Error(dit('réseau indisponible', 'network unavailable'));
     if (code !== 200) return []; // jeton invalide : rien à retenter
     if (images.length) {
       // Classement : panorama d'abord, puis le plus proche du point.

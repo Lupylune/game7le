@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { etatPseudo, ouvreCompte, useCompte } from '../lib/compte';
 import { EV_SETTINGS, loadSettings, saveSettings } from '../lib/storage';
 import Logo from './Logo';
+import { dit } from '../lib/langue';
 
 function abonne(f: () => void) {
   window.addEventListener(EV_SETTINGS, f);
@@ -43,15 +44,15 @@ export default function PseudoModal() {
 
   return (
     <div className="modal-overlay">
-      <div className="pseudo-modal" role="dialog" aria-modal="true" aria-label="Choisir un pseudo">
+      <div className="pseudo-modal" role="dialog" aria-modal="true" aria-label={dit('Choisir un pseudo', 'Choose a username')}>
         <Logo height={56} />
-        <h2>Bienvenue !</h2>
+        <h2>{dit('Bienvenue !', 'Welcome!')}</h2>
 
         <input
           type="text"
           value={pseudo}
           maxLength={20}
-          placeholder="Votre pseudo…"
+          placeholder={dit('Votre pseudo…', 'Your username…')}
           autoFocus
           onChange={(e) => {
             setPseudo(e.target.value);
@@ -61,7 +62,7 @@ export default function PseudoModal() {
         />
         {pris && (
           <p className="compte-erreur" role="alert">
-            Ce pseudo est réservé. S'il est à vous, connectez-vous.
+            {dit("Ce pseudo est réservé. S'il est à vous, connectez-vous.", 'This username is reserved. If it is yours, sign in.')}
           </p>
         )}
         <button
@@ -69,11 +70,11 @@ export default function PseudoModal() {
           disabled={attente || pseudo.trim().length < 2}
           onClick={() => void valider()}
         >
-          C'est parti
+          {dit("C'est parti", "Let's go")}
         </button>
         {moyens.length > 0 && (
           <button className="btn btn-sm" onClick={ouvreCompte}>
-            Se connecter
+            {dit('Se connecter', 'Sign in')}
           </button>
         )}
       </div>

@@ -13,6 +13,8 @@ import {
   scoreDistance,
   urlPhoto,
 } from '../lib/geo';
+import { dit } from '../lib/langue';
+import { nomLieu } from '../lib/noms';
 
 type LatLng = { lat: number; lng: number };
 
@@ -21,7 +23,7 @@ type LatLng = { lat: number; lng: number };
  * libellés en français (`name:fr`) là où ils existent, langue locale sinon.
  */
 const TUILES_OSM = 'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png';
-const ATTRIB_OSM = '© OpenStreetMap France | © contributeurs OpenStreetMap';
+const ATTRIB_OSM = dit('© OpenStreetMap France | © contributeurs OpenStreetMap', '© OpenStreetMap France | © OpenStreetMap contributors');
 
 const PIN_REEL = '#e2574c'; // lieu réel
 const PIN_DEVINE = '#7cc455'; // devinette
@@ -256,7 +258,7 @@ export default function Atlas({ rng, onDone }: GameProps) {
     const mien: [number, number] = [guess!.lat, guess!.lng];
     L.marker(vrai, { icon: pinIcon(L, PIN_REEL) })
       .addTo(map)
-      .bindPopup(`${cible.ville.nom} — ${cible.ville.pays}`)
+      .bindPopup(`${nomLieu(cible.ville.nom)} — ${nomLieu(cible.ville.pays)}`)
       .openPopup();
     L.marker(mien, { icon: pinIcon(L, PIN_DEVINE) }).addTo(map);
     L.polyline([mien, vrai], { color: '#e2574c', weight: 4, dashArray: '8 8', lineCap: 'butt' }).addTo(map);
@@ -283,7 +285,7 @@ export default function Atlas({ rng, onDone }: GameProps) {
     doneRef.current = true;
     onDone({
       adjustMs: res.adjustMs,
-      detail: `${cible.ville.nom} (${cible.ville.pays}) — à ${formatKm(res.km)}`,
+      detail: `${cible.ville.nom} (${cible.ville.pays}) — à ${formatKm(res.km, 'fr-FR')}`,
       status: res.adjustMs <= 0 ? 'success' : 'fail',
     });
   }
@@ -309,9 +311,9 @@ export default function Atlas({ rng, onDone }: GameProps) {
         <div ref={recapMapRef} className="atlas-recap-map" />
         <div className="atlas-recap-stats">
           <div className="atlas-stat">
-            <span className="recap-label">Lieu</span>
+            <span className="recap-label">{dit('Lieu', 'Place')}</span>
             <span className="recap-val">
-              {cible.ville.nom}, {cible.ville.pays}
+              {nomLieu(cible.ville.nom)}, {nomLieu(cible.ville.pays)}
             </span>
           </div>
           <div className="atlas-stat">
@@ -328,7 +330,7 @@ export default function Atlas({ rng, onDone }: GameProps) {
         </div>
         <div className="game-actions">
           <button className="btn btn-primary" onClick={continuer}>
-            Continuer
+            {dit('Continuer', 'Continue')}
           </button>
         </div>
       </div>
@@ -345,39 +347,38 @@ export default function Atlas({ rng, onDone }: GameProps) {
           <img
             className="atlas-pano-img"
             src={photo}
-            alt="Photo du lieu à situer"
+            alt={dit('Photo du lieu à situer', 'Photo of the place to locate')}
             onLoad={() => setPret(true)}
             onError={() => setPanoErr('pano')}
           />
         )}
-        {photo && pret && <p className="atlas-fixe">Vue fixe — panorama 360° indisponible</p>}
+        {photo && pret && <p className="atlas-fixe">{dit('Vue fixe — panorama 360° indisponible', 'Still view — 360° panorama unavailable')}</p>}
         {!panoErr && !pret && (
           <div className="atlas-pano-msg">
             <span className="atlas-spin" aria-hidden />
-            <span>Chargement du panorama…</span>
+            <span>{dit('Chargement du panorama…', 'Loading the panorama…')}</span>
           </div>
         )}
         {panoErr && (
           <div className="atlas-pano-msg">
             {panoErr === 'token' ? (
               <>
-                <strong>Panorama désactivé</strong>
+                <strong>{dit('Panorama désactivé', 'Panorama disabled')}</strong>
                 <span>
-                  Ajoutez un jeton Mapillary gratuit dans <code>VITE_MAPILLARY_TOKEN</code> pour
-                  afficher la vue 360°.
+                  {dit('Ajoutez un jeton Mapillary gratuit dans ', 'Add a free Mapillary token to ')}<code>VITE_MAPILLARY_TOKEN</code>{dit(' pour afficher la vue 360°.', ' to show the 360° view.')}
                 </span>
               </>
             ) : panoErr === 'nopano' ? (
-              <span>Aucun panorama Mapillary à proximité de ce lieu.</span>
+              <span>{dit('Aucun panorama Mapillary à proximité de ce lieu.', 'No Mapillary panorama near this place.')}</span>
             ) : (
-              <span>Panorama indisponible (chargement impossible).</span>
+              <span>{dit('Panorama indisponible (chargement impossible).', 'Panorama unavailable (could not load).')}</span>
             )}
           </div>
         )}
 
         {carteKo ? (
           <div className="atlas-guess atlas-guess-ko">
-            <p>Carte indisponible (hors-ligne ?).</p>
+            <p>{dit('Carte indisponible (hors-ligne ?).', 'Map unavailable (offline?).')}</p>
             <button
               className="btn btn-sm"
               onClick={() => {
@@ -386,14 +387,14 @@ export default function Atlas({ rng, onDone }: GameProps) {
                 onDone({ adjustMs: 0, detail: 'carte indisponible', status: 'skip' });
               }}
             >
-              Terminer
+              {dit('Terminer', 'Finish')}
             </button>
           </div>
         ) : (
           <div className="atlas-guess" onMouseEnter={recaler} onFocus={recaler} tabIndex={-1}>
             <div ref={guessMapRef} className="atlas-guess-map" data-enregistrement="zone" />
             <button className="btn btn-primary btn-sm atlas-guess-btn" disabled={!guess} onClick={deviner}>
-              {guess ? 'Deviner' : 'Placez un marqueur'}
+              {guess ? dit('Deviner', 'Guess') : dit('Placez un marqueur', 'Place a marker')}
             </button>
           </div>
         )}
