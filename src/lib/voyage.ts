@@ -239,6 +239,7 @@ export class Metteur {
     const { L, sol } = this.g;
     const tr = k.trajet;
     const enRoute = !!tr && brut < 1;
+    const ici = tr && brut === 1 ? tr.vers : k.lieu;
     const dt = Math.min(100, maintenant - this.quand) / 1000;
     this.rivalCourt = false;
     for (const id of this.pistes.keys()) if (!rivaux.some((r) => r.id === id)) this.pistes.delete(id);
@@ -292,6 +293,9 @@ export class Metteur {
           court = p.x < but;
         }
         if (!enRoute) p.escorte = p.neuf = false;
+      } else if (r.lieu < ici) {
+        // resté à une épreuve d'avant : le décor l'a emporté, il ne nous suit pas
+        p.x = null;
       } else if (p.x !== null) {
         // il file vers l'épreuve suivante
         p.x += dt * ALLURE;
