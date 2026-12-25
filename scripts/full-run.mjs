@@ -126,6 +126,8 @@ await page.waitForSelector('.solution-card', { timeout: 4000 });
 const nbSolutions = await page.locator('.solution-card').count();
 console.log(`Solutions affichées : ${nbSolutions} carte(s)`);
 await page.screenshot({ path: '/tmp/results-solutions.png', fullPage: true });
+const lot = await page.locator('.deblocages strong').innerText().catch(() => null);
+console.log(`Déblocage annoncé : ${lot ?? 'AUCUN'}`);
 console.log(`\nRésultats affichés : total ${total?.trim()}, ${lignes} lignes, sauvegarde ${saved ? 'OK' : 'ABSENTE'}, enregistrement ${enregistre ? 'OK' : 'ABSENT'}`);
 if (errors.length) console.log('Erreurs page :', errors.join(' | '));
 

@@ -4,6 +4,7 @@ import { useEnteteDefilee, useLueur, useRevelations } from '../lib/finitions';
 import { brancheSon } from '../lib/son';
 import { loadSettings, saveSettings } from '../lib/storage';
 import { usePseudo, useSonActif } from '../lib/usePseudo';
+import { useApparence } from '../lib/useApparence';
 import { useBadgeEpingle } from '../lib/useBadges';
 import Nouveautes from './Nouveautes';
 import PseudoModal from './PseudoModal';
@@ -19,7 +20,9 @@ function basculeSon() {
 export default function Layout() {
   // Charge le badge épinglé au pseudo depuis le serveur dès l'ouverture de
   // l'app (la BDD fait foi ; les pages qui l'affichent partagent ce store).
-  useBadgeEpingle(usePseudo());
+  const pseudo = usePseudo();
+  useBadgeEpingle(pseudo);
+  useApparence(pseudo);
   // Le pathname sert de clé au conteneur de page : React remonte le nœud à
   // chaque navigation, ce qui rejoue l'animation d'entrée. Tout le reste de
   // l'app est animé, le changement de page était le seul saut sec — et la
@@ -45,6 +48,11 @@ export default function Layout() {
         </Link>
         <div className="top-right">
           <Nouveautes />
+          <Link to="/vestiaire" className="icon-btn" aria-label="Vestiaire" title="Vestiaire">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M8.5 4 L3 7 L5 11.5 L7.5 10.5 V20 H16.5 V10.5 L19 11.5 L21 7 L15.5 4 C15 6.2 13.6 7.2 12 7.2 C10.4 7.2 9 6.2 8.5 4 Z" />
+            </svg>
+          </Link>
           <Link to="/profil" className="icon-btn" aria-label="Mon profil" title="Mon profil">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="8" r="4" />
@@ -78,6 +86,7 @@ export default function Layout() {
       </main>
       <footer className="footer">
         <Link to="/profil">Profil</Link>
+        <Link to="/vestiaire">Vestiaire</Link>
         <Link to="/a-propos">À propos</Link>
         <Link to="/comment-jouer">Comment jouer</Link>
         <Link to="/entrainement">Entraînement</Link>

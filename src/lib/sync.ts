@@ -112,6 +112,31 @@ export async function syncBadge(pseudo: string, badge: string): Promise<void> {
 }
 
 /**
+ * Apparence du compagnon choisie par un pseudo (`jetonLook`). Même contrat que
+ * `syncBadge` : isolée, best-effort, sans effet si la migration n'est pas passée.
+ */
+export async function syncApparence(pseudo: string, apparence: string): Promise<void> {
+  if (!supabase) return;
+  try {
+    await supabase.rpc('set_apparence', { p_pseudo: pseudo, p_apparence: apparence });
+  } catch {
+    // silencieux : le choix reste dans les réglages locaux
+  }
+}
+
+/** Apparence d'un pseudo ; `null` si elle n'est pas connue (ou pas de backend). */
+export async function fetchApparence(pseudo: string): Promise<string | null> {
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase.from('comptes').select('apparence').eq('pseudo', pseudo).maybeSingle();
+    if (error || !data) return null;
+    return (data as { apparence: string | null }).apparence;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Badges choisis par un ensemble de pseudos (pour les afficher dans le
  * classement). Lecture best-effort de `comptes.badge` : `null` si le backend
  * est absent ou si la colonne n'existe pas encore — dans ce cas le classement

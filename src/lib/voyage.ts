@@ -4,7 +4,9 @@
  * Scene le met en image. Un seul canvas pour toute l'app : le trajet n'est
  * jamais coupé par un changement d'écran.
  */
-import { AXE, HAUTEUR, LARGEUR, planche, SEMELLE, type Pose, type Regard } from './renard';
+import { dessineEffet } from './accessoires';
+import { LOOK_DEFAUT, MUSEAU, planche, type Look } from './compagnon';
+import { AXE, HAUTEUR, LARGEUR, SEMELLE, type Pose, type Regard } from './grille';
 import { momentPresent, type Moment } from './heure';
 import { airDuLieu, animeLieu, dessineAir, dessineCoffre, FEU_X, gabarit, peintPlans, SANCTUAIRE, type Gabarit, type Plans } from './paysage';
 import type { Verdict } from './verdicts';
@@ -45,6 +47,13 @@ export function ecouteCadre(f: () => void): () => void {
   return () => abonnes.delete(f);
 }
 export const cadre = courant;
+
+/** Le compagnon choisi au vestiaire. Dans le code, il reste « le renard ». */
+let look: Look = LOOK_DEFAUT;
+export function habille(l: Look) {
+  look = l;
+  abonnes.forEach((a) => a());
+}
 
 /* ---------- Mise en image ---------- */
 
@@ -88,6 +97,8 @@ export class Metteur {
   /** Où était le renard à l'image précédente, et quand */
   private x: number | null = null;
   private quand = 0;
+  /** Horloge des effets ; arrêtée quand la scène est figée */
+  private instant = 0;
 
   constructor(c: CanvasRenderingContext2D, L: number, H: number) {
     this.c = c;
@@ -122,6 +133,7 @@ export class Metteur {
     }
     const t = fige ? 1e7 : Math.max(0, maintenant - depuis);
     const image = fige ? 0 : Math.floor((maintenant / 1000) * IPS);
+    this.instant = fige ? 1420 : maintenant;
 
     const tr = k.trajet;
     const brut = tr ? Math.min(1, Math.max(0, (t - tr.delai) / (tr.duree - tr.delai))) : 0;
@@ -218,7 +230,7 @@ export class Metteur {
     }
     const assoupi = tete === 0;
     this.pose({ type: 'couche', tete, regard, queue: Math.floor(i / (assoupi ? 5 : 2)) % 12, souffle: (i >> 3) % 2, oreille }, x, pied);
-    if (assoupi && n > 94) this.zzz(x + 24, pied - 32, i);
+    if (assoupi && n > 94) this.ronfle(x, pied, i);
   }
 
   /** Il ne bouge pas : seule son expression change. */
@@ -241,7 +253,7 @@ export class Metteur {
   /** À l'accueil, le même somme que pendant les épreuves, sans réveil. */
   private dort(x: number, pied: number, i: number) {
     this.pose({ type: 'couche', tete: 0, regard: 'ferme', queue: Math.floor(i / 5) % 12, souffle: (i >> 3) % 2, oreille: i % 47 < 2 }, x, pied);
-    this.zzz(x + 24, pied - 32, i);
+    this.ronfle(x, pied, i);
   }
 
   private poussiere(p: number, x: number, pied: number) {
@@ -290,7 +302,15 @@ export class Metteur {
     const o = Math.round(saut * 0.4);
     c.fillRect(x - 24 + o, pied - 1, 46 - 2 * o, 2);
     c.fillRect(x - 19 + o, pied + 1, 36 - 2 * o, 1);
-    c.drawImage(planche(p), x - AXE, pied - SEMELLE - saut, LARGEUR, HAUTEUR);
+    const s = this.instant / 1000;
+    dessineEffet(c, look.effet, x, pied, s, p.type === 'court', 'fond');
+    c.drawImage(planche(p, look), x - AXE, pied - SEMELLE - saut, LARGEUR, HAUTEUR);
+    dessineEffet(c, look.effet, x, pied, s, p.type === 'court', 'devant');
+  }
+
+  private ronfle(x: number, pied: number, image: number) {
+    const [dx, h] = MUSEAU;
+    this.zzz(x + dx, pied - h, image);
   }
 
   private zzz(x: number, y: number, image: number) {

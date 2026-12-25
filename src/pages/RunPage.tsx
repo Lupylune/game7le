@@ -15,6 +15,7 @@ import {
   saveRun,
   type GameLine,
   type RunEnCours,
+  type RunRecord,
 } from '../lib/storage';
 import { syncEnregistrement, syncRun } from '../lib/sync';
 import {
@@ -32,6 +33,7 @@ import {
 import { VERDICTS, type Verdict } from '../lib/verdicts';
 import { ambianceLieu, joue } from '../lib/son';
 import { useChronoVisible } from '../lib/usePseudo';
+import Deblocages from '../components/Deblocages';
 import AideJeu from '../components/AideJeu';
 import GameIcon, { SymEtincelle } from '../components/GameIcon';
 import { prewarmAtlas } from '../games/Atlas';
@@ -424,6 +426,7 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
   // au décompte. Le drapeau est effacé de l'historique aussitôt lu, sinon un
   // rechargement ou un retour arrière relancerait le chrono sans prévenir.
   const lanceRef = useRef(false);
+  const [runFini, setRunFini] = useState<RunRecord | null>(null);
   const [etatCopie, setCopie] = useState<'ok' | 'ko' | null>(null);
   useLayoutEffect(() => {
     if (lanceRef.current || !(location.state as { lancer?: boolean } | null)?.lancer) return;
@@ -576,6 +579,7 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
           : date === todayStr() && !aRunEnDirect(date),
       };
       const garde = defi ? saveDefi(run) : saveRun(run);
+      setRunFini(run);
       const journaux = journauxRef.current;
       clearJournauxEnCours(date, defi);
       let enr: Enregistrement | null =
@@ -722,6 +726,7 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
           {adjustMs !== 0 && <> · {formatAdjust(adjustMs)}</>}
         </p>
         <SplitsRun lines={lines} />
+        <Deblocages pseudo={settings.pseudo} run={runFini} defi={defi} />
         <div className="game-actions">
           <button className="btn btn-primary" onClick={copie}>
             {etatCopie === 'ok' ? 'Copié !' : etatCopie === 'ko' ? 'Copie impossible' : 'Copier le résultat'}

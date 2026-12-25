@@ -124,6 +124,7 @@ ligne.
 | `/archives` | liste des jours passés |
 | `/entrainement` et `/entrainement/:id` | mode libre, un jeu à la fois, sans chrono de run |
 | `/profil` | stats personnelles, badges, série, rang estimé |
+| `/vestiaire` | habiller le compagnon : 27 objets, un par palier de badge |
 | `/comment-jouer` | règles |
 | `/a-propos` | crédits et sources |
 | `/parametres` | pseudo, badge affiché, chrono visible |

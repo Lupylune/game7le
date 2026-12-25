@@ -1,42 +1,44 @@
 import { Link } from 'react-router-dom';
 import { choisisBadge, useBadgeEpingle, useBadges } from '../lib/useBadges';
 import { usePseudo } from '../lib/usePseudo';
-import { NIVEAUX, tokenBadge, type EtatBadge, type Niveau } from '../lib/badges';
-import BadgeIcon, { couleurNiveau } from './BadgeIcon';
+import { NIVEAUX, tokenBadge, type EtatBadge } from '../lib/badges';
+import { compte, recompense } from '../lib/vestiaire';
+import BadgeIcon from './BadgeIcon';
+import { Vignette } from './Compagnon';
 
-/** Trois pastilles bronze/argent/or, allumées jusqu'au niveau atteint. */
-function Paliers({ e }: { e: EtatBadge }) {
-  if (!e.def.paliers) return null;
+/** Avancée vers le prochain palier, de 0 à 1 */
+function avancee(e: EtatBadge): number {
+  if (e.prochainSeuil == null) return 1;
+  if (e.def.sens === 'min') return Number.isFinite(e.valeur) ? Math.min(1, e.prochainSeuil / e.valeur) : 0;
+  return Math.min(1, e.valeur / e.prochainSeuil);
+}
+
+/** Les récompenses d'un badge, un palier par case : allumée, ou en silhouette. */
+function Recompenses({ e }: { e: EtatBadge }) {
   const rang = e.niveau ? NIVEAUX.indexOf(e.niveau) : -1;
+  const paliers = e.def.paliers ?? [{ niveau: undefined, seuil: e.def.seuil ?? 1 }];
   return (
-    <span className="badge-paliers" aria-hidden>
-      {e.def.paliers.map((p, i) => (
-        <span
-          key={p.niveau}
-          className="pip"
-          style={{ background: i <= rang ? couleurNiveau(p.niveau) : 'var(--border)' }}
-          title={`${p.niveau} · ${p.seuil}`}
-        />
-      ))}
-    </span>
+    <ul className="badge-lots">
+      {paliers.map((p, i) => {
+        const o = recompense(e.def.id, p.niveau);
+        if (!o) return null;
+        const gagne = e.def.paliers ? i <= rang : e.debloque;
+        return (
+          <li key={o.id} className={`badge-lot ${p.niveau ?? 'or'}${gagne ? '' : ' verrou'}`} title={gagne ? o.nom : `${o.nom} : ${compte(e, p.seuil)}`}>
+            <Vignette ou={o.ou} id={o.id} cote={48} eteint={!gagne} />
+            <span className="badge-lot-nom">{o.nom}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
-function progression(e: EtatBadge): string {
-  const { def, valeur, prochainSeuil, niveau } = e;
-  if (def.sens === 'min') {
-    if (!Number.isFinite(valeur)) return 'Pas encore atteint';
-    return `Meilleur : ${valeur}${def.unite ?? ''}`;
-  }
-  if (prochainSeuil == null) return niveau ? 'Palier maximal atteint' : 'Débloqué';
-  return `${valeur} / ${prochainSeuil}${def.unite ? ` ${def.unite}` : ''}`;
-}
-
 /**
- * Grille des badges (achievements) d'un pseudo : débloqués/verrouillés, avec
- * progression. Sur son propre profil, cliquer un badge débloqué l'épingle
- * comme picto affiché à gauche du pseudo (re-clic pour le retirer) ; sur celui
- * d'un autre joueur (`epingleAutre` fourni), la grille est en lecture seule.
+ * Grille des badges (achievements) d'un pseudo : la médaille au métal du niveau
+ * atteint, la progression, et ce que chaque palier débloque au vestiaire. Sur son
+ * propre profil, cliquer une médaille l'épingle à gauche du pseudo (re-clic pour la
+ * retirer) ; sur celui d'un autre joueur (`epingleAutre` fourni), lecture seule.
  */
 export default function BadgesGrille({
   pseudo,
@@ -62,56 +64,49 @@ export default function BadgesGrille({
 
   return (
     <>
-      <h2>Badges ({nbDebloques}/{etats.length})</h2>
+      <h2>
+        Badges ({nbDebloques}/{etats.length})
+      </h2>
       {!autre && (
         <p className="muted" style={{ fontSize: 'var(--text-sm)' }}>
-          Cliquez un badge débloqué pour l'épingler à gauche de votre pseudo dans le classement.
+          Chaque palier débloque un objet du <Link to="/vestiaire">vestiaire</Link>. Cliquez une médaille gagnée pour
+          l'épingler à gauche de votre pseudo.
         </p>
       )}
       <ul className="badges-grid">
         {etats.map((e) => {
-          const token = tokenBadge(e.def.id, e.niveau);
-          const epingle = e.debloque && choix === token;
+          const epingle = e.debloque && choix === tokenBadge(e.def.id, e.niveau);
           return (
-            <li
-              key={e.def.id}
-              className={`badge-carte${e.debloque ? '' : ' verrou'}${epingle ? ' epingle' : ''}`}
-            >
+            <li key={e.def.id} className={`badge-carte${e.debloque ? ` ${e.niveau}` : ' verrou'}${epingle ? ' epingle' : ''}`}>
               <button
                 type="button"
-                className="badge-carte-btn"
+                className="badge-medaille"
                 onClick={() => choisir(e)}
                 disabled={!e.debloque || autre}
                 aria-pressed={autre ? undefined : epingle}
-                title={
-                  !e.debloque
-                    ? 'Verrouillé'
-                    : autre
-                      ? undefined
-                      : epingle
-                        ? 'Retirer le picto'
-                        : 'Épingler ce picto'
-                }
+                aria-label={`${e.def.nom}${epingle ? ', épinglé' : ''}`}
+                title={!e.debloque ? 'Verrouillé' : autre ? undefined : epingle ? 'Retirer du pseudo' : 'Épingler au pseudo'}
               >
-                <span className="badge-vignette">
-                  <BadgeIcon id={e.def.id} niveau={e.niveau as Niveau | null} size={40} />
-                </span>
+                <BadgeIcon id={e.def.id} niveau={e.niveau} size={64} />
+              </button>
+              <div className="badge-texte">
                 <span className="badge-nom">
                   {e.def.nom}
                   {epingle && <span className="badge-epingle-tag">épinglé</span>}
                 </span>
                 <span className="badge-desc">{e.def.desc}</span>
-                <span className="badge-progres">
-                  <Paliers e={e} />
-                  <span className="muted">{progression(e)}</span>
+                <span className="badge-jauge" aria-hidden>
+                  <span style={{ width: `${avancee(e) * 100}%` }} />
                 </span>
-              </button>
+                <span className="badge-progres">{e.prochainSeuil == null ? 'Complet' : compte(e, e.prochainSeuil)}</span>
+              </div>
+              <Recompenses e={e} />
             </li>
           );
         })}
       </ul>
       <p className="muted" style={{ fontSize: 'var(--text-sm)' }}>
-        Numéro 1 se débloque d'après le classement réel — indisponible hors connexion.{' '}
+        Numéro 1 se débloque d'après le classement réel, indisponible hors connexion.{' '}
         <Link to="/classement">Voir le classement →</Link>
       </p>
     </>

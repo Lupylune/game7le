@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import GameIcon, { SymCouronne, SymGraphe } from './GameIcon';
-import BadgeIcon from './BadgeIcon';
+import { Vignette } from './Compagnon';
 
 /**
  * Icône « Nouveautés » de la barre du haut : ouvre un popin mettant en avant les
@@ -10,7 +10,7 @@ import BadgeIcon from './BadgeIcon';
  * marque la version comme vue (mémorisée en localStorage). Bumper `VERSION`
  * réaffiche la pastille après l'ajout d'autres nouveautés.
  */
-const VERSION = 'champion-atlas-badges-pokedle-tempo-stats-ricochet';
+const VERSION = 'champion-atlas-badges-pokedle-tempo-stats-ricochet-vestiaire';
 const CLE = 'game7le:nouveautes-vues';
 
 function dejaVu(): boolean {
@@ -80,6 +80,17 @@ export default function Nouveautes() {
               </button>
             </div>
             <div className="nouveautes-liste">
+              <Link to="/vestiaire" className="nouveaute-item" onClick={() => setOuvert(false)}>
+                <span className="nouveaute-ico">
+                  <Vignette ou="chapeau" id="couronne" cote={32} />
+                </span>
+                <span className="nouveaute-txt">
+                  <strong>Le vestiaire</strong>
+                  <span className="muted">
+                    Chaque palier de badge débloque un compagnon, une coiffe, une tenue ou un effet.
+                  </span>
+                </span>
+              </Link>
               <Link to="/statistiques" className="nouveaute-item" onClick={() => setOuvert(false)}>
                 <span className="nouveaute-ico">
                   <SymGraphe size={26} />
@@ -145,15 +156,6 @@ export default function Nouveautes() {
                 <span className="nouveaute-txt">
                   <strong>Pokédle</strong>
                   <span className="muted">Un nouveau mini-jeu : devinez le Pokémon du jour.</span>
-                </span>
-              </Link>
-              <Link to="/profil" className="nouveaute-item" onClick={() => setOuvert(false)}>
-                <span className="nouveaute-ico">
-                  <BadgeIcon id="sans-faute" niveau="or" size={26} />
-                </span>
-                <span className="nouveaute-txt">
-                  <strong>Badges</strong>
-                  <span className="muted">Débloquez des badges et épinglez-en un à votre pseudo.</span>
                 </span>
               </Link>
             </div>

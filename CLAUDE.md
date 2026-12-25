@@ -270,9 +270,13 @@ a fox runs there during the transition that precedes it (and sleeps by the fire 
   `LUEURS` (windows, lava, lanterns) are never dimmed. The lake has three full palettes instead. Never
   draw a sun, moon or stars in a place: `peintPlans()` does. A change of hour waits for the end of a run
   between places.
-- `renard.ts` — the manga-style fox, built from shapes rasterized without anti-aliasing, then
-  outlined; every pose (gallop, lying down with a movable head and an expression, flat on
-  the ground) comes from the same few functions, cached per pose. Poses only: the timelines
+- **The companion** (« le renard » in code, whoever it is) is a `Look`: companion, hat, outfit, effect
+  (`compagnon.ts`: `planche(pose, look)`, cached for the last few looks). Shapes are rasterized without
+  anti-aliasing on a `Grille` (`grille.ts`), then outlined. `renard.ts` draws the four-legged ones from
+  one rig and an `Espece` (coat, ears, tail, muzzle, `robe` for stripes, rosettes or spots). Animals only. Each has its own eye shape (`Yeux.forme` in `grille.ts`): two
+  companions never share one. All share the eye and mouth positions and the three poses (run, rest, flat on the ground), which
+  is why `accessoires.ts` can fit any hat (relative to the skull) or outfit (relative to the neck) on
+  anyone. Effects are drawn live around the sprite. All designs are original. The timelines
   (`repose`, `gagne`, `perd`, `dort`) live in `voyage.ts`, and a win or a loss must fit in the
   `trajet.delai` that `RunPage` leaves before the fox runs off.
 - `voyage.ts` — pages declare a `Cadre` (place, fox, veil, optional `trajet`) with `poseCadre()`;
@@ -301,6 +305,16 @@ through `joueEpreuve()`, silent during replays. Buttons tick on mouse hover (`SU
 run, stay short and quiet, and never tell whether a move is right or wrong; adjustment sounds stay silent when the stopwatch is hidden; only trusted events make
 noise, so run replays are mute. Settings: `son` (master, top-bar button), `musique`, `bruitages`,
 `volume`.
+
+### Badges and the wardrobe (`badges.ts`, `vestiaire.ts`, `useApparence.ts`, `/vestiaire`)
+
+Each of the 27 tiers of the eleven badges unlocks exactly one item of `OBJETS` (`vestiaire.ts`): a new
+tier needs an item and vice versa. Nothing about unlocks is stored: they are recomputed from the badges,
+themselves computed from history. Only the choice is, as `renard.aucun.echarpe.sans`: `Settings.apparence`
+mirrors `comptes.apparence` (`set_apparence()` in `schema.sql`; without that migration the choice simply
+stays local). Never rename an item id. Locked items can be tried on in the wardrobe, not worn. Medals
+(`BadgeIcon.tsx`) are 16×16 pixel maps whose metal is the tier; a new badge needs a `MOTIFS` entry.
+`game7le:vestiaire-vus` only drives the « nouveau » tags and the results screen's unlock banner.
 
 ### Optional Supabase backend (`src/lib/supabase.ts`, `src/lib/sync.ts`, `supabase/schema.sql`)
 

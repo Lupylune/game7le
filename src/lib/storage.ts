@@ -28,6 +28,8 @@ export interface Settings {
   /** Badge choisi comme picto affiché à gauche du pseudo. Token `id` ou
    *  `id:niveau` (voir `lib/badges`). Vide = aucun. */
   badge: string;
+  /** Compagnon et accessoires choisis au vestiaire (voir `jetonLook`). Vide = renard. */
+  apparence: string;
   /** Afficher le chrono et les bonus/malus pendant un run. Masqué, on joue à
    *  l'aveugle : le temps n'est révélé qu'à l'écran de résultats. */
   chrono: boolean;
@@ -208,6 +210,7 @@ export function loadSettings(): Settings {
   return {
     pseudo: s.pseudo ?? 'Vous',
     badge: s.badge ?? '',
+    apparence: s.apparence ?? '',
     chrono: s.chrono ?? true,
     son: s.son ?? true,
     musique: s.musique ?? true,
@@ -230,5 +233,6 @@ export function resetAll(): void {
   localStorage.removeItem(K_DEFIS);
   localStorage.removeItem(K_ENCOURS);
   localStorage.removeItem(K_SETTINGS);
+  localStorage.removeItem('game7le:vestiaire-vus');
   resetEnregistrements();
 }

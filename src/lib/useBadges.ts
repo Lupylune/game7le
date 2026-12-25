@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { loadSettings, saveSettings } from './storage';
 import { rangsReels } from './classement';
 import { fetchBadges, syncBadge } from './sync';
-import { estEnDirect } from './stats';
+import { estEnDirect, type RunPourStats } from './stats';
 import { useHistorique, useHistoriqueDefis } from './useHistorique';
 import { todayStr } from './rng';
 import { calculeBadges, type CtxBadges, type EtatBadge } from './badges';
@@ -13,10 +13,17 @@ import { calculeBadges, type CtxBadges, type EtatBadge } from './badges';
  * depuis Supabase quand il est disponible ; sinon le badge Numéro 1 reste
  * verrouillé (rangs réels inconnus).
  */
-export function useBadges(pseudo: string, repliLocal = true): EtatBadge[] {
-  const runs = useHistorique(pseudo, repliLocal);
+export function useBadges(
+  pseudo: string,
+  repliLocal = true,
+  /** Run tout juste fini, que l'historique ne connaît peut-être pas encore */
+  plus: { runs?: RunPourStats; defis?: RunPourStats } = {},
+): EtatBadge[] {
+  const avec = (l: RunPourStats[], r?: RunPourStats) =>
+    r && !l.some((x) => x.date === r.date && estEnDirect(x) === estEnDirect(r)) ? [...l, r] : l;
+  const runs = avec(useHistorique(pseudo, repliLocal), plus.runs);
   const runsLive = runs.filter(estEnDirect);
-  const defis = useHistoriqueDefis(pseudo, repliLocal);
+  const defis = avec(useHistoriqueDefis(pseudo, repliLocal), plus.defis);
   const [nbNumeroUn, setNbNumeroUn] = useState(0);
 
   const datesKey = runsLive

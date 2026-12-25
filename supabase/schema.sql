@@ -12,6 +12,9 @@ create table if not exists comptes (
 );
 -- Migration d'une base créée sans la colonne badge. Idempotente.
 alter table comptes add column if not exists badge text;
+-- Compagnon et accessoires choisis au vestiaire, « compagnon.coiffe.tenue.effet »
+-- (voir src/lib/compagnon.ts). Idempotent.
+alter table comptes add column if not exists apparence text;
 
 create table if not exists runs (
   pseudo text not null references comptes (pseudo) on delete cascade,
@@ -286,6 +289,31 @@ $$;
 
 revoke all on function set_badge(text, text) from public;
 grant execute on function set_badge(text, text) to anon, authenticated;
+
+-- Apparence du compagnon : même contrat que set_badge (libellé d'affichage
+-- public, validation de forme seulement).
+create or replace function set_apparence(p_pseudo text, p_apparence text) returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  p_pseudo := trim(p_pseudo);
+  if p_pseudo is null or char_length(p_pseudo) not between 2 and 20
+     or p_pseudo ~ '[[:cntrl:]]' then
+    raise exception 'pseudo invalide';
+  end if;
+  p_apparence := coalesce(p_apparence, '');
+  if p_apparence <> '' and p_apparence !~ '^[a-z-]{1,20}([.][a-z-]{1,20}){3}$' then
+    raise exception 'apparence invalide';
+  end if;
+  insert into comptes (pseudo, apparence) values (p_pseudo, nullif(p_apparence, ''))
+  on conflict (pseudo) do update set apparence = nullif(p_apparence, '');
+end;
+$$;
+
+revoke all on function set_apparence(text, text) from public;
+grant execute on function set_apparence(text, text) to anon, authenticated;
 
 -- Enregistrements des runs (src/lib/enregistrement.ts) : les gestes du joueur
 -- épreuve par épreuve, pour revoir un run depuis le classement. Seuls les runs

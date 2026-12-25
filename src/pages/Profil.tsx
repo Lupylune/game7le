@@ -10,6 +10,8 @@ import { supabase } from '../lib/supabase';
 import GameIcon, { SymFlamme } from '../components/GameIcon';
 import { BadgePicto } from '../components/BadgeIcon';
 import BadgesGrille from '../components/BadgesGrille';
+import { Portrait } from '../components/Compagnon';
+import { useApparence, useApparenceDe } from '../lib/useApparence';
 import { formatMs, formatSec } from '../lib/time';
 import { todayStr } from '../lib/rng';
 
@@ -37,6 +39,9 @@ function ProfilDe({ pseudo, autre }: { pseudo: string; autre: boolean }) {
   const monBadge = useBadgeEpingle(usePseudo());
   const badgesAutres = useBadgesJoueurs(autre ? [pseudo] : []);
   const badge = autre ? badgesAutres[pseudo] ?? '' : monBadge;
+  const monLook = useApparence(usePseudo());
+  const sonLook = useApparenceDe(autre ? pseudo : null);
+  const look = autre ? sonLook : monLook;
   const podium = usePodiumSemaine();
   // L'historique d'un autre ne vient que du serveur : sans repli local, qui
   // montrerait nos propres runs sous son nom.
@@ -73,10 +78,22 @@ function ProfilDe({ pseudo, autre }: { pseudo: string; autre: boolean }) {
 
   return (
     <div className="prose" style={{ maxWidth: 640 }}>
-      <h1 className="profil-titre">
-        <BadgePicto token={badge} size={24} />
-        <span className={classePodium(podium, pseudo)}>{pseudo}</span>
-      </h1>
+      <div className="profil-tete">
+        {look && (
+          <span className="profil-portrait">
+            <Portrait look={look} />
+          </span>
+        )}
+        <h1 className="profil-titre">
+          <BadgePicto token={badge} size={32} />
+          <span className={classePodium(podium, pseudo)}>{pseudo}</span>
+        </h1>
+        {!autre && (
+          <Link className="btn btn-sm" to="/vestiaire">
+            Vestiaire
+          </Link>
+        )}
+      </div>
       <p className="muted">
         {autre
           ? 'Profil public : les stats viennent des runs du jour enregistrés sous ce pseudo.'
