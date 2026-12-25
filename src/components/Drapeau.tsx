@@ -1,38 +1,33 @@
 import type { Langue } from '../lib/langue';
 
-/* Un caractère par pixel : b bleu, w blanc, r rouge */
-const CARTES: Record<Langue, string[]> = {
-  fr: Array.from({ length: 11 }, () => 'bbbbbwwwwwrrrrr'),
-  en: [
-    'wwbbbbwrwbbbbww',
-    'rwwbbbwrwbbbwwr',
-    'bwrwwbwrwbwwrwb',
-    'bbbwwwwrwwwwbbb',
-    'wwwwwwwrwwwwwww',
-    'rrrrrrrrrrrrrrr',
-    'wwwwwwwrwwwwwww',
-    'bbbwwwwrwwwwbbb',
-    'bwrwwbwrwbwwrwb',
-    'rwwbbbwrwbbbwwr',
-    'wwbbbbwrwbbbbww',
-  ],
-};
-const TEINTES: Record<string, string> = { b: '#2f4f9e', w: '#f4ecd8', r: '#cf4238' };
-
-/** Drapeau en pixels d'une langue. */
+/** Drapeau d'une langue, aux couleurs officielles (les emojis de drapeau manquent sous Windows). */
 export default function Drapeau({ langue }: { langue: Langue }) {
   return (
-    <svg viewBox="0 0 17 13" width={25.5} height={19.5} shapeRendering="crispEdges" aria-hidden="true">
-      <rect width="17" height="13" fill="#0a1119" />
-      {Object.entries(TEINTES).map(([c, teinte]) => (
-        <path
-          key={c}
-          fill={teinte}
-          d={CARTES[langue]
-            .flatMap((l, y) => [...l.matchAll(new RegExp(`${c}+`, 'g'))].map((m) => `M${m.index + 1} ${y + 1}h${m[0].length}v1h-${m[0].length}z`))
-            .join('')}
-        />
-      ))}
+    <svg
+      viewBox={langue === 'fr' ? '0 0 3 2' : '0 0 60 30'}
+      preserveAspectRatio="xMidYMid slice"
+      width={24}
+      height={16}
+      aria-hidden="true"
+    >
+      {langue === 'fr' ? (
+        <>
+          <path fill="#fff" d="M0 0h3v2H0z" />
+          <path fill="#000091" d="M0 0h1v2H0z" />
+          <path fill="#e1000f" d="M2 0h1v2H2z" />
+        </>
+      ) : (
+        <>
+          <clipPath id="drapeau-quartiers">
+            <path d="M30 15h30v15zv15H0zH0V0zV0h30z" />
+          </clipPath>
+          <path fill="#012169" d="M0 0h60v30H0z" />
+          <path stroke="#fff" strokeWidth="6" d="m0 0 60 30m0-30L0 30" />
+          <path stroke="#c8102e" strokeWidth="4" d="m0 0 60 30m0-30L0 30" clipPath="url(#drapeau-quartiers)" />
+          <path stroke="#fff" strokeWidth="10" d="M30 0v30M0 15h60" />
+          <path stroke="#c8102e" strokeWidth="6" d="M30 0v30M0 15h60" />
+        </>
+      )}
     </svg>
   );
 }
