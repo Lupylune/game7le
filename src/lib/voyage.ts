@@ -58,7 +58,7 @@ export function habille(l: Look) {
 /**
  * Les autres coureurs d'un salon (`src/lib/salon.ts`). On voit ceux qui sont dans
  * le même lieu, donc sur la même épreuve : ils arrivent par la gauche, attendent
- * à droite, et repartent en courant dès qu'ils ont fini.
+ * autour du renard, et repartent en courant dès qu'ils ont fini.
  */
 export interface Rival {
   id: string;
@@ -82,7 +82,7 @@ interface Piste {
   /** Son entrée dans ce lieu */
   quand: number;
   x: number | null;
-  /** Rang dans la file d'attente, à droite */
+  /** Rang dans la troupe (voir `TROUPE`) */
   rang: number;
   /** Il court aux côtés du renard, pas vers un point fixe du sol */
   escorte: boolean;
@@ -91,6 +91,19 @@ interface Piste {
 }
 /** Course d'un rival, en pixels du décor par seconde */
 const ALLURE = 190;
+/**
+ * La troupe, à gauche du plateau : deux rangs décalés, pour que chaque tête se
+ * voie. `x` : écart au renard, en places ; `h` : recul, en pixels vers le haut.
+ */
+const TROUPE = [
+  { x: -1, h: 3 },
+  { x: -0.5, h: 21 },
+  { x: -2, h: 4 },
+  { x: -1.5, h: 22 },
+  { x: -3, h: 3 },
+  { x: -2.5, h: 21 },
+  { x: 0.5, h: 22 },
+];
 /** Au départ d'une course, le délai pour s'élancer avec le renard */
 const ENSEMBLE_MS = 2500;
 
@@ -255,25 +268,27 @@ export class Metteur {
       if (p.neuf && enRoute && r.lieu === tr.vers && brut < 0.5 && maintenant - p.quand < ENSEMBLE_MS) p.escorte = true;
       return { r, p, i };
     });
-    // les derniers de la file sont derrière
-    file.sort((a, b) => b.p.rang - a.p.rang);
+    const place = Math.max(Math.round(L * 0.17), AXE + 2);
+    const pas = Math.min(36, (place + 16) / 3);
+    const poste = (p: Piste) => TROUPE[p.rang % TROUPE.length];
+    // du fond vers l'avant, et de la gauche vers le renard
+    file.sort((a, b) => Number(poste(b.p).h > 10) - Number(poste(a.p).h > 10) || poste(a.p).x - poste(b.p).x);
     for (const { r, p, i } of file) {
-      const pied = sol + 9 - (p.rang % 2) * 5;
-      const ecart = L < 260 ? 20 : 31;
+      const pied = sol + 9 - poste(p).h;
+      const ecart = Math.round(poste(p).x * pas);
       const d = decalage(r.lieu);
       let court = false;
-      if (fige) p.x = d === null ? null : L - 42 - p.rang * ecart;
+      if (fige) p.x = d === null ? null : place + ecart;
       else if (p.escorte && enRoute) {
-        // au coude à coude, un peu devant ou un peu derrière
-        const but = Math.max(Math.round(L * 0.17), AXE + 2) + 40 + p.rang * 34;
-        p.x = Math.min(but, (p.x ?? -AXE) + dt * ALLURE * 1.6);
+        // en formation avec le renard, qui peut encore être en train d'arriver
+        p.x = (this.x ?? -AXE) + ecart;
         court = true;
       } else if (d !== null) {
-        const but = L - 42 - p.rang * ecart + d;
+        const but = place + ecart + d;
         if (enRoute || (p.x ?? 0) > but) {
           p.x = but; // posé sur le sol qui défile
         } else {
-          p.x = p.x === null ? (maintenant - p.quand < 400 ? -AXE : but) : Math.min(but, p.x + dt * ALLURE);
+          p.x = p.x === null ? (maintenant - p.quand < 400 ? Math.min(-AXE, but) : but) : Math.min(but, p.x + dt * ALLURE);
           court = p.x < but;
         }
         if (!enRoute) p.escorte = p.neuf = false;
@@ -283,14 +298,15 @@ export class Metteur {
         court = true;
         if (p.x > L + 60) p.x = null;
       }
-      if (p.x === null || p.x > L + 60 || p.x < -60) continue;
+      if (p.x === null || p.x > L + 60 || p.x < -LARGEUR) continue;
       this.rivalCourt ||= court;
       this.habit = r.look;
       const x = Math.round(p.x);
       if (court) this.pose({ type: 'court', f: (Math.floor(maintenant / 62) + i * 3) % 8 }, x, pied);
       else if (r.dort) this.dort(x, pied, fige ? 0 : image + i * 9);
-      // chacun à son rythme : ils ne clignent pas tous ensemble
-      else this.repose(fige ? 0 : image + i * 61, x, pied);
+      // Chacun à son rythme, et sans somme (il commence à 82) : couché, il disparaîtrait
+      // derrière les autres, et dormir veut dire déconnecté
+      else this.repose(fige ? 0 : (image + i * 23) % 82, x, pied);
     }
     this.habit = null;
   }
