@@ -48,6 +48,7 @@ function Connexion() {
   const [email, setEmail] = useState('');
   const [envoye, setEnvoye] = useState('');
   const [message, setMessage] = useState(erreur);
+  useEffect(() => setMessage(erreur), [erreur]);
   const [attente, setAttente] = useState(false);
 
   const google = async () => {

@@ -172,6 +172,61 @@ async function surSession(user: User | null, retour: boolean) {
   if (data && retour) pose({ ouvert: false });
 }
 
+/* ===== Google sans détour par Supabase =====
+ *
+ * Google affiche au joueur le domaine vers lequel il le renvoie. En passant par
+ * Supabase, ce serait « xxxx.supabase.co » : sur le site publié, on demande donc
+ * à Google de revenir ici avec un jeton d'identité, que Supabase vérifie. Le
+ * site doit figurer dans les URI de redirection du client Google. Ailleurs (dev,
+ * copie du projet), on garde le détour. L'identifiant du client est public.
+ */
+const SITE_GOOGLE = 'game7le.lupy.workers.dev';
+const CLIENT_GOOGLE = '6195060614-lufpukpdd6amq3lspm5paqfne0u8tqje.apps.googleusercontent.com';
+const retourApres = () => `${window.location.origin}/`;
+const K_DEPART = 'game7le:depart-google';
+
+const hexa = (o: Uint8Array) => [...o].map((b) => b.toString(16).padStart(2, '0')).join('');
+const alea = () => hexa(crypto.getRandomValues(new Uint8Array(24)));
+
+async function partChezGoogle(): Promise<void> {
+  const depart = { state: alea(), nonce: alea() };
+  // Google ne reçoit que l'empreinte ; Supabase la compare à l'original
+  const empreinte = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(depart.nonce));
+  sessionStorage.setItem(K_DEPART, JSON.stringify(depart));
+  const demande = new URLSearchParams({
+    client_id: CLIENT_GOOGLE,
+    redirect_uri: retourApres(),
+    response_type: 'id_token',
+    scope: 'openid email profile',
+    nonce: hexa(new Uint8Array(empreinte)),
+    state: depart.state,
+    prompt: 'select_account',
+  });
+  window.location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${demande}`);
+}
+
+async function lisRetourGoogle(): Promise<void> {
+  const p = new URLSearchParams(window.location.hash.slice(1));
+  if (!p.has('state') || !(p.has('id_token') || p.has('error'))) return;
+  window.history.replaceState(window.history.state, '', window.location.pathname);
+  let depart: { state?: string; nonce?: string } = {};
+  try {
+    depart = JSON.parse(sessionStorage.getItem(K_DEPART) ?? '{}');
+    sessionStorage.removeItem(K_DEPART);
+  } catch {
+    // traité comme un départ inconnu
+  }
+  if (p.get('error') === 'access_denied') return; // annulé par le joueur
+  const token = p.get('id_token');
+  // Un jeton que ce navigateur n'a pas demandé connecterait au compte d'un autre
+  const attendu = !!depart.state && depart.state === p.get('state');
+  const r =
+    token && attendu
+      ? await supabase?.auth.signInWithIdToken({ provider: 'google', token, nonce: depart.nonce })
+      : null;
+  if (!r || r.error) pose({ ouvert: true, erreur: "La connexion n'a pas abouti. Réessayez." });
+}
+
 /* Erreurs renvoyées dans l'adresse par Supabase (lien périmé, refus chez Google) */
 function lisErreur() {
   const p = new URLSearchParams(window.location.hash.slice(1) || window.location.search);
@@ -189,6 +244,7 @@ function lisErreur() {
 }
 
 if (supabase) {
+  void lisRetourGoogle();
   lisErreur();
   supabase.auth.onAuthStateChange((ev, session) => {
     // Hors du rappel : y attendre Supabase bloquerait son propre verrou
@@ -204,10 +260,16 @@ if (supabase) {
   });
 }
 
-const retourApres = () => `${window.location.origin}/`;
-
 /** Ces fonctions renvoient le message à afficher, ou '' si tout va bien. */
 export async function connecteGoogle(): Promise<string> {
+  if (window.location.hostname === SITE_GOOGLE) {
+    try {
+      await partChezGoogle();
+      return '';
+    } catch {
+      // stockage ou chiffrement indisponible : on passe par Supabase
+    }
+  }
   const r = await supabase?.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: retourApres() },

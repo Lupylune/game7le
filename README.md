@@ -190,7 +190,8 @@ si `schema.sql` est à jour **et** qu'un moyen de connexion est ouvert dans Supa
 2. Authentication → URL Configuration : `Site URL` = l'adresse du site, et la même adresse suivie de
    `/` dans les `Redirect URLs` ;
 3. Google : créer un client OAuth « Web application » dans Google Auth Platform (origine = l'adresse du
-   site, URI de redirection = celle qu'affiche Supabase), puis coller l'identifiant et le secret dans
+   site, URI de redirection = celle qu'affiche Supabase **et** l'adresse du site suivie de `/`, voir
+   `CLIENT_GOOGLE` dans `src/lib/compte.ts`), puis coller l'identifiant et le secret dans
    Authentication → Providers → Google ;
 4. e-mail : configurer un SMTP (Authentication → Emails), l'envoi par défaut de Supabase étant réservé
    aux membres du projet. Sans SMTP, désactiver le fournisseur Email : seul Google sera proposé.

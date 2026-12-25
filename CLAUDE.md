@@ -315,7 +315,9 @@ open to all. RPCs: `etat_pseudo` (`libre`/`connu`/`moi`/`pris`), `mon_pseudo`, `
 `supprime_mon_compte`. Nothing shows until `verifie()` finds both a provider enabled
 (`/auth/v1/settings`) and the migration applied. A browser signed out while its pseudo is reserved gets
 its runs refused: it is flagged (`verrouille`, `game7le:runs-refuses`) and the day's and week's runs are
-resent after sign-in. Signing out resets the pseudo to `Vous`, which reopens `PseudoModal`. Never call
+resent after sign-in. Signing out resets the pseudo to `Vous`, which reopens `PseudoModal`. On the published host, Google
+returns straight to the site with an ID token (`partChezGoogle()` → `signInWithIdToken()`), because its
+consent screen names the domain it redirects to; other hosts go through Supabase. Never call
 Supabase inside the `onAuthStateChange` callback itself.
 
 ### Badges and the wardrobe (`badges.ts`, `vestiaire.ts`, `useApparence.ts`, `/vestiaire`)
