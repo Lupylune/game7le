@@ -52,11 +52,6 @@ export default function Layout() {
         <BoutonCompte />
         <div className="top-right">
           <Nouveautes />
-          <Link to="/vestiaire" className="icon-btn" aria-label="Vestiaire" title="Vestiaire">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M8.5 4 L3 7 L5 11.5 L7.5 10.5 V20 H16.5 V10.5 L19 11.5 L21 7 L15.5 4 C15 6.2 13.6 7.2 12 7.2 C10.4 7.2 9 6.2 8.5 4 Z" />
-            </svg>
-          </Link>
           <Link to="/profil" className="icon-btn" aria-label="Mon profil" title="Mon profil">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="8" r="4" />
@@ -94,6 +89,7 @@ export default function Layout() {
         <Link to="/a-propos">À propos</Link>
         <Link to="/comment-jouer">Comment jouer</Link>
         <Link to="/entrainement">Entraînement</Link>
+        <Link to="/illimite">Illimité</Link>
         {salonsOuverts && <Link to="/salon">Salon</Link>}
         <Link to="/archives">Archives</Link>
         <Link to="/classement">Classement</Link>

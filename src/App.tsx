@@ -10,6 +10,7 @@ import Parametres from './pages/Parametres';
 import Profil from './pages/Profil';
 import Statistiques from './pages/Statistiques';
 import Vestiaire from './pages/Vestiaire';
+import Illimite from './pages/Illimite';
 import Revoir from './pages/Revoir';
 import Salon, { SalonAccueil } from './pages/Salon';
 import { EntrainementListe, EntrainementJeu } from './pages/Entrainement';
@@ -35,6 +36,7 @@ export default function App() {
           <Route path="/joueur/:pseudo" element={<Profil />} />
           <Route path="/vestiaire" element={<Vestiaire />} />
           <Route path="/statistiques" element={<Statistiques />} />
+          <Route path="/illimite" element={<Illimite />} />
           <Route path="/salon" element={<SalonAccueil />} />
           <Route path="/salon/:code" element={<Salon />} />
           <Route path="/revoir/:date" element={<Revoir />} />

@@ -46,7 +46,7 @@ import Reserve from '../components/Reserve';
 import { NOMS_LIEUX, SANCTUAIRE } from '../lib/paysage';
 import { poseCadre } from '../lib/voyage';
 
-const FLAWLESS_MS = 5 * 60 * 1000;
+export const FLAWLESS_MS = 5 * 60 * 1000;
 // Épreuves corsées : le sans-faute du défi difficile laisse 8 minutes
 const FLAWLESS_MS_DEFI = 8 * 60 * 1000;
 // Défi difficile : passer une épreuve coûte 3 min (le quotidien garde le
@@ -194,17 +194,19 @@ function SkipControl({
 /**
  * Course en salon : les mêmes règles qu'un run, sans rien d'officiel — ni
  * historique, ni classement, ni relecture. Elle démarre dès l'affichage et
- * rend la main au salon une fois finie.
+ * rend la main au salon une fois finie. Le mode illimité (`Illimite`) court de même, seul.
  */
 export interface CourseEnSalon {
   graine: string;
   /** Après chaque épreuve : lignes bouclées et temps total provisoire */
-  onEtape: (lines: GameLine[], totalMs: number) => void;
+  onEtape?: (lines: GameLine[], totalMs: number) => void;
   onFin: (lines: GameLine[], totalMs: number) => void;
   /** Où en sont les autres, sous l'en-tête */
-  bandeau: ReactNode;
+  bandeau?: ReactNode;
   /** Reçoit chaque épreuve, pour ceux qui nous regardent */
-  direct: Emetteur;
+  direct?: Emetteur;
+  /** Personne n'attend (mode illimité) : le temps passé hors de la page ne compte pas */
+  seul?: boolean;
 }
 
 export default function RunPage({ defi = false, course }: { defi?: boolean; course?: CourseEnSalon }) {
@@ -428,7 +430,7 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
     setAdjustMs(c.adjustMs);
     gameAdjustRef.current = c.gameAdjustMs;
     // En course, les autres n'attendent pas : le temps passé hors de la page compte
-    const absence = course ? Math.max(0, Date.now() - c.majAt) : 0;
+    const absence = course && !course.seul ? Math.max(0, Date.now() - c.majAt) : 0;
     gameOffsetRef.current = c.gameMs + absence;
     startRef.current = performance.now() - c.rawMs - absence;
     pausedRef.current = 0;
@@ -470,7 +472,7 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
       // La somme des lignes égale ainsi la réserve affichée près du chrono.
       const ligne: GameLine = { ...line, ms: Math.round(dureeMs), adjustMs: gameAdjustRef.current };
       const journal = enregRef.current?.arrete();
-      course?.direct.termine(ligne);
+      course?.direct?.termine(ligne);
       if (journauxRef.current) {
         journauxRef.current = [
           ...journauxRef.current,
@@ -484,7 +486,7 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
       const finished = lines.length + 1 === jeux.length;
       // La dernière est annoncée par `onFin`, avec le temps définitif
       if (!finished)
-        course?.onEtape([...lines, ligne], now - startRef.current - pausedRef.current + adjustRef.current);
+        course?.onEtape?.([...lines, ligne], now - startRef.current - pausedRef.current + adjustRef.current);
       setLines((prev) => [...prev, ligne]);
       setIndex((i) => Math.min(i + 1, jeux.length - 1));
       // Même récap pour la dernière épreuve : les résultats suivent au lieu du décompte

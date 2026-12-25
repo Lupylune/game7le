@@ -14,6 +14,7 @@ import { ajouteJours, lundiStr, minuitParis, prochainTirage } from '../lib/rng';
 import { formatAdjust, formatDateCourte, formatDateJourMois, formatMs } from '../lib/time';
 import { VERDICTS } from '../lib/verdicts';
 import { calculeStreak, estEnDirect, joursEnDirect } from '../lib/stats';
+import { illimiteEnCours } from '../lib/illimite';
 import { loadEnCours } from '../lib/storage';
 import { useHistorique, useHistoriqueDefis } from '../lib/useHistorique';
 import { useBadgeEpingle, useBadgesJoueurs } from '../lib/useBadges';
@@ -182,6 +183,18 @@ export default function Home() {
               <span className="touche-aide">la course en direct entre amis</span>
             </Link>
           )}
+          <Link to="/illimite" className="touche touche-ardoise">
+            <IconePixel dessin="infini" size={36} />
+            <span className="touche-nom">Illimité</span>
+            <span className="touche-aide">
+              {illimiteEnCours() ? 'reprendre le run en cours' : '7 épreuves au hasard, à volonté'}
+            </span>
+          </Link>
+          <Link to="/vestiaire" className="touche touche-ambre">
+            <IconePixel dessin="habit" />
+            <span className="touche-nom">Vestiaire</span>
+            <span className="touche-aide">habillez votre compagnon</span>
+          </Link>
         </div>
 
         <HauteurFluide>

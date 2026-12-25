@@ -180,6 +180,11 @@ Supabase). Jouer ne demande **aucun compte** — le pseudo est choisi librement,
 écritures directes sont refusées : tout passe par la RPC `submit_run()` (`SECURITY DEFINER`), qui ne
 remplace une ligne que si le temps est meilleur.
 
+### Illimité
+
+`/illimite` enchaîne sept épreuves tirées au hasard, avec les règles d'un run, autant de fois que l'on
+veut. Rien n'est enregistré : ni classement, ni historique, ni badges.
+
 ### Salons
 
 `/salon` ouvre une course en direct jusqu'à huit joueurs, sur les mêmes sept épreuves. Aucune table :

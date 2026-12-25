@@ -62,6 +62,7 @@ await check('/vestiaire', '.vest-case', 'Vestiaire');
 // Sans run enregistré, la page affiche l'état vide (balle de foin) au lieu des
 // graphes et du tableau par épreuve (les tableaux des graphes sont repliés, donc
 // invisibles : on cible `.par-jeu`).
+await check('/illimite', '.run-header', 'Illimité');
 await check('/salon', '.salon h1', 'Salon');
 await check('/statistiques', '.stats-table.par-jeu, .hay-scene', 'Statistiques');
 await check('/statistiques', '.graphe svg, .hay-scene', 'Statistiques — graphes');

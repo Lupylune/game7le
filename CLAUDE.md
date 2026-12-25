@@ -248,6 +248,9 @@ timers, frames and `performance.now()`: catching up plays gestures *and* the gam
 Hence one more rule for games: take time only from those functions, never from CSS animation events or `new Date()`.
 Time and verdict shown are always the racer's, never the replay's.
 
+**Unlimited** (`illimite.ts`, `pages/Illimite.tsx`, `/illimite`) is a race run alone: same `<RunPage course seul>` on a
+random `graine`, kept in `game7le:illimite` so an interrupted run resumes; only here time away doesn't count.
+
 ### Revoir un run (`src/lib/enregistrement.ts`, `src/components/LecteurRun.tsx`)
 
 A finished run can be watched again — from the results screen (« Revoir mon run »), from
