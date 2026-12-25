@@ -119,7 +119,7 @@ export default function Home() {
               aria-expanded={solJour}
               onClick={garde(() => setSolJour((v) => !v))}
             >
-              <IconePixel dessin="solution" />
+              <IconePixel dessin="coffre" />
               <span className="touche-nom time">
                 {formatMs(myRun.totalMs)} {myRun.flawless && <SymEtincelle size={20} />}
               </span>
