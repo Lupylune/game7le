@@ -189,6 +189,10 @@ export default function Home() {
               Illimité
               {illimiteEnCours() && <span className="en-cours">en cours</span>}
             </Link>
+            <Link to="/archives">
+              <IconePixel dessin="calendrier" size={18} />
+              Archives
+            </Link>
             <Link to="/vestiaire">
               <IconePixel dessin="habit" size={16} />
               Vestiaire

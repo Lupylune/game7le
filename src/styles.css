@@ -6248,6 +6248,16 @@ body {
 .touches-discretes a:hover {
   background: #22333f;
 }
+@media (max-width: 460px) {
+  .touches-discretes a {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 2px 6px;
+    padding: 0 2px;
+    font-size: 0.78rem;
+    letter-spacing: 0;
+  }
+}
 .touches-discretes .en-cours {
   font-family: var(--font-mono);
   font-size: 0.72rem;
