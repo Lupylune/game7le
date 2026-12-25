@@ -14,7 +14,7 @@ import { EV_SETTINGS, loadSettings } from './storage';
 import { frappe, frequence, sonne } from './synthe';
 
 export type Bruit =
-  | 'clic' | 'case' | 'decompte' | 'depart' | 'bonus' | 'malus'
+  | 'survol' | 'clic' | 'case' | 'decompte' | 'depart' | 'bonus' | 'malus'
   | 'victoire' | 'passe' | 'defaite' | 'fin' | 'sansfaute';
 
 /* ---------- Partitions ---------- */
@@ -228,6 +228,8 @@ function suite(ctx: BaseAudioContext, sortie: AudioNode, t: number, notes: strin
 }
 
 export const BRUITS: Record<Bruit, (ctx: BaseAudioContext, s: AudioNode, t: number) => void> = {
+  // Entendu à chaque passage de souris : une goutte, bien plus basse que le clic
+  survol: (c, s, t) => sonne(c, s, { onde: 'triangle', f: frequence('E5'), vers: frequence('A5'), t, duree: 0.04, vol: 0.05, attaque: 0.004 }),
   clic: (c, s, t) => suite(c, s, t, 'E5 B5', 0.045, 0.1),
   // Le « toc » neutre des boutons d'une épreuve (Vérifier, Indice…) ; les plateaux,
   // eux, ont chacun leur matière (lib/bruitages.ts).
@@ -403,6 +405,9 @@ export function ambianceLieu(rang: number, jeu: string | null) {
   accorde();
 }
 
+/** Ce qui sonne quand la souris y entre */
+const SURVOLES = ':is(.touche, .btn, .icon-btn, .lb-tab):not(:disabled)';
+
 const GESTES = ['mousedown', 'pointerup', 'touchend', 'click'];
 
 /**
@@ -422,7 +427,22 @@ export function brancheSon(): () => void {
     trait = { x: e.clientX, y: e.clientY, case: e.target.closest('[data-i]') };
     bruite(duGeste(epreuve, 'presse', e.target, e));
   };
+  // Au survol d'un bouton, à la souris seulement, et jamais pendant une épreuve.
+  // Un bouton qui arrive sous un curseur immobile (défilement, changement de
+  // page) n'est pas un survol : la position n'a pas bougé depuis le dernier geste.
+  let curseur = { x: -1, y: -1 };
+  let survolA = 0;
+  const survole = (e: PointerEvent) => {
+    if (!e.isTrusted || e.pointerType !== 'mouse' || e.buttons || epreuve) return;
+    if (e.clientX === curseur.x && e.clientY === curseur.y) return;
+    const bouton = e.target instanceof Element && e.target.closest(SURVOLES);
+    if (!bouton || (e.relatedTarget instanceof Node && bouton.contains(e.relatedTarget))) return;
+    if (e.timeStamp - survolA < 60) return;
+    survolA = e.timeStamp;
+    joue('survol');
+  };
   const glisse = (e: PointerEvent) => {
+    curseur = { x: e.clientX, y: e.clientY };
     if (!e.isTrusted || !trait || !epreuve || !e.buttons) return;
     bruite(grainDuTrait(epreuve, trait, e));
   };
@@ -468,6 +488,7 @@ export function brancheSon(): () => void {
   };
   const id = window.setInterval(avance, 100);
   window.addEventListener('pointerdown', presse, true);
+  window.addEventListener('pointerover', survole, { capture: true, passive: true });
   window.addEventListener('pointermove', glisse, { capture: true, passive: true });
   window.addEventListener('pointerup', lache, true);
   for (const g of GESTES) window.addEventListener(g, reveille, true);
@@ -479,6 +500,7 @@ export function brancheSon(): () => void {
   return () => {
     clearInterval(id);
     window.removeEventListener('pointerdown', presse, true);
+    window.removeEventListener('pointerover', survole, true);
     window.removeEventListener('pointermove', glisse, true);
     window.removeEventListener('pointerup', lache, true);
     for (const g of GESTES) window.removeEventListener(g, reveille, true);
