@@ -6213,3 +6213,192 @@ body {
     padding-right: calc(var(--sp-4) + 12px);
   }
 }
+
+/* ===== Salons ===== */
+.touche-prune {
+  --fond: #6b5488;
+  --tranche: #4a3863;
+  --encre: #f4eefb;
+}
+.touche-large {
+  grid-column: 1 / -1;
+  min-height: 84px;
+}
+.salon > * + * {
+  margin-top: var(--sp-4);
+}
+.salon .btn-lg {
+  align-self: flex-start;
+}
+.salon-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  background: #15222d;
+  border: 2px solid var(--trait);
+}
+.salon-code > span {
+  display: flex;
+  flex-direction: column;
+}
+.salon-code strong {
+  /* pas la fonte d'affichage : son C s'y lit comme un O */
+  font-size: 1.9rem;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+}
+.prose .salon-joueurs,
+.prose .salon-podium {
+  display: grid;
+  gap: var(--sp-2);
+  padding: 0;
+  list-style: none;
+}
+.prose .salon-joueurs {
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+}
+.salon-joueurs li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: var(--sp-2);
+  background: #15222d;
+  border: 2px solid var(--border);
+  text-align: center;
+}
+.salon-joueurs li.pret {
+  border-color: var(--success);
+}
+.salon-joueurs strong,
+.salon-podium strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.salon-joueurs .moi strong,
+.salon-podium .moi strong {
+  color: var(--accent);
+}
+.salon-joueurs .muted {
+  font-size: var(--text-sm);
+}
+.salon-podium li {
+  display: grid;
+  grid-template-columns: 1.6em 92px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0 var(--sp-3);
+  background: #15222d;
+  border: 2px solid var(--border);
+}
+.salon-podium .rang,
+.salon-podium .temps {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+.salon-podium .place-1 {
+  border-color: #f4c84a;
+}
+.salon-podium .place-2 {
+  border-color: #b9c6d1;
+}
+.salon-podium .place-3 {
+  border-color: #c98352;
+}
+.salon-podium .qui {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.salon-etapes {
+  display: flex;
+  gap: 3px;
+}
+.salon-etapes span {
+  width: 14px;
+  height: 8px;
+  background: #0a1119;
+  border: 1px solid var(--border);
+}
+.salon-etapes .success {
+  background: var(--success);
+}
+.salon-etapes .skip {
+  background: var(--warning);
+}
+.salon-etapes .fail {
+  background: var(--error);
+}
+.salon-etapes .ici {
+  border-color: var(--accent);
+}
+/* Une seule ligne, de hauteur fixe : le plateau en tient compte ci-dessous */
+.salon-bandeau {
+  display: flex;
+  gap: var(--sp-1);
+  height: 34px;
+  margin: calc(-1 * var(--sp-2)) 0 var(--sp-3);
+  padding: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  list-style: none;
+}
+.salon-bandeau li {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 var(--sp-2);
+  background: #0a1119d9;
+  border: 1px solid var(--border);
+  font-size: var(--text-sm);
+}
+.salon-bandeau .moi {
+  border-color: var(--accent);
+}
+.salon-bandeau .absent {
+  opacity: 0.55;
+}
+.salon-bandeau .nom {
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.salon-bandeau .rang,
+.salon-bandeau .ou {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.en-salon .game-area {
+  --jeu-h: max(260px, 100dvh - 308px);
+}
+@media (max-width: 560px) {
+  .salon-podium li {
+    grid-template-columns: 1.2em 60px minmax(0, 1fr) auto;
+    gap: var(--sp-2);
+    padding: var(--sp-1) var(--sp-2);
+  }
+  .salon-podium canvas {
+    width: 60px !important;
+    height: 55px !important;
+  }
+  .salon-podium .rang,
+  .salon-podium .temps {
+    font-size: 1.05rem;
+  }
+  .salon-etapes span {
+    width: 9px;
+  }
+}

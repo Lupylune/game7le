@@ -180,6 +180,12 @@ Supabase). Jouer ne demande **aucun compte** — le pseudo est choisi librement,
 écritures directes sont refusées : tout passe par la RPC `submit_run()` (`SECURITY DEFINER`), qui ne
 remplace une ligne que si le temps est meilleur.
 
+### Salons
+
+`/salon` ouvre une course en direct jusqu'à huit joueurs, sur les mêmes sept épreuves. Aucune table :
+un salon est un canal Supabase Realtime (accès public, le réglage par défaut), rien n'en est conservé,
+et ces courses ne comptent ni au classement ni pour les badges.
+
 ### Connexion facultative
 
 Se connecter (Google, ou lien reçu par e-mail) réserve un pseudo : la base refuse alors toute

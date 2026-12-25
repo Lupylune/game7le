@@ -220,6 +220,21 @@ Notable mechanics:
   overwrites the live run, so the daily leaderboard, streak and profile stats (live-only) reflect
   first attempts.
 
+### Rooms (`src/lib/salon.ts`, `src/pages/Salon.tsx`, `/salon/:code`)
+
+A live race between friends (up to `PLACES`), no database: a room is a Supabase Realtime public channel
+`salon:CODE` and lives as long as someone is in it. Each player publishes only their own `Joueur`; host
+(creator, else first arrived), ranking and end of race are derived identically by everyone. Grids never
+travel: a race is a seed (`Course.graine`, starting with its date so the pool is the same for all),
+`jeuxCourse()` draws the seven games (never Atlas, whose image depends on each player's network).
+The same state goes two ways: broadcast (instant) and presence (newcomers, disconnections). Supabase closes
+a client's channel beyond 5 presence updates per 30 s, hence `planifieTrace()`: never call `track()`
+elsewhere. Don't use `presenceState()` either: realtime-js keeps a player who updated their presence
+forever; `presents` is kept from join/leave events, on a fresh channel after every loss. Whatever others
+send goes through `lisJoueur()`. A race is `<RunPage course>`: ordinary run rules, but nothing official
+(no history, leaderboard, recording or badge), no intro or results, and time away from the page counts.
+The tab's `sessionStorage` keeps one's identity and race across a reload. Lowest total time wins.
+
 ### Revoir un run (`src/lib/enregistrement.ts`, `src/components/LecteurRun.tsx`)
 
 A finished run can be watched again — from the results screen (« Revoir mon run »), from

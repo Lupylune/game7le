@@ -44,7 +44,7 @@ function enToile(g: Grille): HTMLCanvasElement {
 
 /** Les poses déjà dessinées, par tenue : on ne garde que les dernières essayées */
 const garde = new Map<string, Map<string, HTMLCanvasElement>>();
-const TENUES_GARDEES = 4;
+const TENUES_GARDEES = 10; // un salon plein en montre huit
 
 /** Planche d'une pose, dessinée à la première demande. */
 export function planche(pose: Pose, look: Look): HTMLCanvasElement {

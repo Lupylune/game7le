@@ -354,3 +354,16 @@ export function jeuxDefiSemaine(lundi: string): GameDef[] {
     JEUX_PAR_JOUR,
   );
 }
+
+/**
+ * Les 7 épreuves d'une course en salon. La graine commence par sa date : le pool
+ * est celui de ce jour-là chez tout le monde, même si minuit passe entre-temps.
+ * Sans Atlas : son image dépend du réseau de chacun, la course ne serait pas la
+ * même pour tous.
+ */
+export function jeuxCourse(graine: string): GameDef[] {
+  return shuffle(
+    seededRng(`game7le:salon:${graine}:selection`),
+    jeuxDuPool(graine.slice(0, 10)).filter((j) => j.id !== 'atlas'),
+  ).slice(0, JEUX_PAR_JOUR);
+}

@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { jeuxDefiSemaine, jeuxDuJour, JEUX_PAR_JOUR } from '../games';
+import { jeuxCourse, jeuxDefiSemaine, jeuxDuJour, JEUX_PAR_JOUR } from '../games';
 import type { GameResult } from '../games/types';
 import { lundiStr, seededRng, todayStr } from '../lib/rng';
 import { formatAdjust, formatDateFr, formatMs } from '../lib/time';
@@ -190,12 +190,26 @@ function SkipControl({
   );
 }
 
-export default function RunPage({ defi = false }: { defi?: boolean }) {
+/**
+ * Course en salon : les mêmes règles qu'un run, sans rien d'officiel — ni
+ * historique, ni classement, ni enregistrement. Elle démarre dès l'affichage et
+ * rend la main au salon une fois finie.
+ */
+export interface CourseEnSalon {
+  graine: string;
+  /** Après chaque épreuve : lignes bouclées et temps total provisoire */
+  onEtape: (lines: GameLine[], totalMs: number) => void;
+  onFin: (lines: GameLine[], totalMs: number) => void;
+  /** Où en sont les autres, sous l'en-tête */
+  bandeau: ReactNode;
+}
+
+export default function RunPage({ defi = false, course }: { defi?: boolean; course?: CourseEnSalon }) {
   const params = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   // Défi hebdomadaire difficile : identifié par le lundi de la semaine en cours
-  const date = defi ? lundiStr() : params.date ?? todayStr();
+  const date = course ? `salon:${course.graine}` : defi ? lundiStr() : params.date ?? todayStr();
   const isToday = date === todayStr();
   // Réglage « Chrono pendant le run » : masqué, on joue à l'aveugle (pas de
   // chrono, pas de réserve de bonus/malus, pas de bilan chiffré aux transitions).
@@ -204,7 +218,11 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
 
   // Les 7 épreuves, tirées au sort parmi les 13 du jour ou les 10 du défi
   // difficile (identiques pour tous)
-  const jeux = useMemo(() => (defi ? jeuxDefiSemaine(date) : jeuxDuJour(date)), [date, defi]);
+  const graine = course?.graine;
+  const jeux = useMemo(
+    () => (graine ? jeuxCourse(graine) : defi ? jeuxDefiSemaine(date) : jeuxDuJour(date)),
+    [date, defi, graine],
+  );
 
   // Run interrompu à reprendre : même jour, même type et même tirage (sinon la
   // sauvegarde est périmée et on repart de zéro).
@@ -384,7 +402,7 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
     // repart d'une ardoise propre par sécurité.
     clearEnCours(date, defi);
     clearJournauxEnCours(date, defi);
-    journauxRef.current = [];
+    journauxRef.current = course ? null : [];
     startRef.current = performance.now();
     gameStartRef.current = performance.now();
     setPhase('playing');
@@ -402,22 +420,24 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
     setLines(c.lines);
     setIndex(Math.min(c.index, jeux.length - 1));
     const journaux = loadJournauxEnCours(date, defi);
-    journauxRef.current = journaux.length === c.lines.length ? journaux : null;
+    journauxRef.current = !course && journaux.length === c.lines.length ? journaux : null;
     adjustRef.current = c.adjustMs;
     setAdjustMs(c.adjustMs);
     gameAdjustRef.current = c.gameAdjustMs;
-    gameOffsetRef.current = c.gameMs;
-    startRef.current = performance.now() - c.rawMs;
+    // En course, les autres n'attendent pas : le temps passé hors de la page compte
+    const absence = course ? Math.max(0, Date.now() - c.majAt) : 0;
+    gameOffsetRef.current = c.gameMs + absence;
+    startRef.current = performance.now() - c.rawMs - absence;
     pausedRef.current = 0;
     setRawMs(c.rawMs);
-    setGameElapsedS(c.gameMs / 1000);
+    setGameElapsedS(gameOffsetRef.current / 1000);
     if (c.lines.length === jeux.length) {
       // Run bouclé mais quitté avant l'écran de résultats : on y va directement
       // pour que le temps soit enfin enregistré.
       setPhase('results');
       return;
     }
-    gameStartRef.current = performance.now() - c.gameMs;
+    gameStartRef.current = performance.now() - gameOffsetRef.current;
     setPhase('playing');
     beginTransition(null, null, 0);
   };
@@ -429,9 +449,9 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
   const [runFini, setRunFini] = useState<RunRecord | null>(null);
   const [etatCopie, setCopie] = useState<'ok' | 'ko' | null>(null);
   useLayoutEffect(() => {
-    if (lanceRef.current || !(location.state as { lancer?: boolean } | null)?.lancer) return;
+    if (lanceRef.current || !(course || (location.state as { lancer?: boolean } | null)?.lancer)) return;
     lanceRef.current = true;
-    navigate(location.pathname, { replace: true, state: null });
+    if (!course) navigate(location.pathname, { replace: true, state: null });
     if (reprise) reprendre();
     else start();
     // une seule fois, au montage
@@ -458,12 +478,15 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
       gameOffsetRef.current = 0;
       setRawMs(now - startRef.current - pausedRef.current);
       const finished = lines.length + 1 === jeux.length;
+      // La dernière est annoncée par `onFin`, avec le temps définitif
+      if (!finished)
+        course?.onEtape([...lines, ligne], now - startRef.current - pausedRef.current + adjustRef.current);
       setLines((prev) => [...prev, ligne]);
       setIndex((i) => Math.min(i + 1, jeux.length - 1));
       // Même récap pour la dernière épreuve : les résultats suivent au lieu du décompte
       beginTransition(ligne.status, ligne, dureeMs, finished);
     },
-    [jeux, lines, date, defi],
+    [jeux, lines, date, defi, course],
   );
 
   const onDone = useCallback(
@@ -492,14 +515,14 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
   // son journal aussi, marqué comme tel.
   const enJeu = phase === 'playing' && !trans;
   useEffect(() => {
-    if (!enJeu || !zoneRef.current) return;
+    if (!enJeu || !zoneRef.current || graine) return;
     const e = enregistre(zoneRef.current, jeu.id, gameOffsetRef.current > 0);
     enregRef.current = e;
     return () => {
       e.arrete();
       if (enregRef.current === e) enregRef.current = null;
     };
-  }, [enJeu, index, jeu.id]);
+  }, [enJeu, index, jeu.id, graine]);
 
   // Atlas dépend de trois hôtes tiers (CDN des libs, API d'imagerie, tuiles
   // OSM) : on ouvre les connexions dès l'écran d'intro, donc avant même le
@@ -562,6 +585,12 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
   useEffect(() => {
     if (phase === 'results' && !savedRef.current && lines.length === jeux.length) {
       savedRef.current = true;
+      if (course) {
+        joue('fin');
+        clearEnCours(date, defi);
+        course.onFin(lines, totalMs);
+        return;
+      }
       joue(flawless ? 'sansfaute' : 'fin');
       clearEnCours(date, defi); // le run a abouti : plus rien à reprendre
       setReprise(null);
@@ -596,7 +625,7 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
         enr && run.enDirect ? syncEnregistrement(pseudo, enr) : undefined,
       );
     }
-  }, [phase, lines, jeux, date, totalMs, rawMs, flawless, defi]);
+  }, [phase, lines, jeux, date, totalMs, rawMs, flawless, defi, course]);
 
   // Quitter l'écran de résultats en laissant d'abord l'upload Supabase aboutir :
   // naviguer immédiatement (ex. « Voir le classement ») couperait la requête au
@@ -635,6 +664,9 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [phase, adjustMs]);
+
+  // En course, ni intro ni résultats : le salon s'en charge
+  if (course && phase !== 'playing') return null;
 
   if (phase === 'intro') {
     // Run interrompu : on reprend à l'épreuve en cours plutôt que de tout refaire
@@ -785,6 +817,7 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
         )}
         <SkipControl skip={skipEff} elapsedS={gameElapsedS} paused={!!trans} onSkip={onSkip} />
       </div>
+      {course?.bandeau}
       {trans ? (
         <>
           {trans.phase === 'recap' && trans.verdict && trans.line ? (

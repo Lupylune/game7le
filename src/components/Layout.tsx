@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useEnteteDefilee, useLueur, useRevelations } from '../lib/finitions';
+import { salonsOuverts } from '../lib/salon';
 import { brancheSon } from '../lib/son';
 import { loadSettings, saveSettings } from '../lib/storage';
 import { usePseudo, useSonActif } from '../lib/usePseudo';
@@ -93,6 +94,7 @@ export default function Layout() {
         <Link to="/a-propos">À propos</Link>
         <Link to="/comment-jouer">Comment jouer</Link>
         <Link to="/entrainement">Entraînement</Link>
+        {salonsOuverts && <Link to="/salon">Salon</Link>}
         <Link to="/archives">Archives</Link>
         <Link to="/classement">Classement</Link>
         <Link to="/statistiques">Statistiques</Link>

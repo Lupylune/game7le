@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import GameIcon, { SymCouronne, SymGraphe } from './GameIcon';
 import { Vignette } from './Compagnon';
+import IconePixel from './IconePixel';
+import { salonsOuverts } from '../lib/salon';
 
 /**
  * Icône « Nouveautés » de la barre du haut : ouvre un popin mettant en avant les
@@ -10,7 +12,7 @@ import { Vignette } from './Compagnon';
  * marque la version comme vue (mémorisée en localStorage). Bumper `VERSION`
  * réaffiche la pastille après l'ajout d'autres nouveautés.
  */
-const VERSION = 'champion-atlas-badges-pokedle-tempo-stats-ricochet-vestiaire';
+const VERSION = 'champion-atlas-badges-pokedle-tempo-stats-ricochet-vestiaire-salon';
 const CLE = 'game7le:nouveautes-vues';
 
 function dejaVu(): boolean {
@@ -80,6 +82,19 @@ export default function Nouveautes() {
               </button>
             </div>
             <div className="nouveautes-liste">
+              {salonsOuverts && (
+                <Link to="/salon" className="nouveaute-item" onClick={() => setOuvert(false)}>
+                  <span className="nouveaute-ico">
+                    <IconePixel dessin="salon" />
+                  </span>
+                  <span className="nouveaute-txt">
+                    <strong>Les salons</strong>
+                    <span className="muted">
+                      Ouvrez un salon, partagez le lien, et courez en direct les mêmes épreuves.
+                    </span>
+                  </span>
+                </Link>
+              )}
               <Link to="/vestiaire" className="nouveaute-item" onClick={() => setOuvert(false)}>
                 <span className="nouveaute-ico">
                   <Vignette ou="chapeau" id="couronne" cote={32} />

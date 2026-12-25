@@ -20,6 +20,7 @@ import { useBadgeEpingle, useBadgesJoueurs } from '../lib/useBadges';
 import { usePodiumSemaine } from '../lib/useChampion';
 import { useJourCourant } from '../lib/useJour';
 import { usePseudo } from '../lib/usePseudo';
+import { salonsOuverts } from '../lib/salon';
 import { lienRevoir, useRevoyables } from '../lib/useRevoyables';
 
 /** Décalage entre deux cases du tirage dans leur apparition en cascade (cf. CSS). */
@@ -174,6 +175,13 @@ export default function Home() {
             <span className="touche-nom">Classement</span>
             <span className="touche-aide">jour, semaine, mois</span>
           </Link>
+          {salonsOuverts && (
+            <Link to="/salon" className="touche touche-prune touche-large">
+              <IconePixel dessin="salon" />
+              <span className="touche-nom">Salon</span>
+              <span className="touche-aide">la course en direct entre amis</span>
+            </Link>
+          )}
         </div>
 
         <HauteurFluide>

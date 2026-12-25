@@ -44,7 +44,8 @@ export default function APropos() {
       <p>
         Sans compte, seuls partent au serveur votre pseudo, vos temps, l'enregistrement de vos runs,
         votre badge et votre compagnon. Ils sont publics, comme le classement. Votre adresse IP est
-        gardée deux heures au plus, pour bloquer les envois en masse.
+        gardée deux heures au plus, pour bloquer les envois en masse. Dans un salon, votre pseudo,
+        votre compagnon et votre avancée sont montrés à ceux qui y sont ; rien n'en est conservé.
       </p>
       <p>
         Avec un compte, votre adresse e-mail est conservée chez Supabase, qui héberge le classement ;
