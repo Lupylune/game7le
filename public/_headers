@@ -16,3 +16,7 @@
 # revalidate` fait que même la visite qui expire ne l'attend pas.
 /atlas.json
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+# Aperçus de « Comment jouer » : refilmés de loin en loin, sous le même nom.
+/apercus/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

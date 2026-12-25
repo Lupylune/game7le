@@ -52,6 +52,10 @@ npm run atlas     # extend public/atlas.json — Atlas targets pre-resolved agai
 `npm run partage` redraws `public/partage.png`, the link preview (needs `npm run preview` running). Its
 address in `index.html` is absolute and must follow any change of domain.
 
+`npm run apercus [-- ids…]` films the looping previews of `/comment-jouer` into `public/apercus/` (needs `npm run
+preview` and ffmpeg): it solves the real game on a chosen practice seed. A new game needs a scenario in `JEUX` there
+(until then its card simply has no preview), and a changed board needs filming again.
+
 There is no unit test runner — `npm test` is two Playwright scripts (see Testing below). To run
 just one: `node scripts/smoke.mjs` or `node scripts/full-run.mjs` (preview server must be up).
 

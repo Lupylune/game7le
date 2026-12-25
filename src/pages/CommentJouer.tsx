@@ -1,5 +1,6 @@
 import { jeuxDuPool, poolDefi } from '../games';
 import { lundiStr, todayStr } from '../lib/rng';
+import Apercu from '../components/Apercu';
 import GameIcon, { SymEtincelle } from '../components/GameIcon';
 
 export default function CommentJouer() {
@@ -7,7 +8,7 @@ export default function CommentJouer() {
   const JEUX = jeuxDuPool(todayStr());
   const JEUX_DEFI = poolDefi(lundiStr());
   return (
-    <div className="prose">
+    <div className="prose comment-jouer">
       <h1>Comment jouer</h1>
       <p>
         Game7le est un défi quotidien : <strong>7 épreuves consécutives, tirées au sort chaque
@@ -33,20 +34,23 @@ export default function CommentJouer() {
       </ul>
 
       <h2>Les {JEUX.length} mini-jeux du tirage</h2>
-      {JEUX.map((j, i) => (
-        <div className="rule-card" key={j.id}>
-          <h3>
-            {i + 1}. <GameIcon id={j.id} /> {j.nom}
-          </h3>
-          <p>{j.regles}</p>
-          <p className="scoring">
-            {j.scoring}
-            {j.skip
-              ? ` · passer : +${j.skip.penaliteS} s après ${j.skip.apresS} s`
-              : ' · impossible à passer'}
-          </p>
-        </div>
-      ))}
+      <div className="regles-jeux">
+        {JEUX.map((j, i) => (
+          <div className="rule-card" key={j.id}>
+            <Apercu id={j.id} nom={j.nom} />
+            <h3>
+              {i + 1}. <GameIcon id={j.id} /> {j.nom}
+            </h3>
+            <p>{j.regles}</p>
+            <p className="scoring">
+              {j.scoring}
+              {j.skip
+                ? ` · passer : +${j.skip.penaliteS} s après ${j.skip.apresS} s`
+                : ' · impossible à passer'}
+            </p>
+          </div>
+        ))}
+      </div>
 
       <h2>Le défi difficile de la semaine</h2>
       <p>
