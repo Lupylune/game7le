@@ -237,6 +237,17 @@ send goes through `lisJoueur()`. A race is `<RunPage course>`: ordinary run rule
 the others' companions in the scenery: an épreuve is a place, so one sees those on the same épreuve.
 The tab's `sessionStorage` keeps one's identity and race across a reload. Lowest total time wins.
 
+**Watching live** (`direct.ts`, `horloge.ts`, `VueDirect.tsx`, `CadreDirect.tsx`): whoever has finished can
+watch those still racing (eye button on the podium). `Joueur.regarde` says who watches whom, so a racer knows
+their spectator count and sends nothing without one. What travels is a recording's gestures (races are recorded
+in memory for this, never stored), over a separate channel per watched racer, `salon:CODE:direct:ID` — each
+broadcast is billed once per recipient, so never put them on the room's channel. Gestures are numbered: a late
+or reconnected spectator asks for the rest from the number they have. The spectator's board runs about a second
+behind, inside an iframe on `/direct` (`main.tsx` mounts `CadreDirect` instead of `App`) where `Horloge` replaces
+timers, frames and `performance.now()`: catching up plays gestures *and* the game's own delays in order, at once.
+Hence one more rule for games: take time only from those functions, never from CSS animation events or `new Date()`.
+Time and verdict shown are always the racer's, never the replay's.
+
 ### Revoir un run (`src/lib/enregistrement.ts`, `src/components/LecteurRun.tsx`)
 
 A finished run can be watched again — from the results screen (« Revoir mon run »), from

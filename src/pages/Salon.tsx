@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Portrait, Vignette, type Allure } from '../components/Compagnon';
+import IconePixel from '../components/IconePixel';
 import Solutions from '../components/Solutions';
+import VueDirect from '../components/VueDirect';
 import { jeuxCourse, JEUX_PAR_JOUR } from '../games';
 import { jetonLook, lisLook } from '../lib/compagnon';
+import { Emetteur } from '../lib/direct';
 import {
   creeSalon, enCourse, lisCode, PLACES, salonsOuverts, useSalon,
   type Concurrent, type EtatSalon, type Joueur, type Salon as Liaison,
@@ -94,6 +97,12 @@ function situation(j: Concurrent): string {
 function Bandeau({ etat }: { etat: EtatSalon }) {
   return (
     <ol className="salon-bandeau" data-hors-jeu aria-label="Avancée des joueurs">
+      {etat.spectateurs > 0 && (
+        <li className="spectateurs" title={`${etat.spectateurs > 1 ? `${etat.spectateurs} joueurs vous regardent` : 'Un joueur vous regarde'}`}>
+          <IconePixel dessin="oeil" size={20} />
+          <span className="ou">{etat.spectateurs}</span>
+        </li>
+      )}
       {etat.classement.map((j, i) => (
         <li key={j.id} className={`${j.id === etat.moi.id ? 'moi' : ''}${j.present && !j.abandon ? '' : ' absent'}`}>
           <span className="rang">{i + 1}</span>
@@ -107,7 +116,12 @@ function Bandeau({ etat }: { etat: EtatSalon }) {
   );
 }
 
-function Classement({ etat }: { etat: EtatSalon }) {
+/** Les coureurs que je peux regarder : il faut être arrivé soi-même. */
+const aRegarder = (etat: EtatSalon) =>
+  etat.moi.fini ? etat.classement.filter((j) => j.id !== etat.moi.id && j.present && enCourse(j)) : [];
+
+function Classement({ etat, vu, onVoir }: { etat: EtatSalon; vu: string | null; onVoir: (id: string | null) => void }) {
+  const visibles = new Set(aRegarder(etat).map((j) => j.id));
   const { classement, terminee, moi } = etat;
   const premier = classement[0];
   const rang = classement.findIndex((j) => j.id === moi.id) + 1;
@@ -141,7 +155,21 @@ function Classement({ etat }: { etat: EtatSalon }) {
                 <strong>{j.pseudo}</strong>
                 <Etapes j={j} />
               </span>
-              <span className="temps">{situation(j)}</span>
+              <span className="temps">
+                {situation(j)}
+                {visibles.has(j.id) && (
+                  <button
+                    type="button"
+                    className="btn btn-sm salon-oeil"
+                    aria-label={`Regarder ${j.pseudo} jouer`}
+                    title="Regarder en direct"
+                    aria-pressed={vu === j.id}
+                    onClick={() => onVoir(vu === j.id ? null : j.id)}
+                  >
+                    <IconePixel dessin="oeil" size={26} />
+                  </button>
+                )}
+              </span>
             </li>
           );
         })}
@@ -195,6 +223,15 @@ function Attente({ code, salon, etat }: { code: string; salon: Liaison; etat: Et
   const enLigne = etat.liaison === 'dedans';
   const finie = moi.course != null && moi.fini;
   useEffect(() => setSolutions(false), [course?.graine]);
+  // Le joueur regardé en direct ; le dire au salon le fait émettre
+  const [vu, setVu] = useState<string | null>(null);
+  const regarde = finie && course ? etat.classement.find((j) => j.id === vu) : undefined;
+  useEffect(() => salon.regarde(regarde?.id ?? ''), [salon, regarde?.id]);
+  useEffect(() => () => salon.regarde(''), [salon]);
+  const voit = (id: string | null) => {
+    setVu(id);
+    if (id && !regarde) window.scrollTo({ top: 0 });
+  };
 
   // Sous le podium quand il y en a un : la revanche à portée de main
   const action = jeHote ? (
@@ -230,47 +267,52 @@ function Attente({ code, salon, etat }: { code: string; salon: Liaison; etat: Et
       );
 
   return (
-    <div className="prose salon">
-      <h1>Salon</h1>
-      {!enLigne && (
-        <p className="compte-erreur" role="status">
-          {etat.liaison === 'connexion' ? 'Connexion au salon…' : 'Connexion perdue. Nouvel essai en cours…'}
+    <>
+      {regarde && course && (
+        <VueDirect code={code} graine={course.graine} joueur={regarde} coureurs={aRegarder(etat)} onChoix={voit} />
+      )}
+      <div className="prose salon">
+        <h1>Salon</h1>
+        {!enLigne && (
+          <p className="compte-erreur" role="status">
+            {etat.liaison === 'connexion' ? 'Connexion au salon…' : 'Connexion perdue. Nouvel essai en cours…'}
+          </p>
+        )}
+        {course && <Classement etat={etat} vu={regarde?.id ?? null} onVoir={voit} />}
+        {course && action}
+        {finie && terminee && course && (
+          <>
+            <button type="button" className="btn btn-sm" aria-expanded={solutions} onClick={() => setSolutions((v) => !v)}>
+              {solutions ? 'Masquer les solutions' : 'Voir les solutions'}
+            </button>
+            {solutions && <Solutions date={`salon:${course.graine}`} ids={jeuxCourse(course.graine).map((j) => j.id)} onglets />}
+          </>
+        )}
+        <Partage code={code} />
+        <h2>
+          Dans le salon <span className="muted">{joueurs.length} / {PLACES}</span>
+        </h2>
+        <ul className="salon-joueurs">
+          {joueurs.map((j) => {
+            const court = enCourse(j) && j.id !== moi.id;
+            const estPret = j.pret || j.id === hote;
+            return (
+              <li key={j.id} className={`${j.id === moi.id ? 'moi' : ''}${estPret && !court ? ' pret' : ''}`}>
+                <Coureur j={j} allure={court ? 'course' : 'repos'} />
+                <strong>{j.pseudo}</strong>
+                <span className="muted">
+                  {court ? 'en course' : j.id === hote ? 'hôte' : j.pret ? 'prêt·e' : 'en attente'}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        {!course && action}
+        <p className="muted compte-note">
+          <Link to="/salon">Quitter le salon</Link>
         </p>
-      )}
-      {course && <Classement etat={etat} />}
-      {course && action}
-      {finie && terminee && course && (
-        <>
-          <button type="button" className="btn btn-sm" aria-expanded={solutions} onClick={() => setSolutions((v) => !v)}>
-            {solutions ? 'Masquer les solutions' : 'Voir les solutions'}
-          </button>
-          {solutions && <Solutions date={`salon:${course.graine}`} ids={jeuxCourse(course.graine).map((j) => j.id)} onglets />}
-        </>
-      )}
-      <Partage code={code} />
-      <h2>
-        Dans le salon <span className="muted">{joueurs.length} / {PLACES}</span>
-      </h2>
-      <ul className="salon-joueurs">
-        {joueurs.map((j) => {
-          const court = enCourse(j) && j.id !== moi.id;
-          const estPret = j.pret || j.id === hote;
-          return (
-            <li key={j.id} className={`${j.id === moi.id ? 'moi' : ''}${estPret && !court ? ' pret' : ''}`}>
-              <Coureur j={j} allure={court ? 'course' : 'repos'} />
-              <strong>{j.pseudo}</strong>
-              <span className="muted">
-                {court ? 'en course' : j.id === hote ? 'hôte' : j.pret ? 'prêt·e' : 'en attente'}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      {!course && action}
-      <p className="muted compte-note">
-        <Link to="/salon">Quitter le salon</Link>
-      </p>
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -297,6 +339,13 @@ function SalonDe({ code }: { code: string }) {
 
   const onEtape = useCallback<Liaison['etape']>((l, t) => salon?.etape(l, t), [salon]);
   const onFin = useCallback<Liaison['fin']>((l, t) => salon?.fin(l, t), [salon]);
+  // Un émetteur par course ; il se tait tant que personne ne regarde
+  const moiId = etat?.moi.id;
+  const graine = mienne?.graine;
+  const direct = useMemo(() => (graine && moiId ? new Emetteur(code, moiId) : null), [code, moiId, graine]);
+  const spectateurs = etat?.spectateurs ?? 0;
+  useEffect(() => direct?.spectateurs(spectateurs), [direct, spectateurs]);
+  useEffect(() => () => direct?.ferme(), [direct]);
   useEffect(() => {
     if (mienne) window.scrollTo(0, 0);
   }, [mienne?.graine]); // oxlint-disable-line react-hooks/exhaustive-deps
@@ -351,12 +400,12 @@ function SalonDe({ code }: { code: string }) {
       </div>
     );
 
-  if (mienne)
+  if (mienne && direct)
     return (
       <div className="en-salon">
         <RunPage
           key={mienne.graine}
-          course={{ graine: mienne.graine, onEtape, onFin, bandeau: <Bandeau etat={etat} /> }}
+          course={{ graine: mienne.graine, onEtape, onFin, direct, bandeau: <Bandeau etat={etat} /> }}
         />
       </div>
     );

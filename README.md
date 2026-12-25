@@ -186,6 +186,9 @@ remplace une ligne que si le temps est meilleur.
 un salon est un canal Supabase Realtime (accès public, le réglage par défaut), rien n'en est conservé,
 et ces courses ne comptent ni au classement ni pour les badges.
 
+Une fois arrivé, on peut regarder en direct ceux qui courent encore : le bouton en forme d'œil, sur le
+podium, montre leur plateau avec une seconde de retard.
+
 ### Connexion facultative
 
 Se connecter (Google, ou lien reçu par e-mail) réserve un pseudo : la base refuse alors toute

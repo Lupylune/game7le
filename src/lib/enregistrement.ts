@@ -117,6 +117,10 @@ function mods(e: KeyboardEvent): number {
 export interface Enregistreur {
   /** Arrête l'écoute et rend le journal (idempotent). */
   arrete(): JournalEpreuve;
+  /** Gestes notés jusqu'ici : la liste ne fait que s'allonger (cf. `lib/direct`). */
+  readonly ev: readonly Evenement[];
+  /** Temps écoulé depuis le début de l'épreuve (ms). */
+  ecoule(): number;
 }
 
 /**
@@ -225,6 +229,8 @@ export function enregistre(racine: HTMLElement, id: string, reprise: boolean): E
   for (const t of types) window.addEventListener(t, ecoute, opts);
 
   return {
+    ev,
+    ecoule: () => journal?.ms ?? Math.round(performance.now() - t0),
     arrete() {
       if (!journal) {
         for (const t of types) window.removeEventListener(t, ecoute, opts);
@@ -354,6 +360,17 @@ export function rejoue(racine: HTMLElement, e: Evenement) {
   }
   el.dispatchEvent(evt);
 }
+
+/** Un geste venu d'ailleurs, tel que `rejoue` peut le recevoir. */
+export const estEvenement = (v: unknown): v is Evenement =>
+  Array.isArray(v) &&
+  v.length >= 3 &&
+  v.length <= 10 &&
+  Number.isFinite(v[0]) &&
+  v[0] >= 0 &&
+  typeof v[1] === 'string' &&
+  typeof v[2] === 'string' &&
+  v.slice(3).every((x) => Number.isFinite(x) || (typeof x === 'string' && x.length <= MAX_VALEUR));
 
 /**
  * Forme minimale d'un enregistrement (ceux du serveur ne sont pas de

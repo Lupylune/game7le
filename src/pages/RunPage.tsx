@@ -30,6 +30,7 @@ import {
   type Enregistreur,
   type JournalEpreuve,
 } from '../lib/enregistrement';
+import type { Emetteur } from '../lib/direct';
 import { VERDICTS, type Verdict } from '../lib/verdicts';
 import { ambianceLieu, joue } from '../lib/son';
 import { useChronoVisible } from '../lib/usePseudo';
@@ -192,7 +193,7 @@ function SkipControl({
 
 /**
  * Course en salon : les mêmes règles qu'un run, sans rien d'officiel — ni
- * historique, ni classement, ni enregistrement. Elle démarre dès l'affichage et
+ * historique, ni classement, ni relecture. Elle démarre dès l'affichage et
  * rend la main au salon une fois finie.
  */
 export interface CourseEnSalon {
@@ -202,6 +203,8 @@ export interface CourseEnSalon {
   onFin: (lines: GameLine[], totalMs: number) => void;
   /** Où en sont les autres, sous l'en-tête */
   bandeau: ReactNode;
+  /** Reçoit chaque épreuve, pour ceux qui nous regardent */
+  direct: Emetteur;
 }
 
 export default function RunPage({ defi = false, course }: { defi?: boolean; course?: CourseEnSalon }) {
@@ -467,6 +470,7 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
       // La somme des lignes égale ainsi la réserve affichée près du chrono.
       const ligne: GameLine = { ...line, ms: Math.round(dureeMs), adjustMs: gameAdjustRef.current };
       const journal = enregRef.current?.arrete();
+      course?.direct.termine(ligne);
       if (journauxRef.current) {
         journauxRef.current = [
           ...journauxRef.current,
@@ -514,15 +518,22 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
   // les transitions). Une épreuve reprise après interruption repart de zéro :
   // son journal aussi, marqué comme tel.
   const enJeu = phase === 'playing' && !trans;
+  const direct = course?.direct;
   useEffect(() => {
-    if (!enJeu || !zoneRef.current || graine) return;
+    if (!enJeu || !zoneRef.current) return;
     const e = enregistre(zoneRef.current, jeu.id, gameOffsetRef.current > 0);
     enregRef.current = e;
+    direct?.commence({
+      i: index,
+      enreg: e,
+      avant: Math.max(0, performance.now() - startRef.current - pausedRef.current),
+      reserve: adjustRef.current,
+    });
     return () => {
       e.arrete();
       if (enregRef.current === e) enregRef.current = null;
     };
-  }, [enJeu, index, jeu.id, graine]);
+  }, [enJeu, index, jeu.id, direct]);
 
   // Atlas dépend de trois hôtes tiers (CDN des libs, API d'imagerie, tuiles
   // OSM) : on ouvre les connexions dès l'écran d'intro, donc avant même le

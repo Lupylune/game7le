@@ -6402,3 +6402,98 @@ body {
     width: 9px;
   }
 }
+/* ===== Le direct : regarder un joueur finir sa course ===== */
+.salon-podium .temps {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.salon-oeil {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 var(--sp-2);
+}
+.salon-oeil[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.salon-bandeau .spectateurs {
+  flex-grow: 0;
+  color: var(--accent);
+}
+.direct {
+  position: relative;
+  /* un écran entier : le salon, dessous, ne saute pas entre plateau et bilan */
+  min-height: calc(100dvh - 90px);
+  margin-bottom: var(--sp-6);
+}
+.direct .salon-bandeau li {
+  padding: 0;
+}
+.direct .salon-bandeau button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 var(--sp-3);
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.direct .moi .sym-pixel {
+  color: var(--accent);
+}
+.direct-message {
+  margin: 0 auto;
+  padding: var(--sp-6) var(--sp-4);
+  max-width: 560px;
+  background: #0a1119d9;
+  border: 2px solid var(--trait);
+  text-align: center;
+}
+/* Le plateau sort de la colonne, comme en jeu. Rien à y toucher. */
+.direct-cadre {
+  display: block;
+  width: 100vw;
+  max-width: none;
+  height: 260px;
+  margin-inline: calc(50% - 50vw);
+  border: 0;
+  color-scheme: dark;
+  pointer-events: none;
+}
+/* Caché, mais à sa place et à sa taille : les gestes y visent des points de l'écran */
+.direct-cadre.cache {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+}
+/* Dans le cadre : la page n'est que l'épreuve, sur le décor de celle du salon */
+.cadre-direct {
+  overflow: hidden;
+  color-scheme: dark;
+}
+.cadre-direct,
+.cadre-direct body {
+  min-height: 0;
+  background: transparent;
+}
+.cadre-direct-boite {
+  width: min(100vw - 2 * var(--sp-4), 860px);
+  min-height: calc(var(--direct-h, 220px) + 40px);
+  margin-inline: auto;
+  padding-bottom: var(--sp-4);
+}
+.cadre-direct .game-area {
+  --jeu-h: var(--direct-h);
+}
+@media (max-width: 560px) {
+  .salon-podium .temps {
+    gap: var(--sp-2);
+  }
+}

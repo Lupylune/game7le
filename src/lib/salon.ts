@@ -45,6 +45,8 @@ export interface Joueur {
   total: number;
   fini: boolean;
   abandon: boolean;
+  /** Arrivé, il regarde ce joueur finir (`lib/direct`) ; vide sinon */
+  regarde: string;
 }
 
 export type Liaison = 'connexion' | 'dedans' | 'coupee' | 'plein';
@@ -65,6 +67,8 @@ export interface EtatSalon {
   classement: Concurrent[];
   /** Plus personne ne court */
   terminee: boolean;
+  /** Combien me regardent jouer */
+  spectateurs: number;
 }
 
 /* ===== Codes ===== */
@@ -99,7 +103,7 @@ const cle = (code: string) => `game7le:salon:${code}`;
 function neuf(): Joueur {
   return {
     id: tire('0123456789abcdef', 16), v: 0, pseudo: '', look: '', createur: false, arrivee: Date.now(),
-    pret: false, course: null, bilan: '', total: 0, fini: false, abandon: false,
+    pret: false, course: null, bilan: '', total: 0, fini: false, abandon: false, regarde: '',
   };
 }
 function ecris(code: string, m: Memoire) {
@@ -149,6 +153,7 @@ export function lisJoueur(x: unknown): Joueur | null {
     total: Math.max(0, nombre(j.total)),
     fini: j.fini === true,
     abandon: j.abandon === true,
+    regarde: texte(j.regarde, 32),
   };
 }
 
@@ -208,7 +213,7 @@ export class Salon {
     this.code = code;
     this.signale = signale;
     const m = relis(code);
-    this.moi = { ...m.moi, pseudo, look, pret: false };
+    this.moi = { ...m.moi, pseudo, look, pret: false, regarde: '' };
     if (this.moi.course) {
       this.suivie = this.moi.course;
       for (const j of m.vus) if (memeCourse(j.course, this.suivie)) this.vus.set(j.id, j);
@@ -254,6 +259,10 @@ export class Salon {
   abandonne() {
     if (enCourse(this.moi)) this.publie({ abandon: true });
   }
+  /** Seul un arrivé regarde les autres : leurs grilles sont aussi celles des coureurs. */
+  regarde(id: string) {
+    if (id !== this.moi.regarde && (id === '' || this.moi.fini)) this.publie({ regarde: id });
+  }
   renomme(pseudo: string, look: string) {
     if (pseudo !== this.moi.pseudo || look !== this.moi.look) this.publie({ pseudo, look });
   }
@@ -285,6 +294,9 @@ export class Salon {
       course: c,
       classement,
       terminee: classement.every((j) => j.fini || j.abandon || !j.present),
+      spectateurs: enCourse(this.moi)
+        ? classement.filter((j) => j.present && j.fini && j.regarde === this.moi.id).length
+        : 0,
     };
   }
 
@@ -317,7 +329,7 @@ export class Salon {
 
   private rejoint(c: Course) {
     this.suis(c);
-    this.publie({ course: c, pret: false, bilan: '', total: 0, fini: false, abandon: false });
+    this.publie({ course: c, pret: false, bilan: '', total: 0, fini: false, abandon: false, regarde: '' });
   }
 
   private recoit(x: unknown): void {
