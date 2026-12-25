@@ -183,18 +183,17 @@ export default function Home() {
               <span className="touche-aide">la course en direct entre amis</span>
             </Link>
           )}
-          <Link to="/illimite" className="touche touche-ardoise">
-            <IconePixel dessin="infini" size={36} />
-            <span className="touche-nom">Illimité</span>
-            <span className="touche-aide">
-              {illimiteEnCours() ? 'reprendre le run en cours' : '7 épreuves au hasard, à volonté'}
-            </span>
-          </Link>
-          <Link to="/vestiaire" className="touche touche-ambre">
-            <IconePixel dessin="habit" />
-            <span className="touche-nom">Vestiaire</span>
-            <span className="touche-aide">habillez votre compagnon</span>
-          </Link>
+          <nav className="touches-discretes" aria-label="Autour du jeu">
+            <Link to="/illimite">
+              <IconePixel dessin="infini" size={22} />
+              Illimité
+              {illimiteEnCours() && <span className="en-cours">en cours</span>}
+            </Link>
+            <Link to="/vestiaire">
+              <IconePixel dessin="habit" size={16} />
+              Vestiaire
+            </Link>
+          </nav>
         </div>
 
         <HauteurFluide>

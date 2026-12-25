@@ -6220,15 +6220,40 @@ body {
   --tranche: #4a3863;
   --encre: #f4eefb;
 }
-.touche-ardoise {
-  --fond: #3f5a86;
-  --tranche: #263a5c;
-  --encre: #eef3fb;
+/* Sous les grandes touches, une barre sombre qui ne leur dispute pas le regard */
+.touches-discretes {
+  display: flex;
+  grid-column: 1 / -1;
+  background: #15222df2;
+  border: 1px solid var(--trait);
 }
-.touche-ambre {
-  --fond: #a8672c;
-  --tranche: #6d3f16;
-  --encre: #fff5e6;
+.touches-discretes a {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: 48px;
+  padding: 0 var(--sp-2);
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: #efe3cb;
+}
+.touches-discretes a + a {
+  border-left: 1px solid var(--border);
+}
+.touches-discretes a:hover {
+  background: #22333f;
+}
+.touches-discretes .en-cours {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--accent);
 }
 .illimite-pied {
   display: flex;
