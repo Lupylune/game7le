@@ -6644,6 +6644,38 @@ body:has(.run-header) .version-perimee {
 .apercu:hover .apercu-marche {
   background: #0a111933;
 }
+/* Le film en grand : aussi large que la fenêtre le permet, sans rien couper en hauteur */
+.apercu-modal {
+  width: min(960px, 100%, (100dvh - 130px) * 4 / 3);
+  padding: var(--sp-3);
+  background: #101a24;
+  border: 2px solid var(--sable);
+  box-shadow: var(--ombre-3);
+  animation: modal-in 0.25s var(--ease-sortie);
+}
+.apercu-modal header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+.apercu-modal h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  font-size: 1.5rem;
+}
+.apercu-modal h2 .gicon {
+  color: var(--accent);
+}
+.apercu-modal > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #15222d center / cover;
+}
 @media (max-width: 640px) {
   .regles-jeux {
     grid-template-columns: minmax(0, 1fr);

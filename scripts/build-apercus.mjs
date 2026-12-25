@@ -24,7 +24,8 @@ import { build } from 'rolldown';
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const SORTIE = join(RACINE, 'public/apercus');
 const SITE = 'http://localhost:4183';
-const [L, H] = [480, 360];
+const [L, H] = [480, 360]; // l'image fixe, dans la page
+const NET = 2; // le film s'ouvre en grand : deux fois plus de points
 const FOND = '#15222d';
 const TENUE_S = 1.8; // dernière image, avant de reprendre au début
 const tmp = mkdtempSync(join(tmpdir(), 'apercus-'));
@@ -561,8 +562,8 @@ function maquetteAtlas(monde) {
 
 const nav = await chromium.launch();
 
-async function contexte() {
-  const ctx = await nav.newContext({ viewport: { width: 960, height: 960 }, deviceScaleFactor: 1 });
+async function contexte(densite = 1) {
+  const ctx = await nav.newContext({ viewport: { width: 960, height: 960 }, deviceScaleFactor: densite });
   if (process.env.POLICES) {
     const F = { 'Pixelify Sans': ['pixelify-sans', 600], 'IBM Plex Mono': ['ibm-plex-mono', 500], 'Press Start 2P': ['press-start-2p', 400], Silkscreen: ['silkscreen', 400] };
     const css = Object.entries(F)
@@ -636,7 +637,7 @@ async function filmeJeu(id, j) {
   let h = j.hauteur ? l * j.hauteur : Math.max(...boites.map((b) => b.bottom)) + 12 - y0;
   if (l / h < L / H) ((x0 -= ((h * L) / H - l) / 2), (l = (h * L) / H));
   else ((y0 -= j.hauteur ? 0 : ((l * H) / L - h) / 2), (h = (l * H) / L));
-  const clip = { x: x0, y: y0, width: l, height: h, scale: 1 };
+  const clip = { x: x0, y: y0, width: l, height: h, scale: Math.max(1, (L * NET) / l) };
 
   const cdp = await ctx.newCDPSession(page);
   const images = [];
@@ -662,7 +663,7 @@ async function filmeJeu(id, j) {
 }
 
 async function filmeMaquette() {
-  const ctx = await contexte();
+  const ctx = await contexte(NET);
   page = await ctx.newPage();
   await page.setViewportSize({ width: L, height: H });
   await page.goto(`${SITE}/parametres`); // pour les polices du site
@@ -678,7 +679,8 @@ async function filmeMaquette() {
   return { images, reussi: 'maquette' };
 }
 
-function monte(id, images, part = 0.6) {
+/** `net` : sans perte, pour des aplats où la compression laisserait des traînées. */
+function monte(id, images, part = 0.6, net = false) {
   const dossier = join(tmp, id);
   mkdirSync(dossier);
   // les images identiques se fondent en une seule, plus longue
@@ -691,12 +693,12 @@ function monte(id, images, part = 0.6) {
   });
   const fin = join(dossier, `${String(gardees.length - 1).padStart(4, '0')}.png`);
   writeFileSync(join(dossier, 'liste.txt'), `${liste.join('\n')}\nfile '${fin}'\n`);
-  const cadre = `scale=${L}:${H}:flags=lanczos`;
+  const cadre = (k) => `scale=${L * k}:${H * k}:flags=lanczos`;
   const ff = (...a) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...a]);
-  ff('-f', 'concat', '-safe', '0', '-i', join(dossier, 'liste.txt'), '-vf', cadre, '-fps_mode', 'vfr',
-    '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', '72', '-compression_level', '6', '-loop', '0', join(SORTIE, `${id}.webp`));
+  ff('-f', 'concat', '-safe', '0', '-i', join(dossier, 'liste.txt'), '-vf', cadre(NET), '-fps_mode', 'vfr',
+    '-c:v', 'libwebp_anim', '-lossless', net ? '1' : '0', '-q:v', '72', '-compression_level', '6', '-loop', '0', join(SORTIE, `${id}.webp`));
   const fixe = join(dossier, `${String(Math.floor(gardees.length * part)).padStart(4, '0')}.png`);
-  ff('-i', fixe, '-vf', cadre, '-frames:v', '1', '-c:v', 'libwebp', '-q:v', '80', join(SORTIE, `${id}-fixe.webp`));
+  ff('-i', fixe, '-vf', cadre(1), '-frames:v', '1', '-c:v', 'libwebp', '-q:v', '80', join(SORTIE, `${id}-fixe.webp`));
   return { n: gardees.length, s: images.at(-1).t / 1000 + TENUE_S, ko: Math.round(readFileSync(join(SORTIE, `${id}.webp`)).length / 1024) };
 }
 
@@ -704,7 +706,7 @@ const voulus = process.argv.slice(2);
 for (const [id, j] of Object.entries(JEUX)) {
   if (voulus.length && !voulus.includes(id)) continue;
   const { images, reussi } = j.maquette ? await filmeMaquette() : await filmeJeu(id, j);
-  const r = monte(id, images, j.fixe);
+  const r = monte(id, images, j.fixe, j.maquette);
   console.log(`${id.padEnd(11)} ${reussi.trim().padEnd(11)} ${r.n} images, ${r.s.toFixed(1)} s, ${r.ko} ko`);
 }
 await nav.close();
