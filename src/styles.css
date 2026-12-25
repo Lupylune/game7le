@@ -6186,3 +6186,30 @@ input[readonly] {
     display: inline;
   }
 }
+
+/* ===== Barre de défilement =====
+   La page se mesure sur toute la fenêtre, barre comprise : quand elle apparaît
+   (solutions, détail d'un run…), elle se pose sur le bord droit au lieu de
+   rétrécir la page, et rien ne se décale. */
+html {
+  overflow-x: hidden;
+}
+/* `clip` et non `hidden` : ce qui passe sous la barre n'est pas défilable, et
+   l'en-tête collant garde la fenêtre pour repère */
+body {
+  overflow-x: clip;
+}
+.page {
+  width: 100vw;
+}
+.scene,
+.modal-overlay {
+  right: auto;
+  width: 100vw;
+}
+/* À la souris, la barre a une largeur : les boutons du haut lui laissent la place */
+@media (hover: hover) and (pointer: fine) {
+  .top-bar {
+    padding-right: calc(var(--sp-4) + 12px);
+  }
+}
