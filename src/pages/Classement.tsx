@@ -20,6 +20,7 @@ import { usePodiumSemaine } from '../lib/useChampion';
 import { usePseudo } from '../lib/usePseudo';
 import { lienRevoir, useRevoyables } from '../lib/useRevoyables';
 import BalleDeFoin from '../components/BalleDeFoin';
+import Pagination from '../components/Pagination';
 import LigneClassement from '../components/LigneClassement';
 
 type Onglet = 'jour' | 'semaine' | 'mois' | 'general' | 'defi';
@@ -76,6 +77,9 @@ const ONGLETS: {
   },
 ];
 
+/** Lignes par page ; en deçà, pas de pagination. */
+const PAR_PAGE = 25;
+
 /** Classements déjà lus : y revenir est immédiat, le temps qu'ils se rafraîchissent */
 const dejaLus = new Map<string, Board>();
 
@@ -109,7 +113,8 @@ export default function Classement() {
   }, [agregat, historique, onglet, semaine, date]);
   const myRun = onglet === 'defi' ? myDefi : myRunJour;
   const aCouru = agregat ? mesRunsAgreges.length > 0 : !!myRun;
-  const badges = useBadgesJoueurs(board ? board.entries.map((e) => e.pseudo) : []);
+  const [pageVoulue, setPage] = useState(0);
+  useEffect(() => setPage(0), [onglet]);
   const podium = usePodiumSemaine();
   const monBadge = useBadgeEpingle(pseudo);
 
@@ -120,14 +125,14 @@ export default function Classement() {
     if (lu) setVue({ onglet: demande, board: lu });
     const promesse =
       demande === 'defi'
-        ? classementDefi(lundi, 100)
+        ? classementDefi(lundi, Infinity)
         : demande === 'semaine'
-          ? classementSemaine(date, 100)
+          ? classementSemaine(date, Infinity)
           : demande === 'mois'
-            ? classementMois(date, 100)
+            ? classementMois(date, Infinity)
             : demande === 'general'
-              ? classementGeneral(100)
-              : classementJour(date, 100);
+              ? classementGeneral(Infinity)
+              : classementJour(date, Infinity);
     promesse.then((b) => {
       dejaLus.set(cle, b);
       if (vivant) setVue({ onglet: demande, board: b });
@@ -141,6 +146,47 @@ export default function Classement() {
   // n'apparaît que sur eux, plutôt que de mener à « pas d'enregistrement ».
   const dateRevoir = onglet === 'defi' ? lundi : onglet === 'jour' ? date : null;
   const revoyables = useRevoyables(dateRevoir, onglet === 'defi', pseudo);
+
+  let all: Entry[] = (board?.entries ?? []).map((e) => ({ ...e, me: e.pseudo === pseudo }));
+  // Si l'utilisateur a couru mais n'apparaît pas (peloton simulé, ou sync
+  // Supabase absente/échouée), on l'ajoute depuis son historique local — pour
+  // les périodes, en agrégeant ses runs comme le font les classements agrégés.
+  const monEntree: Entry | null = agregat
+    ? mesRunsAgreges.length > 0
+      ? {
+          pseudo,
+          ms: mesRunsAgreges.reduce((s, r) => s + r.totalMs, 0) / mesRunsAgreges.length,
+          jours: mesRunsAgreges.length,
+          flawless: mesRunsAgreges.every((r) => r.flawless),
+          ...(onglet === 'semaine'
+            ? {
+                semaine: [...mesRunsAgreges]
+                  .sort((x, y) => x.date.localeCompare(y.date))
+                  .map((r) => ({ date: r.date, ms: r.totalMs, flawless: r.flawless })),
+              }
+            : {
+                periode: [...mesRunsAgreges]
+                  .sort((x, y) => x.totalMs - y.totalMs)
+                  .slice(0, DETAIL_MAX)
+                  .map((r) => ({ date: r.date, ms: r.totalMs, flawless: r.flawless })),
+              }),
+          me: true,
+        }
+      : null
+    : myRun
+      ? { pseudo, ms: myRun.totalMs, flawless: myRun.flawless, lines: myRun.lines, me: true }
+      : null;
+  if (board && monEntree && !all.some((e) => e.me)) {
+    all = [...all, monEntree].sort(agregat ? compareAgrege : (x, y) => x.ms - y.ms);
+  }
+
+  const pages = Math.max(1, Math.ceil(all.length / PAR_PAGE));
+  const page = Math.min(pageVoulue, pages - 1);
+  const debut = page * PAR_PAGE;
+  const visibles = all.slice(debut, debut + PAR_PAGE);
+  const monRang = all.findIndex((e) => e.me);
+  const maPage = monRang < 0 ? page : Math.floor(monRang / PAR_PAGE);
+  const badges = useBadgesJoueurs(visibles.map((e) => e.pseudo));
 
   const infos = ONGLETS.find((o) => o.id === onglet)!;
 
@@ -173,39 +219,6 @@ export default function Classement() {
     );
   }
 
-  let all: Entry[] = board.entries.map((e) => ({ ...e, me: e.pseudo === pseudo }));
-  // Si l'utilisateur a couru mais n'apparaît pas (peloton simulé, ou sync
-  // Supabase absente/échouée), on l'ajoute depuis son historique local — pour
-  // les périodes, en agrégeant ses runs comme le font les classements agrégés.
-  const monEntree: Entry | null = agregat
-    ? mesRunsAgreges.length > 0
-      ? {
-          pseudo,
-          ms: mesRunsAgreges.reduce((s, r) => s + r.totalMs, 0) / mesRunsAgreges.length,
-          jours: mesRunsAgreges.length,
-          flawless: mesRunsAgreges.every((r) => r.flawless),
-          ...(onglet === 'semaine'
-            ? {
-                semaine: [...mesRunsAgreges]
-                  .sort((x, y) => x.date.localeCompare(y.date))
-                  .map((r) => ({ date: r.date, ms: r.totalMs, flawless: r.flawless })),
-              }
-            : {
-                periode: [...mesRunsAgreges]
-                  .sort((x, y) => x.totalMs - y.totalMs)
-                  .slice(0, DETAIL_MAX)
-                  .map((r) => ({ date: r.date, ms: r.totalMs, flawless: r.flawless })),
-              }),
-          me: true,
-        }
-      : null
-    : myRun
-      ? { pseudo, ms: myRun.totalMs, flawless: myRun.flawless, lines: myRun.lines, me: true }
-      : null;
-  if (monEntree && !all.some((e) => e.me)) {
-    all = [...all, monEntree].sort(agregat ? compareAgrege : (x, y) => x.ms - y.ms);
-  }
-
   return (
     <div className="lb" style={{ marginTop: 0 }} aria-busy={demande !== onglet}>
       <h2>{infos.titre}</h2>
@@ -216,12 +229,13 @@ export default function Classement() {
         </p>
       )}
       {all.length === 0 && <BalleDeFoin />}
-      <ol className="mt-4" key={onglet}>
-        {all.map((e, i) => (
+      <ol className="mt-4" key={`${onglet}-${page}`} start={debut + 1}>
+        {visibles.map((e, i) => (
           <LigneClassement
             key={`${e.pseudo}-${i}`}
             e={{ ...e, badge: e.me ? monBadge || undefined : badges[e.pseudo] ?? e.badge }}
-            rank={i + 1}
+            rank={debut + i + 1}
+            place={i}
             deverrouille={aCouru}
             podium={podium}
             profil={board.reel || !!e.me}
@@ -238,6 +252,21 @@ export default function Classement() {
           />
         ))}
       </ol>
+      {pages > 1 && (
+        <Pagination
+          titre={`${debut + 1} – ${debut + visibles.length}`}
+          detail={`sur ${all.length} joueurs`}
+          avant={page > 0 ? { libelle: 'Page précédente', va: () => setPage(page - 1) } : null}
+          apres={page < pages - 1 ? { libelle: 'Page suivante', va: () => setPage(page + 1) } : null}
+          remonte
+        />
+      )}
+      {maPage !== page && (
+        <button type="button" className="btn btn-sm lb-ma-place" onClick={() => setPage(maPage)}>
+          Ma place : {monRang + 1}
+          {monRang === 0 ? 'er' : 'e'}
+        </button>
+      )}
       {(!board.reel || all.length > 0) && (
         <p className="note">
           {board.reel

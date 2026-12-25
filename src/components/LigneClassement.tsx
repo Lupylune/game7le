@@ -22,6 +22,7 @@ import SplitsSemaine from './SplitsSemaine';
 export default function LigneClassement({
   e,
   rank,
+  place,
   deverrouille = true,
   messageVerrou,
   podium,
@@ -30,6 +31,8 @@ export default function LigneClassement({
 }: {
   e: Entry;
   rank: number;
+  /** Rang dans la page affichée (cascade d'apparition), si la liste ne commence pas au premier */
+  place?: number;
   deverrouille?: boolean;
   messageVerrou?: string;
   /** Podium de la semaine passée : effet spécial (or/argent/bronze) sur ces pseudos. */
@@ -142,7 +145,7 @@ export default function LigneClassement({
   return (
     <li
       className={`row${e.me ? ' me' : ''}${ouvert ? ' open' : ''}`}
-      style={{ '--i': rank - 1 } as CSSProperties}
+      style={{ '--i': place ?? rank - 1 } as CSSProperties}
     >
       {/* Toute la ligne déplie le détail, mais le pseudo est un lien : un lien
           ne pouvant pas vivre dans un bouton, le bouton est tendu sous la ligne

@@ -6547,3 +6547,58 @@ body {
     gap: var(--sp-2);
   }
 }
+/* ===== Pages d'une liste ===== */
+/* remontée en tête de liste : sous la barre du haut, pas derrière */
+.lb,
+.prose {
+  scroll-margin-top: 76px;
+}
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-block: var(--sp-4);
+}
+.pagination .btn {
+  min-width: 48px;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+.pagination > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.pagination strong::first-letter {
+  text-transform: uppercase;
+}
+.pagination strong {
+  display: inline-block;
+}
+.lb-ma-place {
+  display: block;
+  margin: 0 auto var(--sp-3);
+}
+/* ===== Page restée ouverte sur une ancienne version ===== */
+.version-perimee {
+  position: fixed;
+  right: var(--sp-4);
+  bottom: var(--sp-4);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  max-width: calc(100vw - 2 * var(--sp-4));
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  background: #15222d;
+  border: 2px solid var(--accent);
+  box-shadow: 0 4px 0 #04070b80;
+  font-size: var(--text-sm);
+}
+/* jamais pendant une épreuve : recharger la ferait recommencer */
+body:has(.run-header) .version-perimee {
+  display: none;
+}

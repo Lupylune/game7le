@@ -220,6 +220,11 @@ Notable mechanics:
   overwrites the live run, so the daily leaderboard, streak and profile stats (live-only) reflect
   first attempts.
 
+### Stale tabs (`src/lib/version.ts`)
+
+`Layout` compares the hashed entry file name with the one `/` announces (on navigation, on return to the tab, every
+10 min; at most once a minute) and offers a reload when they differ, never during an épreuve. No-op in dev.
+
 ### Rooms (`src/lib/salon.ts`, `src/pages/Salon.tsx`, `/salon/:code`)
 
 A live race between friends (up to `PLACES`), no database: a room is a Supabase Realtime public channel
@@ -392,7 +397,7 @@ Supabase-set `x-forwarded-for` header, tracked in the RLS-private `quota_ip` tab
 2h): max 20 submissions and 5 new pseudos per IP per hour — dimensioned so a whole household of
 legitimate players never hits it (a real run takes minutes) while making scripted spam floods
 ineffective. `supabase/cleanup.sql` is the rerunnable purge script (same criteria as the
-validation) used after the 2026-07-18 pollution incidents.
+validation) used after the 2026-07-18 pollution incidents; its two game lists must gain every new id too, or it deletes valid runs.
 
 Recordings go to a third table, `replays(pseudo, date, defi, total_ms, data)`, through the
 `submit_replay()` RPC, called by `syncEnregistrement()` **after** `syncRun()`: only a live run

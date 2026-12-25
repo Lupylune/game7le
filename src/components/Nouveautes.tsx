@@ -7,12 +7,12 @@ import { salonsOuverts } from '../lib/salon';
 
 /**
  * Icône « Nouveautés » de la barre du haut : ouvre un popin mettant en avant les
- * dernières fonctionnalités (Ricochet, statistiques, champion de la semaine, Atlas, Pokédle, badges).
+ * dernières fonctionnalités (illimité, salons et leur direct, vestiaire, statistiques…).
  * Une pastille signale les nouveautés non encore vues ; l'ouverture du popin
  * marque la version comme vue (mémorisée en localStorage). Bumper `VERSION`
  * réaffiche la pastille après l'ajout d'autres nouveautés.
  */
-const VERSION = 'champion-atlas-badges-pokedle-tempo-stats-ricochet-vestiaire-salon';
+const VERSION = 'champion-atlas-badges-pokedle-stats-ricochet-vestiaire-salon-direct-illimite';
 const CLE = 'game7le:nouveautes-vues';
 
 function dejaVu(): boolean {
@@ -82,6 +82,17 @@ export default function Nouveautes() {
               </button>
             </div>
             <div className="nouveautes-liste">
+              <Link to="/illimite" className="nouveaute-item" onClick={() => setOuvert(false)}>
+                <span className="nouveaute-ico">
+                  <IconePixel dessin="infini" size={30} />
+                </span>
+                <span className="nouveaute-txt">
+                  <strong>Le mode illimité</strong>
+                  <span className="muted">
+                    Sept épreuves au hasard, autant de fois que vous voulez, sans toucher au classement.
+                  </span>
+                </span>
+              </Link>
               {salonsOuverts && (
                 <Link to="/salon" className="nouveaute-item" onClick={() => setOuvert(false)}>
                   <span className="nouveaute-ico">
@@ -90,7 +101,8 @@ export default function Nouveautes() {
                   <span className="nouveaute-txt">
                     <strong>Les salons</strong>
                     <span className="muted">
-                      Ouvrez un salon, partagez le lien, et courez en direct les mêmes épreuves.
+                      Courez à plusieurs les mêmes épreuves. Une fois arrivé, l'œil montre en direct le
+                      plateau de ceux qui jouent encore.
                     </span>
                   </span>
                 </Link>
@@ -127,17 +139,6 @@ export default function Nouveautes() {
                   <span className="muted">
                     Un nouveau mini-jeu : les robots glissent jusqu'au premier obstacle, amenez le
                     bon sur sa cible en un minimum de coups.
-                  </span>
-                </span>
-              </Link>
-              <Link to="/entrainement/tempo" className="nouveaute-item" onClick={() => setOuvert(false)}>
-                <span className="nouveaute-ico">
-                  <GameIcon id="tempo" size={26} />
-                </span>
-                <span className="nouveaute-txt">
-                  <strong>Tempo</strong>
-                  <span className="muted">
-                    Un nouveau mini-jeu : cinq durées pulsent, reproduisez-les de mémoire.
                   </span>
                 </span>
               </Link>

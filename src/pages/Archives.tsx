@@ -1,30 +1,55 @@
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { LANCEMENT, todayStr } from '../lib/rng';
 import { formatDateFr, formatMs } from '../lib/time';
 import { meilleurParDate } from '../lib/stats';
 import { useHistorique } from '../lib/useHistorique';
 import { usePseudo } from '../lib/usePseudo';
+import Pagination from '../components/Pagination';
 import { SymEtincelle } from '../components/GameIcon';
 import { joursEnregistres } from '../lib/enregistrement';
 
-function listDates(): string[] {
-  const out: string[] = [];
+/** Jours d'un mois `AAAA-MM`, du plus récent au plus ancien, bornés au jeu. */
+function joursDuMois(mois: string, today: string): string[] {
+  const [a, m] = mois.split('-').map(Number);
   // Arithmétique en UTC : indépendante du fuseau du navigateur.
-  const d = new Date(`${todayStr()}T00:00:00Z`);
-  for (;;) {
-    const key = d.toISOString().slice(0, 10);
-    if (key < LANCEMENT) break;
-    out.push(key);
-    d.setUTCDate(d.getUTCDate() - 1);
-  }
-  return out;
+  const n = new Date(Date.UTC(a, m, 0)).getUTCDate();
+  return Array.from({ length: n }, (_, i) => `${mois}-${String(n - i).padStart(2, '0')}`).filter(
+    (d) => d >= LANCEMENT && d <= today,
+  );
 }
+
+const decale = (mois: string, de: number) => {
+  const [a, m] = mois.split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1 + de, 1)).toISOString().slice(0, 7);
+};
+
+const nomMois = (mois: string) =>
+  new Date(`${mois}-01T00:00:00Z`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 export default function Archives() {
   // Meilleur temps par jour, direct ou archive confondus.
   const runs = meilleurParDate(useHistorique(usePseudo()));
   const today = todayStr();
   const enregistres = joursEnregistres();
+  // Un mois par page, dans l'URL : revenir d'un jour rejoué retrouve le sien
+  const [params, setParams] = useSearchParams();
+  const [premier, dernier] = [LANCEMENT.slice(0, 7), today.slice(0, 7)];
+  const demande = params.get('mois') ?? '';
+  const mois = /^\d{4}-(0[1-9]|1[0-2])$/.test(demande) && demande >= premier && demande <= dernier ? demande : dernier;
+  const jours = joursDuMois(mois, today);
+  const va = (de: number) => {
+    const m = decale(mois, de);
+    setParams(m === dernier ? {} : { mois: m }, { replace: true });
+  };
+  const pages = (haut: boolean) => (
+    <Pagination
+      titre={nomMois(mois)}
+      detail={haut ? `${jours.filter((d) => runs[d]).length} joués sur ${jours.length}` : undefined}
+      avant={mois > premier ? { libelle: 'Mois précédent', va: () => va(-1) } : null}
+      apres={mois < dernier ? { libelle: 'Mois suivant', va: () => va(1) } : null}
+      remonte={!haut}
+    />
+  );
 
   return (
     <div className="prose" style={{ maxWidth: 560 }}>
@@ -34,8 +59,9 @@ export default function Archives() {
         Les temps d'archive sont conservés (le meilleur
         temps par jour) mais seule la course du jour compte pour la série.
       </p>
-      <ul className="archive-list">
-        {listDates().map((date) => {
+      {pages(true)}
+      <ul className="archive-list" key={mois}>
+        {jours.map((date) => {
           const run = runs[date];
           return (
             <li key={date}>
@@ -66,6 +92,7 @@ export default function Archives() {
           );
         })}
       </ul>
+      {pages(false)}
     </div>
   );
 }

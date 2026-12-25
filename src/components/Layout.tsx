@@ -7,6 +7,7 @@ import { loadSettings, saveSettings } from '../lib/storage';
 import { usePseudo, useSonActif } from '../lib/usePseudo';
 import { useApparence } from '../lib/useApparence';
 import { useBadgeEpingle } from '../lib/useBadges';
+import { useVersionPerimee } from '../lib/version';
 import Compte, { BoutonCompte } from './Compte';
 import Nouveautes from './Nouveautes';
 import PseudoModal from './PseudoModal';
@@ -39,6 +40,7 @@ export default function Layout() {
   useRevelations(contenuRef, pathname);
   useLueur();
   const son = useSonActif();
+  const perimee = useVersionPerimee(pathname);
   useEffect(() => brancheSon(), []);
   return (
     <div className="page">
@@ -78,6 +80,14 @@ export default function Layout() {
           </Link>
         </div>
       </header>
+      {perimee && (
+        <p className="version-perimee" role="status">
+          Une nouvelle version du site est en ligne.
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => window.location.reload()}>
+            Recharger
+          </button>
+        </p>
+      )}
       <main className="content" ref={contenuRef}>
         <div className="page-entree" key={pathname}>
           <Outlet />

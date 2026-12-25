@@ -8,6 +8,11 @@
 -- les runs de l'ancien format (lines sans champ ms), tous soumis sous des
 -- pseudos de test (Jesuisfaker, test, Testeur…).
 
+--
+-- Les listes de jeux de l'étape 2 suivent celles de submit_run() (v_ids,
+-- v_ids_defi) : un id oublié ici efface des runs valables. Dans le doute,
+-- remplacer d'abord `commit` par `rollback` et lire les totaux.
+
 begin;
 
 -- 1. Date hors plage (avant lancement ou dans le futur), total aberrant, ou
@@ -18,8 +23,7 @@ where date not between date '2026-07-01' and (now() at time zone 'Europe/Paris')
    or (defi and extract(isodow from date) <> 1);
 
 -- 2. Structure des lines invalide : pas un tableau de 7 épreuves distinctes
--- aux ids connus (pool restreint pour le défi difficile : sans paire, ratiole
--- ni trace), ou une ligne dont un champ manque / est hors bornes.
+-- aux ids connus, ou une ligne dont un champ manque / est hors bornes.
 delete from runs r
 where jsonb_typeof(r.lines) <> 'array'
    or jsonb_array_length(r.lines) <> 7
@@ -29,12 +33,12 @@ where jsonb_typeof(r.lines) <> 'array'
      where l->>'id' = any (case when r.defi
        then array[
          'lemot', 'croises', 'sudoku', 'reines', 'demineur', 'nonogramme',
-         'melimelo', 'chromal', 'dactylo', 'echecs'
+         'melimelo', 'chromal', 'dactylo', 'echecs', 'pokedle', 'tempo', 'ricochet'
        ]
        else array[
          'lemot', 'croises', 'paire', 'sudoku', 'reines', 'demineur',
          'nonogramme', 'ratiole', 'melimelo', 'chromal', 'trace', 'dactylo',
-         'echecs'
+         'echecs', 'pokedle', 'atlas', 'tempo', 'ricochet'
        ] end)
    ) <> 7
    or exists (
