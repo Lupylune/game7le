@@ -1289,11 +1289,6 @@ main.content > .page-entree > * {
 .rule-card h3 {
   margin-bottom: var(--sp-1);
 }
-.rule-card .scoring {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  margin-top: var(--sp-2);
-}
 .bonus {
   color: var(--success);
   font-weight: 600;
@@ -6670,4 +6665,79 @@ body:has(.run-header) .version-perimee {
 }
 .mentions p {
   margin-top: var(--sp-3);
+}
+.regles-chapeau {
+  font-size: 1.1rem;
+}
+.prose .regles-cases {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-3);
+  max-width: none;
+  margin: var(--sp-5) 0;
+  padding: 0;
+  list-style: none;
+}
+.regles-cases li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: var(--sp-3);
+  background: #15222d;
+  border: 2px solid var(--trait);
+  font-size: var(--text-sm);
+}
+.regles-cases .signe {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  color: var(--accent);
+}
+.regles-cases .signe.bonus {
+  color: var(--success);
+}
+.regles-cases .signe.malus {
+  color: var(--error);
+}
+.regles-cases strong {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.bareme {
+  margin: var(--sp-3) 0 0;
+  font-size: var(--text-sm);
+}
+.bareme > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 5px 0;
+  border-top: 1px solid var(--border);
+}
+.bareme small {
+  margin-left: var(--sp-2);
+  color: var(--text-muted);
+}
+.bareme dd {
+  margin: 0;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rule-card .bareme-note {
+  margin: 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+@media (max-width: 760px) {
+  .prose .regles-cases {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

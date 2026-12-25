@@ -50,7 +50,13 @@ export const JEUX: GameDef[] = [
       'Orange = lettre présente, mais ailleurs dans le mot.',
       'Gris = lettre absente du mot.',
     ],
-    scoring: 'Trouvé en 1–3 essais : −15 s · 4 essais : −10 s · 5 essais : −5 s · échec : +60 s',
+    scoring: [
+      ['1 à 3 essais', -15],
+      ['4 essais', -10],
+      ['5 essais', -5],
+      ['6 essais', 0],
+      ['Mot non trouvé', 60],
+    ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
     defi: { depuis: DEFI_LANCEMENT },
@@ -62,7 +68,11 @@ export const JEUX: GameDef[] = [
     regles: 'Remplissez la mini-grille de mots croisés — la première lettre de chaque mot est donnée.',
     reglesDifficile:
       'Remplissez la mini-grille de mots croisés — vocabulaire plus rare, première lettre de chaque mot donnée.',
-    scoring: 'Résolu sans aide : −10 s · lettre révélée : +8 s · vérification : +20 s',
+    scoring: [
+      ['Résolu sans aide', -10],
+      ['Révéler une lettre', 8],
+      ['Vérifier', 20],
+    ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
     defi: { depuis: DEFI_LANCEMENT },
@@ -75,7 +85,10 @@ export const JEUX: GameDef[] = [
     aide: [
       'Clic sur une case : vide → ★ → ● → vide.',
     ],
-    scoring: 'Résolu : −10 s · vérification : +20 s (disponible après 30 s)',
+    scoring: [
+      ['Résolu', -10],
+      ['Vérifier', 20, 'après 30 s'],
+    ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
     Component: Paire,
@@ -85,7 +98,10 @@ export const JEUX: GameDef[] = [
     nom: 'Mini Sudoku',
     regles: 'Chiffres 1 à 6 : une fois par ligne, colonne et bloc 2×3.',
     reglesDifficile: 'Chiffres 1 à 9 : une fois par ligne, colonne et bloc 3×3 — peu d’indices.',
-    scoring: 'Résolu : −10 s · vérification : +20 s',
+    scoring: [
+      ['Résolu', -10],
+      ['Vérifier', 20],
+    ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
     defi: { depuis: DEFI_LANCEMENT },
@@ -101,7 +117,10 @@ export const JEUX: GameDef[] = [
       'Deux reines ne se touchent jamais, même en diagonale.',
       'Clic sur une case : vide → reine → croix → vide.',
     ],
-    scoring: 'Résolu : −5 s · vérification : +20 s',
+    scoring: [
+      ['Résolu', -5],
+      ['Vérifier', 20],
+    ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
     defi: { depuis: DEFI_LANCEMENT },
@@ -118,7 +137,10 @@ export const JEUX: GameDef[] = [
       'Clic droit, ou mode « drapeau » : marquer une mine.',
       'Clic sur un chiffre qui a tous ses drapeaux : ouvrir les cases autour.',
     ],
-    scoring: 'Grille nettoyée : −15 s (−30 s au défi) · mine touchée : de +120 s (dès le début) à +30 s (dégressif)',
+    scoring: [
+      ['Grille nettoyée', -15, '−30 s au défi'],
+      ['Mine touchée', [120, 30], 'selon le temps passé'],
+    ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
     defi: { depuis: DEFI_LANCEMENT },
@@ -135,7 +157,10 @@ export const JEUX: GameDef[] = [
       'Clic droit : poser une croix.',
       'Maintenez et glissez pour peindre plusieurs cases.',
     ],
-    scoring: 'Résolu : −10 s · vérification : +20 s (disponible après 30 s)',
+    scoring: [
+      ['Résolu', -10],
+      ['Vérifier', 20, 'après 30 s'],
+    ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
     defi: { depuis: DEFI_LANCEMENT },
@@ -149,7 +174,11 @@ export const JEUX: GameDef[] = [
       'Tracez une droite qui coupe la forme selon le ratio cible.',
       'Une seule tentative par forme.',
     ],
-    scoring: 'Par coupe : de −7 s (parfait) à +15 s (très raté) · une seule tentative par forme',
+    scoring: [
+      ['Coupe parfaite', -7],
+      ['Coupe très ratée', 15],
+      ['Une seule tentative par forme'],
+    ],
     skip: null,
     tirage: { depuis: LANCEMENT },
     Component: Ratiole,
@@ -160,7 +189,11 @@ export const JEUX: GameDef[] = [
     regles: 'Six lettres se révèlent une par une puis se masquent : retrouvez le mot qui les utilise toutes.',
     reglesDifficile:
       'Huit lettres se révèlent une par une puis se masquent : retrouvez le mot qui les utilise toutes.',
-    scoring: 'Trouvé : −8 s · +10 s par erreur ou revoir les lettres',
+    scoring: [
+      ['Mot trouvé', -8],
+      ['Mauvaise réponse', 10],
+      ['Revoir les lettres', 10],
+    ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
     defi: { depuis: DEFI_LANCEMENT },
@@ -172,7 +205,10 @@ export const JEUX: GameDef[] = [
     regles: '10 niveaux : cliquez la case légèrement différente parmi les 6. Un mauvais clic = éliminé.',
     reglesDifficile:
       '10 niveaux : cliquez la case légèrement différente parmi les 16. Un mauvais clic = éliminé.',
-    scoring: '10 niveaux : −15 s · éliminé : de +35 s (niveau 1) à −10 s (niveau 10)',
+    scoring: [
+      ['10 niveaux réussis', -15],
+      ['Éliminé', [35, -10], 'du niveau 1 au niveau 10'],
+    ],
     skip: { apresS: 45, penaliteS: 60 },
     tirage: { depuis: LANCEMENT },
     // Pas de `defi` : la case parmi 16 tient trop de la perception pour le défi
@@ -187,7 +223,12 @@ export const JEUX: GameDef[] = [
       'Attendez la fin du segment avant de dessiner.',
       'Une seule tentative.',
     ],
-    scoring: 'De −40 s (100 % de précision) à +90 s (0 %) · une seule tentative · revoir +10 s',
+    scoring: [
+      ['Précision 100 %', -40],
+      ['Précision 0 %', 90],
+      ['Revoir le tracé', 10],
+      ['Une seule tentative'],
+    ],
     skip: null,
     tirage: { depuis: LANCEMENT },
     tempsReel: true,
@@ -202,7 +243,11 @@ export const JEUX: GameDef[] = [
     aide: [
       'Chaque erreur compte.',
     ],
-    scoring: 'Sans faute : −15 s · 5 fautes ou moins : −10 s · au-delà : −5 s',
+    scoring: [
+      ['Sans faute', -15],
+      ['1 à 5 fautes', -10],
+      ['6 fautes et plus', -5],
+    ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
     defi: { depuis: DEFI_LANCEMENT },
@@ -218,7 +263,12 @@ export const JEUX: GameDef[] = [
       'Glissez la pièce, ou cliquez son départ puis son arrivée.',
       'Mauvais coup : +10 s.',
     ],
-    scoring: 'Mat trouvé : −15 s (davantage si plusieurs coups) · mauvais coup : +10 s · indice : +15 s',
+    scoring: [
+      ['Mat en 1 coup', -15],
+      ['Mat en 2 coups', -22],
+      ['Mauvais coup', 10],
+      ['Indice', 15],
+    ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
     defi: { depuis: DEFI_LANCEMENT },
@@ -243,8 +293,13 @@ export const JEUX: GameDef[] = [
       '↑ / ↓ = valeur cible plus haute / plus basse.',
       'Toutes générations.',
     ],
-    scoring:
-      'Trouvé en 1–3 essais : −15 s · 4–5 : −10 s · 6–8 : −5 s · échec : +60 s (défi difficile : 12 essais, paliers 1–4 / 5–8 / 9–12, échec +180 s)',
+    scoring: [
+      ['1 à 3 essais', -15],
+      ['4 ou 5 essais', -10],
+      ['6 à 8 essais', -5],
+      ['Non trouvé', 60, '+180 s au défi'],
+      ['Au défi : 12 essais, paliers à 4, 8 et 12'],
+    ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
     defi: { depuis: DEFI_LANCEMENT },
@@ -259,8 +314,10 @@ export const JEUX: GameDef[] = [
       'Explorez le panorama, puis cliquez sur la carte pour situer le lieu.',
       'Validez avec « Deviner ».',
     ],
-    scoring:
-      'Plus vous tombez juste, plus le bonus est grand : jusqu’à −35 s (< 100 m). Mauvaise réponse : de +2 min (validée d’emblée) à +1 min (dégressif)',
+    scoring: [
+      ['À moins de 100 m', -35],
+      ['Très loin', [120, 60], 'selon le temps passé'],
+    ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
     Component: Atlas,
@@ -277,8 +334,11 @@ export const JEUX: GameDef[] = [
       'Maintenez le clic (ou la barre d’espace) exactement aussi longtemps.',
       'Plus votre durée est proche de la cible, plus la manche rapporte.',
     ],
-    scoring:
-      'Précision moyenne des 5 durées : de −30 s (100 %) à +45 s (0 %), neutre vers 60 % · une seule tentative par durée',
+    scoring: [
+      ['Précision 100 %', -30],
+      ['Précision 0 %', 45],
+      ['Une seule tentative par durée'],
+    ],
     skip: { apresS: 45, penaliteS: 90 },
     // Sorti du tirage quotidien à partir du 2026-09-16 (borne exclusive) : le
     // 15 est déjà en cours de jeu, son tirage ne doit pas bouger. Comme pour le
@@ -309,8 +369,15 @@ export const JEUX: GameDef[] = [
       'Cliquez un robot, puis sa case d’arrivée (ou les flèches du clavier).',
       'Résoudre à l’optimum vaut −50 s ; chaque tranche de 5 coups au-delà retire 10 s de ce bonus, jusqu’à +10 s au pire.',
     ],
-    scoring:
-      'Résolu à l’optimum : −30 s (−50 s au défi, 5 cibles) · chaque tranche de 3 coups au-delà (5 au défi) retire 10 s de ce bonus, jusqu’à +10 s au pire · indice : +15 s · retour au départ de la cible : +10 s',
+    scoring: [
+      ['Au plus court', -30, '−50 s au défi'],
+      ['1 à 3 coups de trop', -20],
+      ['4 à 6 de trop', -10],
+      ['7 à 9 de trop', 0],
+      ['10 de trop et plus', 10],
+      ['Indice', 15],
+      ['Recommencer', 10],
+    ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: '2026-09-10' },
     defi: { depuis: '2026-09-14' },

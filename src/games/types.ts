@@ -29,6 +29,12 @@ export interface Fenetre {
   retire?: string;
 }
 
+/**
+ * Un cas du barème : ce qui arrive, les secondes ajoutées (ou d'une valeur à une
+ * autre), et une précision. Sans secondes, une simple remarque.
+ */
+export type LigneBareme = [cas: string, secondes?: number | [number, number], precision?: string];
+
 export interface GameDef {
   id: string;
   nom: string;
@@ -40,7 +46,8 @@ export interface GameDef {
   aide?: string[];
   /** Remplace `aide` dans la variante difficile. */
   aideDifficile?: string[];
-  scoring: string; // description du barème (page « Comment jouer »)
+  /** Barème (page « Comment jouer »), un cas par ligne */
+  scoring: LigneBareme[];
   skip: { apresS: number; penaliteS: number } | null;
   /** Présence dans le tirage quotidien (comparée à la date du jour joué). */
   tirage: Fenetre;

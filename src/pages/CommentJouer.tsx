@@ -1,7 +1,50 @@
+import type { GameDef } from '../games/types';
 import { jeuxDuPool, poolDefi } from '../games';
 import { lundiStr, todayStr } from '../lib/rng';
 import Apercu from '../components/Apercu';
-import GameIcon, { SymEtincelle } from '../components/GameIcon';
+import IconePixel from '../components/IconePixel';
+import GameIcon, { SymChrono, SymEtincelle } from '../components/GameIcon';
+
+function Secondes({ s }: { s: number }) {
+  return (
+    <span className={s < 0 ? 'bonus' : s > 0 ? 'malus' : 'muted'}>
+      {s < 0 ? '−' : s > 0 ? '+' : ''}
+      {Math.abs(s)} s
+    </span>
+  );
+}
+
+/** Ce que rapporte ou coûte chaque issue d'un mini-jeu. */
+function Bareme({ jeu }: { jeu: GameDef }) {
+  const lignes = jeu.scoring.filter((l) => l[1] !== undefined);
+  if (jeu.skip) lignes.push(['Passer', jeu.skip.penaliteS, `après ${jeu.skip.apresS} s`]);
+  const remarques = jeu.scoring.filter((l) => l[1] === undefined).map((l) => l[0]);
+  if (!jeu.skip) remarques.push('Ne se passe pas');
+  return (
+    <>
+      <dl className="bareme">
+        {lignes.map(([cas, s, precision]) => (
+          <div key={cas}>
+            <dt>
+              {cas}
+              {precision && <small>{precision}</small>}
+            </dt>
+            <dd>
+              {Array.isArray(s) ? (
+                <>
+                  <Secondes s={s[0]} /> <span className="muted">à</span> <Secondes s={s[1]} />
+                </>
+              ) : (
+                <Secondes s={s!} />
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {remarques.length > 0 && <p className="bareme-note">{remarques.join(' · ')}</p>}
+    </>
+  );
+}
 
 export default function CommentJouer() {
   // Les pools évoluent : on décrit celui du jour et celui de la semaine en cours
@@ -10,26 +53,35 @@ export default function CommentJouer() {
   return (
     <div className="prose comment-jouer">
       <h1>Comment jouer</h1>
-      <p>
-        Game7le est un défi quotidien : <strong>7 épreuves consécutives, tirées au sort chaque
-        jour parmi les {JEUX.length} mini-jeux</strong>, sous un seul chronomètre global. Tout le
-        monde reçoit le même tirage et les mêmes énigmes ; l'objectif est de finir avec le temps
-        total le plus bas.
+      <p className="regles-chapeau">
+        Chaque jour, <strong>7 épreuves</strong> tirées au sort parmi {JEUX.length} mini-jeux, sous{' '}
+        <strong>un seul chrono</strong>. Les énigmes sont les mêmes pour tout le monde : le temps le
+        plus bas gagne.
       </p>
-      <ul>
+      <ul className="regles-cases">
         <li>
-          Les <span className="bonus">bonus</span> (vert) réduisent votre temps total.
+          <span className="signe bonus">−10 s</span>
+          <strong>Bonus</strong>
+          <span>Vous jouez bien : du temps en moins.</span>
         </li>
         <li>
-          Les <span className="malus">pénalités</span> (rouge) l'augmentent.
+          <span className="signe malus">+20 s</span>
+          <strong>Pénalité</strong>
+          <span>Une erreur ou une aide : du temps en plus.</span>
         </li>
         <li>
-          Le chronomètre tourne sans interruption pendant les épreuves ; il se met en pause
-          pendant les 3 secondes de transition entre deux épreuves (verdict + compte à rebours).
+          <span className="signe">
+            <SymChrono size={26} />
+          </span>
+          <strong>Chrono</strong>
+          <span>Il ne s'arrête qu'entre deux épreuves.</span>
         </li>
         <li>
-          La plupart des jeux peuvent être <strong>passés</strong> après 45 secondes, moyennant une
-          pénalité de +90 s (sauf mention contraire).
+          <span className="signe">
+            <IconePixel dessin="avance" size={26} />
+          </span>
+          <strong>Passer</strong>
+          <span>Bloqué ? Après 45 s, presque chaque jeu se passe, pour +90 s.</span>
         </li>
       </ul>
 
@@ -42,12 +94,7 @@ export default function CommentJouer() {
               {i + 1}. <GameIcon id={j.id} /> {j.nom}
             </h3>
             <p>{j.regles}</p>
-            <p className="scoring">
-              {j.scoring}
-              {j.skip
-                ? ` · passer : +${j.skip.penaliteS} s après ${j.skip.apresS} s`
-                : ' · impossible à passer'}
-            </p>
+            <Bareme jeu={j} />
           </div>
         ))}
       </div>
