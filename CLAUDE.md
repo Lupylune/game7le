@@ -233,6 +233,8 @@ elsewhere. Don't use `presenceState()` either: realtime-js keeps a player who up
 forever; `presents` is kept from join/leave events, on a fresh channel after every loss. Whatever others
 send goes through `lisJoueur()`. A race is `<RunPage course>`: ordinary run rules, but nothing official
 (no history, leaderboard, recording or badge), no intro or results, and time away from the page counts.
+`poseRivaux()` (`voyage.ts`) puts
+the others' companions in the scenery: an épreuve is a place, so one sees those on the same épreuve.
 The tab's `sessionStorage` keeps one's identity and race across a reload. Lowest total time wins.
 
 ### Revoir un run (`src/lib/enregistrement.ts`, `src/components/LecteurRun.tsx`)

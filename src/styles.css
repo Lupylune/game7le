@@ -6346,7 +6346,7 @@ body {
 .salon-bandeau {
   display: flex;
   gap: var(--sp-1);
-  height: 34px;
+  height: 38px;
   margin: calc(-1 * var(--sp-2)) 0 var(--sp-3);
   padding: 0;
   overflow-x: auto;
@@ -6382,7 +6382,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 .en-salon .game-area {
-  --jeu-h: max(260px, 100dvh - 308px);
+  --jeu-h: max(260px, 100dvh - 312px);
 }
 @media (max-width: 560px) {
   .salon-podium li {

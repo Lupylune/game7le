@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Portrait, type Allure } from '../components/Compagnon';
+import { Portrait, Vignette, type Allure } from '../components/Compagnon';
 import Solutions from '../components/Solutions';
 import { jeuxCourse, JEUX_PAR_JOUR } from '../games';
 import { jetonLook, lisLook } from '../lib/compagnon';
@@ -8,9 +8,11 @@ import {
   creeSalon, enCourse, lisCode, PLACES, salonsOuverts, useSalon,
   type Concurrent, type EtatSalon, type Joueur, type Salon as Liaison,
 } from '../lib/salon';
+import { SANCTUAIRE } from '../lib/paysage';
 import { formatMs } from '../lib/time';
 import { useApparence } from '../lib/useApparence';
 import { usePseudo } from '../lib/usePseudo';
+import { poseRivaux } from '../lib/voyage';
 import RunPage from './RunPage';
 
 /** `/salon` : en ouvrir un, ou rejoindre avec un code. */
@@ -95,6 +97,7 @@ function Bandeau({ etat }: { etat: EtatSalon }) {
       {etat.classement.map((j, i) => (
         <li key={j.id} className={`${j.id === etat.moi.id ? 'moi' : ''}${j.present && !j.abandon ? '' : ' absent'}`}>
           <span className="rang">{i + 1}</span>
+          <Vignette ou="compagnon" id={lisLook(j.look).compagnon} cote={28} />
           <span className="nom">{j.pseudo}</span>
           <span className="ou">{j.fini ? formatMs(j.total) : j.abandon ? 'abandon' : !j.present ? 'parti' : `${j.bilan.length}/${JEUX_PAR_JOUR}`}</span>
         </li>
@@ -297,6 +300,21 @@ function SalonDe({ code }: { code: string }) {
   useEffect(() => {
     if (mienne) window.scrollTo(0, 0);
   }, [mienne?.graine]); // oxlint-disable-line react-hooks/exhaustive-deps
+
+  // Leurs compagnons dans le décor, à côté du nôtre quand on est sur la même épreuve
+  const rivaux = JSON.stringify(
+    mienne && etat
+      ? etat.classement
+          .filter((j) => j.id !== etat.moi.id && !j.abandon)
+          .map((j) => ({ id: j.id, look: j.look, lieu: j.fini ? SANCTUAIRE : j.bilan.length + 1, dort: !j.present && !j.fini }))
+          .sort((a, b) => (a.id < b.id ? -1 : 1))
+      : [],
+  );
+  useEffect(() => {
+    const l = JSON.parse(rivaux) as { id: string; look: string; lieu: number; dort: boolean }[];
+    poseRivaux(l.map((r) => ({ ...r, look: lisLook(r.look) })));
+  }, [rivaux]);
+  useEffect(() => () => poseRivaux([]), []);
 
   if (!salon || !etat)
     return (

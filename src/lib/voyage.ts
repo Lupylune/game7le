@@ -55,7 +55,44 @@ export function habille(l: Look) {
   abonnes.forEach((a) => a());
 }
 
+/**
+ * Les autres coureurs d'un salon (`src/lib/salon.ts`). On voit ceux qui sont dans
+ * le même lieu, donc sur la même épreuve : ils arrivent par la gauche, attendent
+ * à droite, et repartent en courant dès qu'ils ont fini.
+ */
+export interface Rival {
+  id: string;
+  look: Look;
+  /** Lieu de l'épreuve où il en est */
+  lieu: number;
+  /** Déconnecté : il s'est endormi */
+  dort: boolean;
+}
+let rivaux: Rival[] = [];
+export function poseRivaux(r: Rival[]) {
+  rivaux = r;
+  abonnes.forEach((a) => a());
+}
+
 /* ---------- Mise en image ---------- */
+
+/** Où l'on a vu un rival pour la dernière fois ; `x` nul : hors de l'écran */
+interface Piste {
+  lieu: number;
+  /** Son entrée dans ce lieu */
+  quand: number;
+  x: number | null;
+  /** Rang dans la file d'attente, à droite */
+  rang: number;
+  /** Il court aux côtés du renard, pas vers un point fixe du sol */
+  escorte: boolean;
+  /** Découvert à l'instant, sans lieu précédent */
+  neuf: boolean;
+}
+/** Course d'un rival, en pixels du décor par seconde */
+const ALLURE = 190;
+/** Au départ d'une course, le délai pour s'élancer avec le renard */
+const ENSEMBLE_MS = 2500;
 
 const ENTREE_MS = 1500;
 /** Images de décor (lucioles, ailes de moulin…) par seconde */
@@ -99,6 +136,10 @@ export class Metteur {
   private quand = 0;
   /** Horloge des effets ; arrêtée quand la scène est figée */
   private instant = 0;
+  /** Habits du compagnon qu'on dessine ; `null` : celui du joueur */
+  private habit: Look | null = null;
+  private pistes = new Map<string, Piste>();
+  private rivalCourt = false;
 
   constructor(c: CanvasRenderingContext2D, L: number, H: number) {
     this.c = c;
@@ -116,7 +157,9 @@ export class Metteur {
   enMouvement(maintenant: number): boolean {
     const k = courant();
     const t = maintenant - depuis;
-    if (k.trajet) return t < k.trajet.duree + 300;
+    if (k.trajet && t < k.trajet.duree + 300) return true;
+    if (this.rivalCourt) return true;
+    if (k.trajet) return false;
     if (k.humeur === 'fail') return t < EMOTION_MS;
     return k.renard === 'entre' && t < ENTREE_MS * 2;
   }
@@ -172,9 +215,84 @@ export class Metteur {
     if (ici === SANCTUAIRE || tr?.vers === SANCTUAIRE)
       dessineCoffre(c, xCoffre + (arrive || !tr ? 0 : x(dSol) + dSol), sol, ici === SANCTUAIRE, image);
 
+    if (rivaux.length || this.pistes.size) this.rivaux(k, brut, x(dSol), dSol, image, fige, maintenant);
     this.renard(k, t, brut, arrive, image, fige, maintenant);
 
     dessineAir(c, g, airDuLieu(p > 0.5 && tr ? tr.vers : k.lieu, this.moment), image, p * dMilieu);
+  }
+
+  /** `glisse` : décalage du sol du lieu courant ; le suivant est `dSol` plus loin. */
+  private rivaux(k: Cadre, brut: number, glisse: number, dSol: number, image: number, fige: boolean, maintenant: number) {
+    const { L, sol } = this.g;
+    const tr = k.trajet;
+    const enRoute = !!tr && brut < 1;
+    const dt = Math.min(100, maintenant - this.quand) / 1000;
+    this.rivalCourt = false;
+    for (const id of this.pistes.keys()) if (!rivaux.some((r) => r.id === id)) this.pistes.delete(id);
+    // un lieu à l'écran : le décalage de son sol ; sinon `null`
+    const decalage = (lieu: number) =>
+      tr && lieu === tr.vers ? (brut === 1 ? 0 : glisse + dSol) : lieu === k.lieu && !(tr && brut === 1) ? glisse : null;
+
+    const file = rivaux.map((r, i) => {
+      let p = this.pistes.get(r.id);
+      if (p?.lieu !== r.lieu) {
+        const pris = new Set([...this.pistes.values()].filter((q) => q !== p && q.lieu === r.lieu).map((q) => q.rang));
+        let rang = 0;
+        while (pris.has(rang)) rang++;
+        const neuf = p == null;
+        const visible = p != null && p.x !== null;
+        p = {
+          lieu: r.lieu,
+          quand: maintenant,
+          x: p?.x ?? null,
+          rang,
+          neuf,
+          escorte: visible && enRoute && r.lieu === tr.vers && brut < 0.5,
+        };
+        this.pistes.set(r.id, p);
+      }
+      // Au départ, personne n'est encore nulle part : toute la troupe s'élance
+      if (p.neuf && enRoute && r.lieu === tr.vers && brut < 0.5 && maintenant - p.quand < ENSEMBLE_MS) p.escorte = true;
+      return { r, p, i };
+    });
+    // les derniers de la file sont derrière
+    file.sort((a, b) => b.p.rang - a.p.rang);
+    for (const { r, p, i } of file) {
+      const pied = sol + 9 - (p.rang % 2) * 5;
+      const ecart = L < 260 ? 20 : 31;
+      const d = decalage(r.lieu);
+      let court = false;
+      if (fige) p.x = d === null ? null : L - 42 - p.rang * ecart;
+      else if (p.escorte && enRoute) {
+        // au coude à coude, un peu devant ou un peu derrière
+        const but = Math.max(Math.round(L * 0.17), AXE + 2) + 40 + p.rang * 34;
+        p.x = Math.min(but, (p.x ?? -AXE) + dt * ALLURE * 1.6);
+        court = true;
+      } else if (d !== null) {
+        const but = L - 42 - p.rang * ecart + d;
+        if (enRoute || (p.x ?? 0) > but) {
+          p.x = but; // posé sur le sol qui défile
+        } else {
+          p.x = p.x === null ? (maintenant - p.quand < 400 ? -AXE : but) : Math.min(but, p.x + dt * ALLURE);
+          court = p.x < but;
+        }
+        if (!enRoute) p.escorte = p.neuf = false;
+      } else if (p.x !== null) {
+        // il file vers l'épreuve suivante
+        p.x += dt * ALLURE;
+        court = true;
+        if (p.x > L + 60) p.x = null;
+      }
+      if (p.x === null || p.x > L + 60 || p.x < -60) continue;
+      this.rivalCourt ||= court;
+      this.habit = r.look;
+      const x = Math.round(p.x);
+      if (court) this.pose({ type: 'court', f: (Math.floor(maintenant / 62) + i * 3) % 8 }, x, pied);
+      else if (r.dort) this.dort(x, pied, fige ? 0 : image + i * 9);
+      // chacun à son rythme : ils ne clignent pas tous ensemble
+      else this.repose(fige ? 0 : image + i * 61, x, pied);
+    }
+    this.habit = null;
   }
 
   private renard(k: Cadre, t: number, brut: number, arrive: boolean, image: number, fige: boolean, maintenant: number) {
@@ -297,15 +415,16 @@ export class Metteur {
 
   private pose(p: Pose, x: number, pied: number, saut = 0) {
     const { c } = this;
+    const habit = this.habit ?? look;
     c.fillStyle = '#0a0a1455';
     // en l'air, l'ombre reste au sol et rétrécit
     const o = Math.round(saut * 0.4);
     c.fillRect(x - 24 + o, pied - 1, 46 - 2 * o, 2);
     c.fillRect(x - 19 + o, pied + 1, 36 - 2 * o, 1);
     const s = this.instant / 1000;
-    dessineEffet(c, look.effet, x, pied, s, p.type === 'court', 'fond');
-    c.drawImage(planche(p, look), x - AXE, pied - SEMELLE - saut, LARGEUR, HAUTEUR);
-    dessineEffet(c, look.effet, x, pied, s, p.type === 'court', 'devant');
+    dessineEffet(c, habit.effet, x, pied, s, p.type === 'court', 'fond');
+    c.drawImage(planche(p, habit), x - AXE, pied - SEMELLE - saut, LARGEUR, HAUTEUR);
+    dessineEffet(c, habit.effet, x, pied, s, p.type === 'court', 'devant');
   }
 
   private ronfle(x: number, pied: number, image: number) {
