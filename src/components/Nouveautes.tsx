@@ -91,8 +91,8 @@ export default function Nouveautes() {
                   <strong>{dit('Game7le en anglais', 'Game7le in English')}</strong>
                   <span className="muted">
                     {dit(
-                      'Les textes, mais aussi les mots à trouver. La langue se change en bas de page ou dans les paramètres.',
-                      'The texts, and the words to find too. Change the language at the bottom of the page or in the settings.',
+                      'Les textes, mais aussi les mots à trouver. La langue se change avec le drapeau, en haut à droite.',
+                      'The texts, and the words to find too. Change the language with the flag at the top right.',
                     )}
                   </span>
                 </span>

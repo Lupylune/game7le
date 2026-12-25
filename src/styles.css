@@ -362,13 +362,7 @@ main.content > .page-entree > * {
 /* Soulignement qui se dessine de gauche à droite au survol : un dégradé plein
    dont on fait varier la largeur, plutôt qu'un `text-decoration` qui apparaît
    d'un coup. */
-.footer button {
-  padding: 0;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.footer :is(a, button) {
+.footer a {
   color: var(--text-muted);
   text-decoration: none;
   background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px;
@@ -377,7 +371,7 @@ main.content > .page-entree > * {
     color var(--duree-2) var(--ease-sortie),
     background-size var(--duree-2) var(--ease-sortie);
 }
-.footer :is(a, button):hover {
+.footer a:hover {
   color: var(--text);
   background-size: 100% 1px;
 }
@@ -4558,7 +4552,7 @@ input[type='text'] {
   margin-top: var(--sp-5);
   padding-block: var(--sp-4);
 }
-.footer :is(a, button) {
+.footer a {
   font-family: var(--font-display);
   font-size: 0.95rem;
 }
@@ -6820,4 +6814,8 @@ body:has(.run-header) .version-perimee {
   .regles-defi tbody th svg {
     display: none;
   }
+}
+/* Le drapeau est plus large que les autres pictogrammes : même bouton, moins de marge */
+.icon-btn.drapeau {
+  padding-inline: 3px;
 }

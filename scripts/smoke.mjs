@@ -27,7 +27,7 @@ const oublis = () =>
       if (!p.closest('script, style, .logo-mot, .logo-ombre, .pseudo, .sous, [lang="fr"], option, .stats-jeux .temps, .leaflet-control')) t.push(v.currentNode.data.trim());
     }
     for (const e of document.querySelectorAll('[title], [aria-label], [placeholder], [alt]'))
-      if (!e.closest('.row')) for (const a of ['title', 'aria-label', 'placeholder', 'alt']) t.push(e.getAttribute(a) ?? '');
+      if (!e.closest('.row, [lang="fr"]')) for (const a of ['title', 'aria-label', 'placeholder', 'alt']) t.push(e.getAttribute(a) ?? '');
     return [...new Set(t.filter(Boolean))];
   });
 

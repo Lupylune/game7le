@@ -13,6 +13,7 @@ import Nouveautes from './Nouveautes';
 import PseudoModal from './PseudoModal';
 import Scene from './Scene';
 import { changeLangue, dit } from '../lib/langue';
+import Drapeau from './Drapeau';
 
 function basculeSon() {
   const s = loadSettings();
@@ -73,6 +74,16 @@ export default function Layout() {
               {son ? <path d="M15.5 9 A4.2 4.2 0 0 1 15.5 15 M18.2 6.2 A8.2 8.2 0 0 1 18.2 17.8" /> : <path d="M16 9.5 L21 14.5 M21 9.5 L16 14.5" />}
             </svg>
           </button>
+          <button
+            type="button"
+            className="icon-btn drapeau"
+            lang={dit('en', 'fr')}
+            aria-label={dit('English', 'Français')}
+            title={dit('English', 'Français')}
+            onClick={() => changeLangue(dit('en', 'fr'))}
+          >
+            <Drapeau langue={dit('en', 'fr')} />
+          </button>
           <Link to="/parametres" className="icon-btn" aria-label={dit('Paramètres', 'Settings')} title={dit('Paramètres', 'Settings')}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3" />
@@ -105,9 +116,6 @@ export default function Layout() {
         <Link to="/classement">{dit('Classement', 'Leaderboard')}</Link>
         <Link to="/statistiques">{dit('Statistiques', 'Statistics')}</Link>
         <Link to="/parametres">{dit('Paramètres', 'Settings')}</Link>
-        <button type="button" lang={dit('en', 'fr')} onClick={() => changeLangue(dit('en', 'fr'))}>
-          {dit('English', 'Français')}
-        </button>
       </footer>
     </div>
   );
