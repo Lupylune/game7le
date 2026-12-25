@@ -13,7 +13,6 @@ import Nouveautes from './Nouveautes';
 import PseudoModal from './PseudoModal';
 import Scene from './Scene';
 import { changeLangue, dit } from '../lib/langue';
-import Drapeau from './Drapeau';
 
 function basculeSon() {
   const s = loadSettings();
@@ -76,13 +75,15 @@ export default function Layout() {
           </button>
           <button
             type="button"
-            className="icon-btn drapeau"
+            className="icon-btn"
             lang={dit('en', 'fr')}
             aria-label={dit('English', 'Français')}
             title={dit('English', 'Français')}
             onClick={() => changeLangue(dit('en', 'fr'))}
           >
-            <Drapeau langue={dit('en', 'fr')} />
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 21.5 V3.5 C8.5 1.8 11.5 5.2 19.5 3.5 V14 C11.5 15.7 8.5 12.3 5 14" />
+            </svg>
           </button>
           <Link to="/parametres" className="icon-btn" aria-label={dit('Paramètres', 'Settings')} title={dit('Paramètres', 'Settings')}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

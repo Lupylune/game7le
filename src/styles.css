@@ -6815,10 +6815,3 @@ body:has(.run-header) .version-perimee {
     display: none;
   }
 }
-/* Le drapeau est plus large que les autres pictogrammes : même bouton, moins de marge */
-.icon-btn.drapeau {
-  padding: 8px 4px;
-}
-.drapeau svg {
-  border-radius: 2px;
-}
