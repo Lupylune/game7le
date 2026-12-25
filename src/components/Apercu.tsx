@@ -1,14 +1,14 @@
 import { useState } from 'react';
+import IconePixel from './IconePixel';
 
 const image = (nom: string) => `${import.meta.env.BASE_URL}apercus/${nom}.webp`;
-const calme = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * Un mini-jeu en train d'être résolu, en boucle (`scripts/build-apercus.mjs`).
- * Un clic l'arrête ou le relance ; à l'arrêt, une image fixe la remplace.
+ * À l'arrêt, une image fixe : rien ne bouge ni ne se télécharge avant le clic.
  */
 export default function Apercu({ id, nom }: { id: string; nom: string }) {
-  const [enMarche, setEnMarche] = useState(() => !calme());
+  const [enMarche, setEnMarche] = useState(false);
   const [absent, setAbsent] = useState(false); // jeu tout neuf, pas encore filmé
   if (absent) return null;
   return (
@@ -19,6 +19,7 @@ export default function Apercu({ id, nom }: { id: string; nom: string }) {
       onClick={() => setEnMarche((v) => !v)}
     >
       <img
+        key={String(enMarche)}
         src={image(enMarche ? id : `${id}-fixe`)}
         width={480}
         height={360}
@@ -29,7 +30,7 @@ export default function Apercu({ id, nom }: { id: string; nom: string }) {
       />
       {!enMarche && (
         <span className="apercu-marche" aria-hidden>
-          ▶
+          <IconePixel dessin="jouer" size={26} />
         </span>
       )}
     </button>

@@ -1,7 +1,7 @@
 /**
  * Filme les aperçus animés de la page « Comment jouer » : un par mini-jeu, dans
- * public/apercus/<id>.webp, plus une image fixe <id>-fixe.webp (animation en
- * pause, ou `prefers-reduced-motion`).
+ * public/apercus/<id>.webp, plus une image fixe <id>-fixe.webp (tant qu'on
+ * n'a pas lancé le film).
  *
  * C'est le vrai jeu qui est filmé, en entraînement, sur une graine choisie : la
  * solution se recalcule avec les générateurs du site, et une souris la joue.
@@ -173,6 +173,7 @@ const JEUX = {
   },
   croises: {
     cadre: '.cw-grid',
+    fixe: 0.46, // hors de la vague d'un mot trouvé
     graine: () => cherche('croises', (rng) => ((g) => g?.grille.join('').split('#').length <= 6 && g)(S.genCroise(rng))),
     async joue(p) {
       const lettres = p.grille.join('');
@@ -664,7 +665,7 @@ async function filmeMaquette() {
   const ctx = await contexte();
   page = await ctx.newPage();
   await page.setViewportSize({ width: L, height: H });
-  await page.goto(`${SITE}/a-propos`); // pour les polices du site
+  await page.goto(`${SITE}/parametres`); // pour les polices du site
   await page.evaluate(() => document.fonts.load("8px 'Press Start 2P'", 'LISBONNE0123456789'));
   await page.evaluate(maquetteAtlas, MONDE);
   await page.addStyleTag({ content: 'body{margin:0;background:#15222d}' });
@@ -677,7 +678,7 @@ async function filmeMaquette() {
   return { images, reussi: 'maquette' };
 }
 
-function monte(id, images) {
+function monte(id, images, part = 0.6) {
   const dossier = join(tmp, id);
   mkdirSync(dossier);
   // les images identiques se fondent en une seule, plus longue
@@ -694,7 +695,7 @@ function monte(id, images) {
   const ff = (...a) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...a]);
   ff('-f', 'concat', '-safe', '0', '-i', join(dossier, 'liste.txt'), '-vf', cadre, '-fps_mode', 'vfr',
     '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', '72', '-compression_level', '6', '-loop', '0', join(SORTIE, `${id}.webp`));
-  const fixe = join(dossier, `${String(Math.floor(gardees.length * 0.6)).padStart(4, '0')}.png`);
+  const fixe = join(dossier, `${String(Math.floor(gardees.length * part)).padStart(4, '0')}.png`);
   ff('-i', fixe, '-vf', cadre, '-frames:v', '1', '-c:v', 'libwebp', '-q:v', '80', join(SORTIE, `${id}-fixe.webp`));
   return { n: gardees.length, s: images.at(-1).t / 1000 + TENUE_S, ko: Math.round(readFileSync(join(SORTIE, `${id}.webp`)).length / 1024) };
 }
@@ -703,7 +704,7 @@ const voulus = process.argv.slice(2);
 for (const [id, j] of Object.entries(JEUX)) {
   if (voulus.length && !voulus.includes(id)) continue;
   const { images, reussi } = j.maquette ? await filmeMaquette() : await filmeJeu(id, j);
-  const r = monte(id, images);
+  const r = monte(id, images, j.fixe);
   console.log(`${id.padEnd(11)} ${reussi.trim().padEnd(11)} ${r.n} images, ${r.s.toFixed(1)} s, ${r.ko} ko`);
 }
 await nav.close();

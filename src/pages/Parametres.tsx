@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Mentions from '../components/Mentions';
 import ChampPseudo from '../components/ChampPseudo';
 import { deconnecte } from '../lib/compte';
 import { EV_SETTINGS, loadSettings, resetAll, saveSettings, type Settings } from '../lib/storage';
@@ -127,6 +128,7 @@ export default function Parametres() {
           </button>
         )}
       </div>
+      <Mentions />
     </div>
   );
 }

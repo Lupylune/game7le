@@ -47,7 +47,7 @@ try {
 const SEL_CLASSEMENT = '.lb .row, .lb .hay-scene';
 await check('/', SEL_CLASSEMENT, 'Accueil + top 5');
 await check('/comment-jouer', '.rule-card', 'Comment jouer');
-await check('/a-propos', '.prose h1', 'À propos');
+await check('/a-propos', '#donnees[open]', 'Ancien À propos → données');
 await check('/archives', '.archive-list li', 'Archives');
 await check('/classement', SEL_CLASSEMENT, 'Classement');
 await check('/classement?onglet=semaine', SEL_CLASSEMENT, 'Classement — semaine');

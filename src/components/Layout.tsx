@@ -96,7 +96,6 @@ export default function Layout() {
       <footer className="footer">
         <Link to="/profil">Profil</Link>
         <Link to="/vestiaire">Vestiaire</Link>
-        <Link to="/a-propos">À propos</Link>
         <Link to="/comment-jouer">Comment jouer</Link>
         <Link to="/entrainement">Entraînement</Link>
         <Link to="/illimite">Illimité</Link>

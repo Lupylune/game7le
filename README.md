@@ -126,7 +126,7 @@ ligne.
 | `/profil` | stats personnelles, badges, série, rang estimé |
 | `/vestiaire` | habiller le compagnon : 27 objets, un par palier de badge |
 | `/comment-jouer` | règles |
-| `/a-propos` | crédits et sources |
+| `/parametres#donnees`, `#credits` | données personnelles, crédits et sources |
 | `/parametres` | pseudo, badge affiché, chrono visible |
 
 ## Progression : profil, badges, statistiques

@@ -1,10 +1,9 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import RunPage from './pages/RunPage';
 import Classement from './pages/Classement';
 import CommentJouer from './pages/CommentJouer';
-import APropos from './pages/APropos';
 import Archives from './pages/Archives';
 import Parametres from './pages/Parametres';
 import Profil from './pages/Profil';
@@ -27,7 +26,8 @@ export default function App() {
           <Route path="/defi" element={<RunPage key="defi" defi />} />
           <Route path="/classement" element={<Classement />} />
           <Route path="/comment-jouer" element={<CommentJouer />} />
-          <Route path="/a-propos" element={<APropos />} />
+          {/* ancienne page, encore liée depuis la connexion Google */}
+          <Route path="/a-propos" element={<Navigate to="/parametres#donnees" replace />} />
           <Route path="/archives" element={<Archives />} />
           <Route path="/entrainement" element={<EntrainementListe />} />
           <Route path="/entrainement/:id" element={<EntrainementJeu />} />

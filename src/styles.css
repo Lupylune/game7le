@@ -6633,14 +6633,41 @@ body:has(.run-header) .version-perimee {
 }
 .apercu-marche {
   position: absolute;
-  right: var(--sp-2);
-  bottom: var(--sp-2);
-  padding: var(--sp-1) var(--sp-3);
-  background: #0a1119d9;
-  color: var(--accent);
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #0a111966;
+}
+.apercu-marche .sym-pixel {
+  box-sizing: content-box;
+  padding: 15px 14px 15px 18px;
+  background: var(--sable);
+  border: 2px solid var(--trait);
+  box-shadow: inset 0 -4px 0 var(--sable-tranche), 0 3px 0 #04070b80;
+  color: #2a1d10;
+}
+.apercu:hover .apercu-marche {
+  background: #0a111933;
 }
 @media (max-width: 640px) {
   .regles-jeux {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+/* ===== Données et crédits, en bas des paramètres ===== */
+.mentions {
+  margin-top: var(--sp-6);
+  scroll-margin-top: 76px;
+}
+.mentions details {
+  padding: var(--sp-3) 0;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-sm);
+  scroll-margin-top: 76px;
+}
+.mentions summary {
+  cursor: pointer;
+}
+.mentions p {
+  margin-top: var(--sp-3);
 }
