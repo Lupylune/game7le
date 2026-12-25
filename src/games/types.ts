@@ -46,6 +46,8 @@ export interface GameDef {
   aide?: string[];
   /** Remplace `aide` dans la variante difficile. */
   aideDifficile?: string[];
+  /** Au quotidien, puis au défi difficile, en deux ou trois mots (page « Comment jouer »). */
+  enBref?: [string, string];
   /** Barème (page « Comment jouer »), un cas par ligne */
   scoring: LigneBareme[];
   skip: { apresS: number; penaliteS: number } | null;

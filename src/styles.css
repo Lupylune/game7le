@@ -6741,3 +6741,42 @@ body:has(.run-header) .version-perimee {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.prose .regles-cases.trois {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.regles-defi {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.regles-defi :is(th, td) {
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) 0;
+  border-top: 1px solid var(--border);
+  text-align: left;
+  font-weight: 400;
+}
+.regles-defi thead th {
+  border-top: 0;
+  color: var(--text-muted);
+}
+.regles-defi tbody th {
+  font-weight: 600;
+}
+.regles-defi tbody th svg {
+  display: inline-block;
+  vertical-align: middle;
+}
+.regles-defi td:nth-child(2) {
+  color: var(--text-muted);
+}
+.regles-defi td:last-child {
+  color: var(--accent);
+}
+@media (max-width: 640px) {
+  .prose .regles-cases.trois {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .regles-defi tbody th svg {
+    display: none;
+  }
+}

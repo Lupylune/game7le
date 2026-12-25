@@ -50,12 +50,13 @@ export const JEUX: GameDef[] = [
       'Orange = lettre présente, mais ailleurs dans le mot.',
       'Gris = lettre absente du mot.',
     ],
+    enBref: ['5 lettres', '8 lettres'],
     scoring: [
       ['1 à 3 essais', -15],
       ['4 essais', -10],
       ['5 essais', -5],
       ['6 essais', 0],
-      ['Mot non trouvé', 60],
+      ['Mot non trouvé', 60, '+90 s au défi'],
     ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: LANCEMENT },
@@ -68,6 +69,7 @@ export const JEUX: GameDef[] = [
     regles: 'Remplissez la mini-grille de mots croisés — la première lettre de chaque mot est donnée.',
     reglesDifficile:
       'Remplissez la mini-grille de mots croisés — vocabulaire plus rare, première lettre de chaque mot donnée.',
+    enBref: ['mots courants', 'mots plus rares'],
     scoring: [
       ['Résolu sans aide', -10],
       ['Révéler une lettre', 8],
@@ -98,6 +100,7 @@ export const JEUX: GameDef[] = [
     nom: 'Mini Sudoku',
     regles: 'Chiffres 1 à 6 : une fois par ligne, colonne et bloc 2×3.',
     reglesDifficile: 'Chiffres 1 à 9 : une fois par ligne, colonne et bloc 3×3 — peu d’indices.',
+    enBref: ['grille 6×6', 'grille 9×9'],
     scoring: [
       ['Résolu', -10],
       ['Vérifier', 20],
@@ -117,6 +120,7 @@ export const JEUX: GameDef[] = [
       'Deux reines ne se touchent jamais, même en diagonale.',
       'Clic sur une case : vide → reine → croix → vide.',
     ],
+    enBref: ['6 reines', '8 reines'],
     scoring: [
       ['Résolu', -5],
       ['Vérifier', 20],
@@ -137,6 +141,7 @@ export const JEUX: GameDef[] = [
       'Clic droit, ou mode « drapeau » : marquer une mine.',
       'Clic sur un chiffre qui a tous ses drapeaux : ouvrir les cases autour.',
     ],
+    enBref: ['12×12, 20 mines', '24×24, 80 mines'],
     scoring: [
       ['Grille nettoyée', -15, '−30 s au défi'],
       ['Mine touchée', [120, 30], 'selon le temps passé'],
@@ -157,6 +162,7 @@ export const JEUX: GameDef[] = [
       'Clic droit : poser une croix.',
       'Maintenez et glissez pour peindre plusieurs cases.',
     ],
+    enBref: ['grille 8×8', 'grille 15×15'],
     scoring: [
       ['Résolu', -10],
       ['Vérifier', 20, 'après 30 s'],
@@ -189,6 +195,7 @@ export const JEUX: GameDef[] = [
     regles: 'Six lettres se révèlent une par une puis se masquent : retrouvez le mot qui les utilise toutes.',
     reglesDifficile:
       'Huit lettres se révèlent une par une puis se masquent : retrouvez le mot qui les utilise toutes.',
+    enBref: ['6 lettres', '8 lettres'],
     scoring: [
       ['Mot trouvé', -8],
       ['Mauvaise réponse', 10],
@@ -205,6 +212,7 @@ export const JEUX: GameDef[] = [
     regles: '10 niveaux : cliquez la case légèrement différente parmi les 6. Un mauvais clic = éliminé.',
     reglesDifficile:
       '10 niveaux : cliquez la case légèrement différente parmi les 16. Un mauvais clic = éliminé.',
+    enBref: ['6 cases', '16 cases'],
     scoring: [
       ['10 niveaux réussis', -15],
       ['Éliminé', [35, -10], 'du niveau 1 au niveau 10'],
@@ -243,6 +251,7 @@ export const JEUX: GameDef[] = [
     aide: [
       'Chaque erreur compte.',
     ],
+    enBref: ['12 mots', '24 mots'],
     scoring: [
       ['Sans faute', -15],
       ['1 à 5 fautes', -10],
@@ -263,6 +272,7 @@ export const JEUX: GameDef[] = [
       'Glissez la pièce, ou cliquez son départ puis son arrivée.',
       'Mauvais coup : +10 s.',
     ],
+    enBref: ['mat en 1 ou 2', 'mat en 2 ou 3'],
     scoring: [
       ['Mat en 1 coup', -15],
       ['Mat en 2 coups', -22],
@@ -293,6 +303,7 @@ export const JEUX: GameDef[] = [
       '↑ / ↓ = valeur cible plus haute / plus basse.',
       'Toutes générations.',
     ],
+    enBref: ['1re génération', 'toutes générations'],
     scoring: [
       ['1 à 3 essais', -15],
       ['4 ou 5 essais', -10],
@@ -334,6 +345,7 @@ export const JEUX: GameDef[] = [
       'Maintenez le clic (ou la barre d’espace) exactement aussi longtemps.',
       'Plus votre durée est proche de la cible, plus la manche rapporte.',
     ],
+    enBref: ['compteur visible', 'sans compteur'],
     scoring: [
       ['Précision 100 %', -30],
       ['Précision 0 %', 45],
@@ -369,6 +381,7 @@ export const JEUX: GameDef[] = [
       'Cliquez un robot, puis sa case d’arrivée (ou les flèches du clavier).',
       'Résoudre à l’optimum vaut −50 s ; chaque tranche de 5 coups au-delà retire 10 s de ce bonus, jusqu’à +10 s au pire.',
     ],
+    enBref: ['1 cible', '5 cibles à la suite'],
     scoring: [
       ['Au plus court', -30, '−50 s au défi'],
       ['1 à 3 coups de trop', -20],
