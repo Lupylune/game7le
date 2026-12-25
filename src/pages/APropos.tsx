@@ -14,8 +14,8 @@ export default function APropos() {
       </p>
       <h2>Comment ça marche ici</h2>
       <p>
-        Les épreuves tournent <strong>entièrement dans votre navigateur</strong>, sans compte ni mot
-        de passe :
+        Les épreuves tournent <strong>entièrement dans votre navigateur</strong>, sans compte
+        obligatoire :
       </p>
       <ul>
         <li>
@@ -27,15 +27,31 @@ export default function APropos() {
         </li>
         <li>
           Le classement, lui, est bien réel : les runs terminés y sont envoyés sous ce même pseudo,
-          librement choisi — c'est la seule donnée qui quitte votre navigateur. Le jeu reste
+          librement choisi. Le jeu reste
           entièrement jouable si ce service est indisponible : le classement retombe alors sur un
           peloton simulé, signalé comme tel.
+        </li>
+        <li>
+          Se connecter (avec Google ou par e-mail) est facultatif : cela réserve votre pseudo et le
+          rend disponible sur vos autres appareils.
         </li>
       </ul>
       <h2>Gratuit, sans pub</h2>
       <p>
-        Comme l'original : pas de publicité, pas d'inscription obligatoire, pas de collecte de
-        données.
+        Comme l'original : pas de publicité, pas d'inscription obligatoire, pas de pistage.
+      </p>
+      <h2 id="donnees">Vos données</h2>
+      <p>
+        Sans compte, seuls partent au serveur votre pseudo, vos temps, l'enregistrement de vos runs,
+        votre badge et votre compagnon. Ils sont publics, comme le classement. Votre adresse IP est
+        gardée deux heures au plus, pour bloquer les envois en masse.
+      </p>
+      <p>
+        Avec un compte, votre adresse e-mail est conservée chez Supabase, qui héberge le classement ;
+        si vous passez par Google, son service nous transmet aussi votre nom et votre photo de profil,
+        que le jeu n'utilise pas. Rien de tout cela n'est affiché, ni revendu, ni utilisé pour vous écrire
+        autre chose que vos liens de connexion. « Supprimer mon compte », dans la fenêtre du compte,
+        efface ces informations.
       </p>
       <h2>Technique</h2>
       <p className="muted">

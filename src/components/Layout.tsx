@@ -6,6 +6,7 @@ import { loadSettings, saveSettings } from '../lib/storage';
 import { usePseudo, useSonActif } from '../lib/usePseudo';
 import { useApparence } from '../lib/useApparence';
 import { useBadgeEpingle } from '../lib/useBadges';
+import Compte, { BoutonCompte } from './Compte';
 import Nouveautes from './Nouveautes';
 import PseudoModal from './PseudoModal';
 import Scene from './Scene';
@@ -42,10 +43,12 @@ export default function Layout() {
     <div className="page">
       <Scene />
       <PseudoModal />
+      <Compte />
       <header className="top-bar" ref={enteteRef}>
         <Link to="/" className="marque">
           G7
         </Link>
+        <BoutonCompte />
         <div className="top-right">
           <Nouveautes />
           <Link to="/vestiaire" className="icon-btn" aria-label="Vestiaire" title="Vestiaire">

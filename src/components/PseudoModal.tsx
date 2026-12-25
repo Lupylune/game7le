@@ -1,28 +1,44 @@
-import { useState } from 'react';
-import { loadSettings, saveSettings } from '../lib/storage';
+import { useState, useSyncExternalStore } from 'react';
+import { etatPseudo, ouvreCompte, useCompte } from '../lib/compte';
+import { EV_SETTINGS, loadSettings, saveSettings } from '../lib/storage';
 import Logo from './Logo';
 
+function abonne(f: () => void) {
+  window.addEventListener(EV_SETTINGS, f);
+  return () => window.removeEventListener(EV_SETTINGS, f);
+}
+
+/** Aucun pseudo choisi : première visite, ou retour après une déconnexion. */
+function sansPseudo(): boolean {
+  try {
+    return localStorage.getItem('game7le:settings') === null || loadSettings().pseudo === 'Vous';
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Popup de première visite : choix du pseudo. Le « compte » est local, sans
- * mot de passe — il s'affiche tant qu'aucun réglage n'a été enregistré.
+ * Popup de première visite : choix du pseudo. Le compte est facultatif — sans
+ * lui, le pseudo est local et sans mot de passe.
  */
 export default function PseudoModal() {
-  const [visible, setVisible] = useState(() => {
-    try {
-      return localStorage.getItem('game7le:settings') === null;
-    } catch {
-      return false;
-    }
-  });
+  const visible = useSyncExternalStore(abonne, sansPseudo);
+  const { moyens, connecte, ouvert } = useCompte();
   const [pseudo, setPseudo] = useState('');
+  const [pris, setPris] = useState(false);
+  const [attente, setAttente] = useState(false);
 
-  if (!visible) return null;
+  // Connecté, c'est la fenêtre du compte qui demande (ou apporte) le pseudo
+  if (!visible || ouvert || connecte) return null;
 
-  const valider = () => {
+  const valider = async () => {
     const p = pseudo.trim();
-    if (p.length < 2) return;
+    if (p.length < 2 || attente) return;
+    setAttente(true);
+    const e = await etatPseudo(p);
+    setAttente(false);
+    if (e === 'pris') return setPris(true);
     saveSettings({ ...loadSettings(), pseudo: p });
-    setVisible(false);
   };
 
   return (
@@ -37,12 +53,29 @@ export default function PseudoModal() {
           maxLength={20}
           placeholder="Votre pseudo…"
           autoFocus
-          onChange={(e) => setPseudo(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && valider()}
+          onChange={(e) => {
+            setPseudo(e.target.value);
+            setPris(false);
+          }}
+          onKeyDown={(e) => e.key === 'Enter' && void valider()}
         />
-        <button className="btn btn-primary" disabled={pseudo.trim().length < 2} onClick={valider}>
+        {pris && (
+          <p className="compte-erreur" role="alert">
+            Ce pseudo est réservé. S'il est à vous, connectez-vous.
+          </p>
+        )}
+        <button
+          className="btn btn-primary"
+          disabled={attente || pseudo.trim().length < 2}
+          onClick={() => void valider()}
+        >
           C'est parti
         </button>
+        {moyens.length > 0 && (
+          <button className="btn btn-sm" onClick={ouvreCompte}>
+            Se connecter
+          </button>
+        )}
       </div>
     </div>
   );

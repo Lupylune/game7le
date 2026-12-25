@@ -6067,3 +6067,122 @@ main.content:has(.interstitial) {
   font-family: var(--font-display);
   font-size: 1.2rem;
 }
+
+/* ===== Compte ===== */
+.compte-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.compte-btn svg {
+  flex: none;
+}
+.compte-nom {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.top-right {
+  flex: none;
+}
+.compte-modal {
+  outline: none;
+}
+.compte-modal .btn {
+  align-self: stretch;
+  margin-top: 0;
+}
+.compte-modal > .btn-sm {
+  align-self: flex-start;
+}
+.compte-ligne,
+.compte-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.compte-ligne input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.compte-ligne .btn {
+  flex: 1 0 auto;
+}
+input[type='email'] {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: var(--sp-2) var(--sp-3);
+}
+input[type='email']:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.compte-ou {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.compte-ou::before,
+.compte-ou::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.compte-note {
+  font-size: var(--text-sm);
+}
+.compte-erreur {
+  padding: var(--sp-2) var(--sp-3);
+  border-left: 4px solid var(--brique);
+  background: var(--surface-elevated);
+}
+.compte-email {
+  overflow-wrap: anywhere;
+}
+.compte-infos {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-2) var(--sp-4);
+}
+.compte-infos dt {
+  color: var(--text-muted);
+}
+.compte-infos dd {
+  font-weight: 600;
+}
+.settings-row .compte-actions {
+  justify-content: flex-end;
+}
+input[readonly] {
+  color: var(--text-muted);
+}
+.compte-court {
+  display: none;
+}
+@media (max-width: 460px) {
+  .top-bar {
+    gap: var(--sp-2);
+    padding-inline: var(--sp-2);
+  }
+  .top-right {
+    gap: var(--sp-1);
+  }
+  .compte-btn {
+    padding-inline: var(--sp-2);
+    font-size: 0.85rem;
+  }
+  .compte-btn.btn-primary svg,
+  .compte-long {
+    display: none;
+  }
+  .compte-court {
+    display: inline;
+  }
+}

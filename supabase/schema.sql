@@ -71,10 +71,116 @@ create policy "comptes: lecture publique" on comptes for select using (true);
 create policy "runs: lecture publique" on runs for select using (true);
 
 -- Pas de policy insert/update/delete sur les tables : les écritures ne passent
--- que par submit_run() ci-dessous (SECURITY DEFINER). Il n'y a pas
--- d'authentification (pseudo choisi librement, comme en local) — ce verrou
--- empêche les écritures directes arbitraires mais n'empêche pas qu'un client
--- soumette un run sous un pseudo qui n'est pas « le sien ».
+-- que par les fonctions SECURITY DEFINER ci-dessous. Jouer ne demande pas de
+-- compte : un pseudo libre reste ouvert à qui le tape. Un pseudo lié à un compte
+-- (Supabase Auth, Google ou lien par e-mail) n'accepte plus que les écritures
+-- de son propriétaire.
+
+-- Table privée (RLS sans policy, aucun accès par l'API) : qui possède quel
+-- pseudo. L'adresse e-mail, elle, reste dans auth.users. Un compte = un pseudo.
+create table if not exists proprietaires (
+  pseudo text primary key references comptes (pseudo) on delete cascade,
+  user_id uuid not null unique references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table proprietaires enable row level security;
+revoke all on table proprietaires from anon, authenticated;
+
+-- Garde commune à toutes les écritures sous un pseudo (déjà passé par trim).
+create or replace function exige_pseudo_ouvert(p_pseudo text) returns void
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if exists (
+    select 1 from proprietaires
+    where pseudo = p_pseudo and user_id is distinct from auth.uid()
+  ) then
+    raise exception 'pseudo protege';
+  end if;
+end;
+$$;
+revoke all on function exige_pseudo_ouvert(text) from public, anon, authenticated;
+
+-- Ce pseudo est-il utilisable par l'appelant ? 'libre' (jamais vu), 'connu'
+-- (déjà joué, sans propriétaire), 'moi' ou 'pris'. Sert aussi au client à
+-- savoir que la migration est passée.
+create or replace function etat_pseudo(p_pseudo text) returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(
+    (select case when user_id = auth.uid() then 'moi' else 'pris' end
+       from proprietaires where pseudo = trim(p_pseudo)),
+    (select 'connu' from comptes where pseudo = trim(p_pseudo)),
+    'libre'
+  );
+$$;
+revoke all on function etat_pseudo(text) from public;
+grant execute on function etat_pseudo(text) to anon, authenticated;
+
+-- Pseudo du compte connecté ; null s'il n'en a pas encore.
+create or replace function mon_pseudo() returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select pseudo from proprietaires where user_id = auth.uid();
+$$;
+revoke all on function mon_pseudo() from public, anon;
+grant execute on function mon_pseudo() to authenticated;
+
+-- Lie un pseudo au compte connecté, une fois pour toutes. Un pseudo déjà joué
+-- mais sans propriétaire peut être repris : rien ne prouve à qui il était, le
+-- premier à se connecter l'obtient (à rendre à la main en cas de litige, en
+-- supprimant sa ligne de proprietaires).
+create or replace function lie_pseudo(p_pseudo text) returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'non connecte';
+  end if;
+  p_pseudo := trim(p_pseudo);
+  if p_pseudo is null or char_length(p_pseudo) not between 2 and 20
+     or p_pseudo ~ '[[:cntrl:]]' or p_pseudo = 'Vous' then
+    raise exception 'pseudo invalide';
+  end if;
+  if exists (select 1 from proprietaires where user_id = auth.uid()) then
+    raise exception 'compte deja lie';
+  end if;
+  insert into comptes (pseudo) values (p_pseudo) on conflict (pseudo) do nothing;
+  insert into proprietaires (pseudo, user_id) values (p_pseudo, auth.uid());
+exception
+  when unique_violation then raise exception 'pseudo protege';
+end;
+$$;
+revoke all on function lie_pseudo(text) from public, anon;
+grant execute on function lie_pseudo(text) to authenticated;
+
+-- Efface le compte connecté (adresse e-mail comprise). Le pseudo redevient
+-- libre et ses temps restent au classement.
+create or replace function supprime_mon_compte() returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'non connecte';
+  end if;
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+revoke all on function supprime_mon_compte() from public, anon;
+grant execute on function supprime_mon_compte() to authenticated;
 
 -- Quota de soumissions par adresse IP et par heure : borne le débit d'un
 -- spammeur (pollution du 2026-07-18 : ~4 runs/s sous des pseudos aléatoires).
@@ -133,8 +239,7 @@ declare
 begin
   -- Validation serveur : l'API est appelable par n'importe qui avec la clé
   -- anon publique, on ne fait donc confiance à rien de ce qu'envoie le
-  -- client. Sans authentification on ne peut pas empêcher une falsification
-  -- plausible, mais tout payload malformé ou invraisemblable est rejeté.
+  -- client. On ne peut pas empêcher une falsification plausible, mais tout payload malformé ou invraisemblable est rejeté.
   -- Les seuils sont volontairement larges : côté client l'envoi est
   -- silencieux (fire-and-forget), un rejet à tort perdrait un run légitime.
   p_pseudo := trim(p_pseudo);
@@ -142,6 +247,7 @@ begin
      or p_pseudo ~ '[[:cntrl:]]' then
     raise exception 'pseudo invalide';
   end if;
+  perform exige_pseudo_ouvert(p_pseudo);
 
   -- Pas de run avant le lancement du jeu ni daté dans le futur.
   if p_date is null or p_date < date '2026-07-01' or p_date > v_aujourdhui then
@@ -278,6 +384,7 @@ begin
      or p_pseudo ~ '[[:cntrl:]]' then
     raise exception 'pseudo invalide';
   end if;
+  perform exige_pseudo_ouvert(p_pseudo);
   p_badge := coalesce(p_badge, '');
   if p_badge <> '' and p_badge !~ '^[a-z0-9-]{1,32}(:(bronze|argent|or))?$' then
     raise exception 'badge invalide';
@@ -303,6 +410,7 @@ begin
      or p_pseudo ~ '[[:cntrl:]]' then
     raise exception 'pseudo invalide';
   end if;
+  perform exige_pseudo_ouvert(p_pseudo);
   p_apparence := coalesce(p_apparence, '');
   if p_apparence <> '' and p_apparence !~ '^[a-z-]{1,20}([.][a-z-]{1,20}){3}$' then
     raise exception 'apparence invalide';
@@ -349,6 +457,7 @@ declare
 begin
   p_pseudo := trim(p_pseudo);
   p_defi := coalesce(p_defi, false);
+  perform exige_pseudo_ouvert(p_pseudo);
 
   -- Forme minimale et taille bornée. En jsonb, la taille brute vaut environ
   -- le double du JSON que le client plafonne à 250 000 caractères (TAILLE_MAX) ;

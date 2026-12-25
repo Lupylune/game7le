@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import ChampPseudo from '../components/ChampPseudo';
+import { deconnecte } from '../lib/compte';
 import { EV_SETTINGS, loadSettings, resetAll, saveSettings, type Settings } from '../lib/storage';
 
 export default function Parametres() {
@@ -30,18 +32,7 @@ export default function Parametres() {
   return (
     <div className="prose" style={{ maxWidth: 560 }}>
       <h1>Paramètres</h1>
-      <div className="settings-row">
-        <label>
-          Pseudo
-          <span className="hint">Affiché dans le classement local.</span>
-        </label>
-        <input
-          type="text"
-          value={settings.pseudo}
-          maxLength={20}
-          onChange={(e) => update({ pseudo: e.target.value })}
-        />
-      </div>
+      <ChampPseudo />
       <div className="settings-row">
         <label id="label-musique">
           Musique
@@ -117,12 +108,13 @@ export default function Parametres() {
       <div className="settings-row">
         <label>
           Effacer mes données
-          <span className="hint">Temps, historique et réglages (localStorage uniquement).</span>
+          <span className="hint">Temps, historique et réglages de ce navigateur, connexion comprise.</span>
         </label>
         {confirm ? (
           <button
             className="btn btn-danger btn-sm"
-            onClick={() => {
+            onClick={async () => {
+              await deconnecte();
               resetAll();
               window.location.href = '/';
             }}

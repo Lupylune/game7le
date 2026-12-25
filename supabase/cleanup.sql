@@ -87,9 +87,11 @@ where p.date < (now() at time zone 'Europe/Paris')::date - 30
     limit 10
   );
 
--- 6. Comptes orphelins (créés par le spam, plus aucun run).
+-- 6. Comptes orphelins (créés par le spam, plus aucun run), sauf
+-- ceux qu'un joueur connecté s'est réservés avant son premier run.
 delete from comptes c
-where not exists (select 1 from runs r where r.pseudo = c.pseudo);
+where not exists (select 1 from runs r where r.pseudo = c.pseudo)
+  and not exists (select 1 from proprietaires p where p.pseudo = c.pseudo);
 
 select
   (select count(*) from runs) as runs_restants,

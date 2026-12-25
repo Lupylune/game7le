@@ -306,6 +306,18 @@ run, stay short and quiet, and never tell whether a move is right or wrong; adju
 noise, so run replays are mute. Settings: `son` (master, top-bar button), `musique`, `bruitages`,
 `volume`.
 
+### Optional sign-in (`src/lib/compte.ts`, `components/Compte.tsx`, `ChampPseudo.tsx`)
+
+Supabase Auth, Google or e-mail link, no password. It does one thing: reserve a pseudo. The private table
+`proprietaires(pseudo, user_id)` holds the link (one pseudo per account, never renamed) and
+`exige_pseudo_ouvert()` must be called by **every** RPC that writes under a pseudo. Unowned pseudos stay
+open to all. RPCs: `etat_pseudo` (`libre`/`connu`/`moi`/`pris`), `mon_pseudo`, `lie_pseudo`,
+`supprime_mon_compte`. Nothing shows until `verifie()` finds both a provider enabled
+(`/auth/v1/settings`) and the migration applied. A browser signed out while its pseudo is reserved gets
+its runs refused: it is flagged (`verrouille`, `game7le:runs-refuses`) and the day's and week's runs are
+resent after sign-in. Signing out resets the pseudo to `Vous`, which reopens `PseudoModal`. Never call
+Supabase inside the `onAuthStateChange` callback itself.
+
 ### Badges and the wardrobe (`badges.ts`, `vestiaire.ts`, `useApparence.ts`, `/vestiaire`)
 
 Each of the 27 tiers of the eleven badges unlocks exactly one item of `OBJETS` (`vestiaire.ts`): a new
@@ -320,8 +332,8 @@ stays local). Never rename an item id. Locked items can be tried on in the wardr
 
 Two tables, `comptes(pseudo)` and `runs(pseudo, date, en_direct, defi, total_ms, lines)`, defined
 and RLS-locked in `supabase/schema.sql` (run once in the Supabase SQL editor; includes an
-idempotent migration block for bases created with the old one-row-per-day schema). There's no auth
-(pseudo is chosen freely client-side, same as local storage), so direct table writes are denied by
+idempotent migration block for bases created with the old one-row-per-day schema). Playing needs no
+account (pseudo is chosen freely client-side, same as local storage); direct table writes are denied by
 RLS — all writes go through the `submit_run()` `SECURITY DEFINER` RPC, which upserts the `comptes`
 row and only overwrites a `(pseudo, date, en_direct, defi)` row if the new time is better —
 mirroring the local rule that live and archive runs never overwrite each other. The client-sent

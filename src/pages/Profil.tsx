@@ -97,7 +97,7 @@ function ProfilDe({ pseudo, autre }: { pseudo: string; autre: boolean }) {
       <p className="muted">
         {autre
           ? 'Profil public : les stats viennent des runs du jour enregistrés sous ce pseudo.'
-          : 'Compte sans mot de passe, identifié par pseudo — les stats sont synchronisées depuis vos runs enregistrés sous ce pseudo.'}
+          : 'Les stats viennent des runs enregistrés sous votre pseudo.'}
       </p>
       {autre && !supabase ? (
         <div className="etat-vide">
