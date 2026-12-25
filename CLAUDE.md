@@ -49,6 +49,9 @@ npm run atlas     # extend public/atlas.json — Atlas targets pre-resolved agai
                   # (resumable; `-- --horizon 365 --force --concurrence 4`)
 ```
 
+`npm run partage` redraws `public/partage.png`, the link preview (needs `npm run preview` running). Its
+address in `index.html` is absolute and must follow any change of domain.
+
 There is no unit test runner — `npm test` is two Playwright scripts (see Testing below). To run
 just one: `node scripts/smoke.mjs` or `node scripts/full-run.mjs` (preview server must be up).
 
@@ -294,7 +297,7 @@ Tempo, where a beat would give durations away. Each game has its own
 material (`bruitages.ts`: earth, wood, chalk, glass…): `duGeste()` / `duTexte()` map a pointer
 gesture or a key to a sound from the DOM *before* the game handles it, so a new game needs a recipe
 plus a `case` in those two; sounds that no gesture starts (mine, revealed letter, flipped row) go
-through `joueEpreuve()`, silent during replays. Rules: board sounds, heard hundreds of times per
+through `joueEpreuve()`, silent during replays. Buttons tick on mouse hover (`SURVOLES`), never during an épreuve. Rules: board sounds, heard hundreds of times per
 run, stay short and quiet, and never tell whether a move is right or wrong; adjustment sounds stay silent when the stopwatch is hidden; only trusted events make
 noise, so run replays are mute. Settings: `son` (master, top-bar button), `musique`, `bruitages`,
 `volume`.

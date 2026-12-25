@@ -14,6 +14,7 @@
     "lexique": "node scripts/build-lexique.mjs && node scripts/build-defs.mjs",
     "echecs": "node scripts/build-echecs.mjs",
     "pokemon": "node scripts/build-pokemon.mjs",
+    "partage": "node scripts/build-partage.mjs",
     "atlas": "node scripts/build-atlas.mjs"
   },
   "dependencies": {

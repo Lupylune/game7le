@@ -424,6 +424,7 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
   // au décompte. Le drapeau est effacé de l'historique aussitôt lu, sinon un
   // rechargement ou un retour arrière relancerait le chrono sans prévenir.
   const lanceRef = useRef(false);
+  const [etatCopie, setCopie] = useState<'ok' | 'ko' | null>(null);
   useLayoutEffect(() => {
     if (lanceRef.current || !(location.state as { lancer?: boolean } | null)?.lancer) return;
     lanceRef.current = true;
@@ -683,9 +684,19 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
 
   if (phase === 'results') {
     const settings = loadSettings();
+    // Le jour même, l'accueil suffit et présente le jeu ; une archive renvoie à son tirage
+    const lienPartage = window.location.origin + (defi ? '/defi' : date === todayStr() ? '/' : `/jouer/${date}`);
+    const copie = () => {
+      const fini = (ok: boolean) => {
+        setCopie(ok ? 'ok' : 'ko');
+        window.setTimeout(() => setCopie(null), 2500);
+      };
+      if (!navigator.clipboard) return fini(false);
+      navigator.clipboard.writeText(partage).then(() => fini(true), () => fini(false));
+    };
     const partage = `Game7le ${defi ? `défi difficile (semaine du ${date})` : date} — ${formatMs(totalMs)}${flawless ? ' ✨ SANS-FAUTE ✨' : ''}\n${lines
       .map((l) => (l.status === 'success' ? '🟩' : l.status === 'skip' ? '🟨' : '🟥'))
-      .join('')}`;
+      .join('')}\nTu fais mieux ? ${lienPartage}`;
     // Valeurs animées : le total glisse de rawMs → totalMs, la réserve se vide → 0
     const totalAffiche = Math.max(0, rawMs + adjustMs * animP);
     const reserve = adjustMs * (1 - animP);
@@ -712,8 +723,8 @@ export default function RunPage({ defi = false }: { defi?: boolean }) {
         </p>
         <SplitsRun lines={lines} />
         <div className="game-actions">
-          <button className="btn btn-primary" onClick={() => navigator.clipboard?.writeText(partage)}>
-            Copier le résultat
+          <button className="btn btn-primary" onClick={copie}>
+            {etatCopie === 'ok' ? 'Copié !' : etatCopie === 'ko' ? 'Copie impossible' : 'Copier le résultat'}
           </button>
           {enregistrement && (
             <button className="btn" onClick={() => setVoirRelecture((v) => !v)}>
