@@ -8,10 +8,10 @@ import CompteARebours from '../components/CompteARebours';
 import CompteurMs from '../components/CompteurMs';
 import LigneClassement from '../components/LigneClassement';
 import Solutions from '../components/Solutions';
-import { jeuxDefiSemaine, jeuxDuJour, jeuxDuPool, JEUX_PAR_JOUR } from '../games';
+import { jeuxDefiSemaine, jeuxDuJour, JEUX_PAR_JOUR } from '../games';
 import { classementJour, classementSemaine, type Board, type Entry } from '../lib/classement';
-import { ajouteJours, lundiStr, minuitParis, prochainTirage, seededRng, pick } from '../lib/rng';
-import { formatAdjust, formatDateCourte, formatDateJourMois, formatLong, formatMs } from '../lib/time';
+import { ajouteJours, lundiStr, minuitParis, prochainTirage } from '../lib/rng';
+import { formatAdjust, formatDateCourte, formatDateJourMois, formatMs } from '../lib/time';
 import { VERDICTS } from '../lib/verdicts';
 import { calculeStreak, estEnDirect, joursEnDirect } from '../lib/stats';
 import { loadEnCours } from '../lib/storage';
@@ -24,10 +24,6 @@ import { lienRevoir, useRevoyables } from '../lib/useRevoyables';
 
 /** Décalage entre deux cases du tirage dans leur apparition en cascade (cf. CSS). */
 const CASCADE_MS = 70;
-
-const TAGLINES = [
-  'ゲーム、セット、スタート。',
-];
 
 export default function Home() {
   // Jour réactif : passé minuit, l'accueil bascule seul sur le nouveau tirage.
@@ -59,7 +55,6 @@ export default function Home() {
   // direct) — les rejeux du jour même sont des runs d'archive.
   const myRun = runs.find((r) => r.date === date && estEnDirect(r));
   const streak = calculeStreak(joursEnDirect(runs), date);
-  const tagline = pick(seededRng(`tagline:${date}`), TAGLINES);
   // Défi difficile de la semaine : temps officiel (première tentative)
   const lundi = lundiStr(date);
   const myDefi = useHistoriqueDefis(pseudo).find((r) => r.date === lundi && estEnDirect(r));
@@ -93,30 +88,25 @@ export default function Home() {
 
   // Tirage du jour : les cases se dévoilent une fois les épreuves jouées
   // (run fini, ou run en cours pour celles déjà bouclées) — jamais avant.
-  const tailleTirage = jeuxDuPool(date).length;
   const jouees = myRun?.lines ?? enCours?.lines ?? [];
 
   return (
     <div>
       <header className="accueil-tete">
         <Logo height={120} />
-        <div className="accueil-legende">
-          <p className="tagline">{tagline}</p>
-          <p className="hero-date">
-            {formatDateCourte(date)}
-            {streak > 0 && (
-              <>
-                {' · '}
-                <SymFlamme /> série de {streak} jour{streak > 1 ? 's' : ''}
-              </>
-            )}
-            {myRun && (
-              <>
-                {' · '}
-                <CompteARebours cible={prochainJour} libelle="prochain dans" />
-              </>
-            )}
-          </p>
+        <div className="accueil-plaques">
+          <p className="plaque plaque-date">{formatDateCourte(date)}</p>
+          {/* une série commence au deuxième jour */}
+          {streak > 1 && (
+            <p className="plaque" title={`${streak} jours joués d'affilée`}>
+              <SymFlamme /> {streak} jours
+            </p>
+          )}
+          {myRun && (
+            <p className="plaque">
+              <CompteARebours cible={prochainJour} libelle="Prochain défi dans" court />
+            </p>
+          )}
         </div>
       </header>
 
@@ -209,9 +199,6 @@ export default function Home() {
             <div className={`tirage-carte${entree}`}>
               <div className="tirage-entete">
                 <span>Tirage du {formatDateJourMois(date)}</span>
-                <span>
-                  {JEUX_PAR_JOUR} / {tailleTirage}
-                </span>
               </div>
               <ol className="tirage-grille">
                 {Array.from({ length: JEUX_PAR_JOUR }, (_, i) => {
@@ -260,12 +247,6 @@ export default function Home() {
                   </span>
                 </li>
               </ol>
-              {!myRun && (
-                <p className="tirage-legende">
-                  Les épreuves se révèlent une à une, chrono lancé. Bonus et pénalités s’ajoutent au
-                  temps total. <Link to="/comment-jouer">Comment jouer</Link>
-                </p>
-              )}
             </div>
           )}
         </HauteurFluide>
@@ -290,10 +271,6 @@ export default function Home() {
               />
             ))}
           </ol>
-          <p className="global-avg">
-            Moyenne du jour : {formatLong(board.avgMs)} sur{' '}
-            {board.runs.toLocaleString('fr-FR')} run{board.runs > 1 ? 's' : ''}.
-          </p>
           <Link to="/classement" className="see-more">
             Voir le classement complet →
           </Link>
@@ -316,9 +293,6 @@ export default function Home() {
               />
             ))}
           </ol>
-          <p className="global-avg">
-            Moyenne de la semaine, classé par régularité.
-          </p>
           <Link to="/classement?onglet=semaine" className="see-more">
             Voir le classement complet →
           </Link>

@@ -510,18 +510,34 @@ main.content > .page-entree > * {
   padding-bottom: clamp(72px, 15vh, 150px);
   text-align: center;
 }
-.accueil-legende {
+.accueil-plaques {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
   margin-top: var(--sp-2);
-  padding: var(--sp-1) var(--sp-3) 6px;
-  background: #090d13d1;
-  border: 1px solid var(--border);
 }
-.tagline {
-  font-size: 1rem;
+.plaque {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 5px 12px 6px;
+  background: #0d1720e6;
+  border: 2px solid var(--trait);
+  border-radius: var(--radius-md);
+  box-shadow: 0 3px 0 #04070b80;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  line-height: 1.2;
 }
-.hero-date {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
+/* `::first-letter` ne s'applique pas à un conteneur flex */
+.plaque-date {
+  display: inline-block;
+}
+.plaque-date::first-letter {
+  text-transform: uppercase;
 }
 .accueil-jeu {
   max-width: 640px;
@@ -633,9 +649,6 @@ main.content > .page-entree > * {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-muted);
-}
-.tirage-entete > :last-child {
-  font-family: var(--font-mono);
 }
 .tirage-grille {
   list-style: none;
@@ -766,11 +779,6 @@ main.content > .page-entree > * {
   .tirage-chrono.fini {
     animation: none;
   }
-}
-.tirage-legende {
-  margin-top: var(--sp-4);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
 }
 
 /* ===== Nouveautés (icône barre du haut + popin) ===== */
@@ -1206,12 +1214,6 @@ main.content > .page-entree > * {
   color: var(--text-muted);
 }
 .lb .note,
-.global-avg {
-  text-align: center;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  margin-top: var(--sp-4);
-}
 .see-more {
   display: block;
   text-align: center;
@@ -4750,9 +4752,6 @@ button.skip-pill.skip-ready {
   letter-spacing: 0;
   margin-bottom: var(--sp-2);
 }
-.tirage-entete > :last-child {
-  font-family: inherit;
-}
 .tirage-grille {
   grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 6px;
@@ -4778,9 +4777,6 @@ button.skip-pill.skip-ready {
 .tirage-chrono {
   background: #3b2f22;
   border-color: var(--trait);
-}
-.tirage-legende {
-  margin-top: var(--sp-3);
 }
 @media (max-width: 560px) {
   .tirage-grille {
