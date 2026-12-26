@@ -237,5 +237,7 @@ export function resetAll(): void {
   localStorage.removeItem(K_ENCOURS);
   localStorage.removeItem(K_SETTINGS);
   localStorage.removeItem('game7le:vestiaire-vus');
+  localStorage.removeItem('game7le:jetons');
+  localStorage.removeItem('game7le:runs-refuses');
   resetEnregistrements();
 }

@@ -1019,6 +1019,17 @@ main.content > .page-entree > * {
 .lb .row.open .chev {
   transform: rotate(180deg);
 }
+.lb .chrono-doute {
+  display: inline-block;
+  vertical-align: -1px;
+  margin-left: 6px;
+  color: var(--text-muted);
+}
+.lb .row-chrono {
+  margin: var(--sp-2) 12px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
 .lb .cadenas {
   color: var(--text-muted);
   flex-shrink: 0;

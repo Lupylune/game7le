@@ -61,6 +61,10 @@ end $$;
 alter table runs drop constraint if exists runs_pkey;
 alter table runs add primary key (pseudo, date, en_direct, defi);
 
+-- Chrono confirmé par le serveur (voir commence_run) : null = run d'avant ce
+-- contrôle, ou rejeu d'archive, sur lequel il n'y a rien à dire.
+alter table runs add column if not exists verifie boolean;
+
 alter table comptes enable row level security;
 alter table runs enable row level security;
 
@@ -98,6 +102,7 @@ create table if not exists quota_ip (
   pseudos integer not null default 0,
   primary key (ip, heure)
 );
+alter table quota_ip add column if not exists departs integer not null default 0;
 alter table quota_ip enable row level security;
 
 -- Adresse de l'appelant ; null hors API (tests SQL locaux). `x-forwarded-for`
@@ -129,35 +134,39 @@ end;
 $$;
 revoke all on function ip_client() from public, anon, authenticated;
 
--- 20 runs et 5 nouveaux pseudos max par heure et par adresse. Large pour un
--- foyer entier (un run légitime dure plusieurs minutes), fatal pour un script.
--- À appeler par toute fonction qui peut créer un pseudo, avant de le créer.
-create or replace function compte_quota(p_pseudo text, p_runs integer) returns void
+-- 100 runs, 40 nouveaux pseudos et 150 départs max par heure et par adresse :
+-- une classe entière ou un opérateur mobile partagent la même, un script s'y
+-- arrête quand même. À appeler par toute fonction qui peut créer un pseudo,
+-- avant de le créer. Un départ seul (p_departs) ne crée pas de pseudo.
+drop function if exists compte_quota(text, integer);
+create or replace function compte_quota(p_pseudo text, p_runs integer, p_departs integer default 0) returns void
 language plpgsql
 security definer
 set search_path = public
 as $$
 declare
   v_ip text := ip_client();
-  v_nouveau boolean := not exists (select 1 from comptes where pseudo = p_pseudo);
+  v_nouveau boolean := p_departs = 0 and not exists (select 1 from comptes where pseudo = p_pseudo);
   v_runs integer;
   v_pseudos integer;
+  v_departs integer;
 begin
-  if v_ip is null or (p_runs = 0 and not v_nouveau) then
+  if v_ip is null or (p_runs = 0 and p_departs = 0 and not v_nouveau) then
     return;
   end if;
   delete from quota_ip where heure < now() - interval '2 hours';
-  insert into quota_ip as q (ip, heure, runs, pseudos)
-    values (v_ip, date_trunc('hour', now()), p_runs, v_nouveau::int)
+  insert into quota_ip as q (ip, heure, runs, pseudos, departs)
+    values (v_ip, date_trunc('hour', now()), p_runs, v_nouveau::int, p_departs)
   on conflict (ip, heure) do update
-    set runs = q.runs + excluded.runs, pseudos = q.pseudos + excluded.pseudos
-  returning q.runs, q.pseudos into v_runs, v_pseudos;
-  if v_runs > 20 or v_pseudos > 5 then
+    set runs = q.runs + excluded.runs, pseudos = q.pseudos + excluded.pseudos,
+        departs = q.departs + excluded.departs
+  returning q.runs, q.pseudos, q.departs into v_runs, v_pseudos, v_departs;
+  if v_runs > 100 or v_pseudos > 40 or v_departs > 150 then
     raise exception 'trop de soumissions';
   end if;
 end;
 $$;
-revoke all on function compte_quota(text, integer) from public, anon, authenticated;
+revoke all on function compte_quota(text, integer, integer) from public, anon, authenticated;
 
 -- Ce qu'un pseudo donne à lire : sans casse, sans espaces ni caractères
 -- invisibles, lettres cyrilliques et grecques ramenées à leurs sosies latins.
@@ -294,6 +303,70 @@ $$;
 revoke all on function supprime_mon_compte() from public, anon;
 grant execute on function supprime_mon_compte() to authenticated;
 
+-- Départ et arrivée d'un run en direct, à l'heure du serveur. Le navigateur
+-- reste seul à chronométrer ; ceci dit seulement si son temps est plausible :
+-- un run annoncé en 2 min a-t-il commencé il y a 2 min ? Table privée. Seul le
+-- premier départ d'un pseudo compte : recommencer après avoir vu les grilles
+-- (données effacées, autre appareil) garde l'heure du premier. Le jeton, tiré par
+-- le navigateur, prouve plus tard qu'on est bien celui qui a joué.
+create table if not exists departs (
+  pseudo text not null,
+  date date not null,
+  defi boolean not null,
+  jeton uuid not null unique,
+  debut timestamptz not null default now(),
+  fin timestamptz,
+  primary key (pseudo, date, defi)
+);
+alter table departs enable row level security;
+revoke all on table departs from anon, authenticated;
+
+-- Le défi (jour, ou semaine à partir de son lundi) se joue-t-il encore ?
+create or replace function defi_en_cours(p_date date, p_defi boolean) returns boolean
+language sql
+stable
+set search_path = public
+as $$
+  select case when p_defi then p_date + 6 else p_date end >= (now() at time zone 'Europe/Paris')::date;
+$$;
+
+create or replace function commence_run(p_pseudo text, p_date date, p_defi boolean, p_jeton uuid) returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_aujourdhui date := (now() at time zone 'Europe/Paris')::date;
+begin
+  p_pseudo := trim(p_pseudo);
+  if p_pseudo is null or p_jeton is null or char_length(p_pseudo) not between 2 and 24
+     or p_date is null or p_defi is null
+     or p_date > v_aujourdhui or not defi_en_cours(p_date, p_defi)
+     or (p_defi and extract(isodow from p_date) <> 1) then
+    raise exception 'depart invalide';
+  end if;
+  perform exige_pseudo_ouvert(p_pseudo);
+  perform compte_quota(p_pseudo, 0, 1);
+  delete from departs where date < v_aujourdhui - 14;
+  insert into departs (pseudo, date, defi, jeton) values (p_pseudo, p_date, p_defi, p_jeton)
+  on conflict do nothing;
+end;
+$$;
+revoke all on function commence_run(text, date, boolean, uuid) from public;
+grant execute on function commence_run(text, date, boolean, uuid) to anon, authenticated;
+
+-- Heure d'arrivée, pour qu'un run envoyé plus tard (coupure, quota) ne paraisse
+-- pas avoir traîné. La première reste.
+create or replace function finit_run(p_jeton uuid) returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update departs set fin = now() where jeton = p_jeton and fin is null;
+$$;
+revoke all on function finit_run(uuid) from public;
+grant execute on function finit_run(uuid) to anon, authenticated;
+
 drop function if exists submit_run(text, date, integer, jsonb);
 drop function if exists submit_run(text, date, integer, jsonb, boolean);
 drop function if exists submit_run(text, date, integer, jsonb, boolean, boolean);
@@ -342,6 +415,8 @@ declare
     "pokedle": [1, 15], "atlas": [2, 35], "tempo": [8, 30], "ricochet": [3, 50]
   }';
   v_somme_adj numeric := 0;
+  v_ecoule numeric;
+  v_verifie boolean;
 begin
   -- Validation serveur : l'API est appelable par n'importe qui avec la clé
   -- anon publique, on ne fait donc confiance à rien de ce qu'envoie le
@@ -448,13 +523,23 @@ begin
       where pseudo = p_pseudo and date = p_date and en_direct and defi = p_defi
     );
 
+  -- Chrono confirmé si le départ est connu et que la durée vue d'ici colle à celle
+  -- annoncée : pas plus courte, ni plus longue de 2 min (les récapitulatifs entre
+  -- épreuves, hors chrono, en prennent une quarantaine de secondes). Un run
+  -- interrompu ou joué hors connexion est gardé, simplement signalé.
+  if v_direct and p_date >= date '2026-12-28' then
+    select extract(epoch from coalesce(fin, now()) - debut) * 1000 into v_ecoule
+      from departs where pseudo = p_pseudo and date = p_date and defi = p_defi;
+    v_verifie := coalesce(v_ecoule between v_somme_ms - 10000 and v_somme_ms + 120000, false);
+  end if;
+
   insert into comptes (pseudo) values (p_pseudo)
     on conflict (pseudo) do nothing;
 
   -- Meilleur temps par jour et par type : un run d'archive n'écrase jamais le
   -- run joué en direct, et réciproquement.
-  insert into runs (pseudo, date, total_ms, lines, flawless, en_direct, defi)
-    values (p_pseudo, p_date, p_total_ms, p_lines, v_flawless, v_direct, p_defi)
+  insert into runs (pseudo, date, total_ms, lines, flawless, en_direct, defi, verifie)
+    values (p_pseudo, p_date, p_total_ms, p_lines, v_flawless, v_direct, p_defi, v_verifie)
   on conflict (pseudo, date, en_direct, defi) do update
     set total_ms = excluded.total_ms,
         lines = excluded.lines,
@@ -541,7 +626,48 @@ create table if not exists replays (
 );
 alter table replays enable row level security;
 drop policy if exists "replays: lecture publique" on replays;
-create policy "replays: lecture publique" on replays for select using (true);
+-- Une relecture montre les solutions : tant que le défi se joue, elle ne se lit
+-- que par relit_run().
+create policy "replays: lecture publique" on replays for select using (not defi_en_cours(date, defi));
+
+-- Relecture d'un défi en cours, pour qui l'a terminé : propriétaire connecté d'un
+-- pseudo qui a couru, ou porteur du jeton de départ d'un run arrivé.
+create or replace function relit_run(p_pseudo text, p_date date, p_defi boolean, p_jeton uuid) returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select p.data from replays p
+  where p.pseudo = p_pseudo and p.date = p_date and p.defi = p_defi
+    and (
+      not defi_en_cours(p_date, p_defi)
+      or exists (
+        select 1 from runs r
+        where r.date = p_date and r.defi = p_defi and r.en_direct
+          and r.pseudo in (
+            select d.pseudo from departs d
+            where d.jeton = p_jeton and d.date = p_date and d.defi = p_defi
+            union all
+            select o.pseudo from proprietaires o where o.user_id = auth.uid()
+          )
+      )
+    );
+$$;
+revoke all on function relit_run(text, date, boolean, uuid) from public;
+grant execute on function relit_run(text, date, boolean, uuid) to anon, authenticated;
+
+-- Qui a une relecture (sans la donner), pour l'icône du classement.
+create or replace function pseudos_revoyables(p_date date, p_defi boolean) returns setof text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select pseudo from replays where date = p_date and defi = p_defi;
+$$;
+revoke all on function pseudos_revoyables(date, boolean) from public;
+grant execute on function pseudos_revoyables(date, boolean) to anon, authenticated;
 
 create or replace function submit_replay(
   p_pseudo text,

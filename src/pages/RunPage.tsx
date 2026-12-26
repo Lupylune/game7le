@@ -18,6 +18,7 @@ import {
   type RunEnCours,
   type RunRecord,
 } from '../lib/storage';
+import { signaleArrivee, signaleDepart } from '../lib/depart';
 import { syncEnregistrement, syncRun } from '../lib/sync';
 import {
   clearJournauxEnCours,
@@ -416,6 +417,8 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
     journauxRef.current = course ? null : [];
     startRef.current = performance.now();
     gameStartRef.current = performance.now();
+    if (!course && (defi ? !aDefiEnDirect(date) : isToday && !aRunEnDirect(date)))
+      void signaleDepart(loadSettings().pseudo, date, defi);
     setPhase('playing');
     beginTransition(null, null, 0); // « Prêt ? » avant la première épreuve
   };
@@ -643,6 +646,7 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
       // envoyé au serveur pour les seuls runs en direct, ceux du classement.
       if (enr && garde) saveEnregistrement(enr, run.enDirect);
       const pseudo = loadSettings().pseudo;
+      if (run.enDirect) void signaleArrivee(date, defi);
       syncRef.current = syncRun(pseudo, run, defi).then(() =>
         enr && run.enDirect ? syncEnregistrement(pseudo, enr) : undefined,
       );

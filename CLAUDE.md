@@ -440,16 +440,24 @@ validation thresholds loose enough to never reject a legitimate run (a false pos
 lost). `compte_quota()`, called by **every** RPC that can create a pseudo, rate-limits by client IP (`ip_client()`:
 `cf-connecting-ip`, since the head of `x-forwarded-for` is whatever the caller sent; a /64 counts as one
 in IPv6; tracked in the RLS-private `quota_ip` table, purged after
-2h): max 20 submissions and 5 new pseudos per IP per hour — dimensioned so a whole household of
-legitimate players never hits it (a real run takes minutes) while making scripted spam floods
+2h): max 100 submissions, 40 new pseudos and 150 starts per IP per hour — dimensioned so a classroom or a
+mobile carrier's shared address never hits it while making scripted spam floods
 ineffective. `supabase/cleanup.sql` is the rerunnable purge script (same criteria as the
 validation) used after the 2026-07-18 pollution incidents; its two game lists must gain every new id too, or it deletes valid runs.
+
+**Confirmed time** (`src/lib/depart.ts`): a live run announces its start (`commence_run()`, private table `departs`,
+first start per pseudo wins, with a browser-drawn token) and its end (`finit_run()`). `submit_run()` compares that with
+the claimed duration and stores `runs.verifie`: `false` (interrupted, offline, restarted after a wipe) never refuses a
+run, it only shows an hourglass on the leaderboard; `null` = before 2026-12-28 or archive. A run that couldn't be sent
+(network, quota) sets `K_REFUSES` and `compte.ts` resends it the same day.
 
 Recordings go to a third table, `replays(pseudo, date, defi, total_ms, data)`, through the
 `submit_replay()` RPC, called by `syncEnregistrement()` **after** `syncRun()`: only a live run
 already stored with the same `total_ms` gets one (so no quota of its own, one per live run, first
 one kept), payload capped at 1 MB of jsonb. Retention: past 30 days only a day's top 10 keep theirs
-(opportunistic purge on a sliding window in the RPC, full purge in `cleanup.sql`). No foreign key to
+(opportunistic purge on a sliding window in the RPC, full purge in `cleanup.sql`). RLS hides them while their
+challenge is still being played: `relit_run()` gives one only to the token of a finished run, or to a signed-in owner
+who has played; `pseudos_revoyables()` only says who has one. No foreign key to
 `runs`: it would block the PK migration that `schema.sql` replays on every run. `data` is never
 interpreted server-side; `estEnregistrement()` revalidates what the client reads, and `rejoue()`
 never follows a link.

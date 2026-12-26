@@ -15,6 +15,8 @@ export interface Entry {
   badge?: string;
   flawless?: boolean;
   me?: boolean;
+  /** `false` : le serveur n'a pas pu confirmer le chrono (run interrompu, hors connexion). */
+  verifie?: boolean | null;
   /** Nombre de jours joués (classements agrégés : semaine, mois, général). */
   jours?: number;
   /** Splits par mini-jeu (runs réels uniquement — absent pour le peloton simulé). */
@@ -41,13 +43,14 @@ interface RunReel {
   total_ms: number;
   flawless: boolean;
   lines: GameLine[];
+  verifie: boolean | null;
 }
 
 async function fetchRunsReels(date: string, defi = false): Promise<RunReel[] | null> {
   if (!supabase) return null;
   const { data, error } = await supabase
     .from('runs')
-    .select('pseudo, total_ms, flawless, lines')
+    .select('pseudo, total_ms, flawless, lines, verifie')
     .eq('date', date)
     .eq('en_direct', true)
     .eq('defi', defi)
@@ -68,7 +71,7 @@ export async function classementJour(date: string, n = 15): Promise<Board> {
     return {
       entries: reel
         .slice(0, n)
-        .map((r) => ({ pseudo: r.pseudo, ms: r.total_ms, flawless: r.flawless, lines: r.lines })),
+        .map((r) => ({ pseudo: r.pseudo, ms: r.total_ms, flawless: r.flawless, lines: r.lines, verifie: r.verifie })),
       avgMs: reel.length > 0 ? reel.reduce((s, r) => s + r.total_ms, 0) / reel.length : 0,
       runs: reel.length,
       reel: true,
@@ -88,7 +91,7 @@ export async function classementDefi(lundi: string, n = 15): Promise<Board> {
     return {
       entries: reel
         .slice(0, n)
-        .map((r) => ({ pseudo: r.pseudo, ms: r.total_ms, flawless: r.flawless, lines: r.lines })),
+        .map((r) => ({ pseudo: r.pseudo, ms: r.total_ms, flawless: r.flawless, lines: r.lines, verifie: r.verifie })),
       avgMs: reel.length > 0 ? reel.reduce((s, r) => s + r.total_ms, 0) / reel.length : 0,
       runs: reel.length,
       reel: true,

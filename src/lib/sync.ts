@@ -1,7 +1,11 @@
+import { jetonDe } from './depart';
 import { supabase } from './supabase';
 import type { RunRecord } from './storage';
 import type { RunPourStats } from './stats';
 import type { Enregistrement } from './enregistrement';
+
+/** Pseudo dont un run du jour ou de la semaine n'a pas pu être enregistré. */
+export const K_REFUSES = 'game7le:runs-refuses';
 
 /**
  * Envoie un run au classement global Supabase (best-effort, non-bloquant).
@@ -11,7 +15,7 @@ import type { Enregistrement } from './enregistrement';
 export async function syncRun(pseudo: string, run: RunRecord, defi = false): Promise<void> {
   if (!supabase) return;
   try {
-    await supabase.rpc('submit_run', {
+    const { error } = await supabase.rpc('submit_run', {
       p_pseudo: pseudo,
       p_date: run.date,
       p_total_ms: Math.round(run.totalMs),
@@ -20,8 +24,12 @@ export async function syncRun(pseudo: string, run: RunRecord, defi = false): Pro
       p_en_direct: run.enDirect ?? true,
       p_defi: defi,
     });
+    // Réseau coupé (pas de code) ou trop de monde sur cette connexion : `compte.ts`
+    // le renverra. Les autres refus sont définitifs.
+    if (error && run.enDirect && (!error.code || error.message.includes('trop de soumissions')))
+      localStorage.setItem(K_REFUSES, pseudo);
   } catch {
-    // silencieux : pas de retry, le run est déjà enregistré en local
+    // silencieux : le run est déjà enregistré en local
   }
 }
 
@@ -58,15 +66,15 @@ export async function fetchEnregistrement(
 ): Promise<Enregistrement | null> {
   if (!supabase) return null;
   try {
-    const { data, error } = await supabase
-      .from('replays')
-      .select('data')
-      .eq('pseudo', pseudo)
-      .eq('date', date)
-      .eq('defi', defi)
-      .maybeSingle();
+    // Tant que le défi se joue, le serveur ne la donne qu'à qui l'a terminé
+    const { data, error } = await supabase.rpc('relit_run', {
+      p_pseudo: pseudo,
+      p_date: date,
+      p_defi: defi,
+      p_jeton: jetonDe(date, defi),
+    });
     if (error || !data) return null;
-    return data.data as Enregistrement;
+    return data as Enregistrement;
   } catch {
     return null;
   }
@@ -84,13 +92,9 @@ export async function fetchPseudosRevoyables(
 ): Promise<Set<string> | null> {
   if (!supabase) return null;
   try {
-    const { data, error } = await supabase
-      .from('replays')
-      .select('pseudo')
-      .eq('date', date)
-      .eq('defi', defi);
+    const { data, error } = await supabase.rpc('pseudos_revoyables', { p_date: date, p_defi: defi });
     if (error || !data) return null;
-    return new Set((data as { pseudo: string }[]).map((r) => r.pseudo));
+    return new Set(data as string[]);
   } catch {
     return null;
   }

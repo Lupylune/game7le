@@ -10,9 +10,10 @@
 import { useSyncExternalStore } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { lundiStr, todayStr } from './rng';
-import { EV_SETTINGS, loadDefis, loadRuns, loadSettings, saveSettings } from './storage';
+import { EV_SETTINGS, loadDefis, loadRuns, loadSettings, saveSettings, type RunRecord } from './storage';
 import { supabase } from './supabase';
-import { fetchDefisParPseudo, fetchRunsParPseudo, syncRun } from './sync';
+import { loadEnregistrement } from './enregistrement';
+import { fetchDefisParPseudo, fetchRunsParPseudo, K_REFUSES, syncEnregistrement, syncRun } from './sync';
 import { dit } from './langue';
 
 export type Moyen = 'google' | 'email';
@@ -34,8 +35,6 @@ export interface EtatCompte {
 }
 
 const K_MOYENS = 'game7le:connexion';
-/** Pseudo sous lequel ce navigateur a pu jouer sans être connecté, donc pour rien. */
-const K_REFUSES = 'game7le:runs-refuses';
 const SANS_PSEUDO = 'Vous';
 
 /** Dernière réponse connue, pour que le bouton n'apparaisse pas en retard. */
@@ -126,9 +125,10 @@ async function verifieVerrou(): Promise<void> {
 }
 
 /**
- * Renvoie les runs en direct du jour et de la semaine joués ici sous un pseudo
- * réservé avant de s'être connecté : le serveur les avait refusés. Un run qu'il
- * a déjà n'est pas renvoyé, il en ferait un rejeu d'archive.
+ * Renvoie les runs en direct du jour et de la semaine que le serveur n'a pas :
+ * joués ici sous un pseudo réservé avant de s'être connecté, coupure de réseau,
+ * trop d'envois depuis la même connexion. Un run qu'il a déjà n'est pas renvoyé,
+ * il en ferait un rejeu d'archive.
  */
 async function renvoieRefuses(pseudo: string) {
   if (localStorage.getItem(K_REFUSES) !== pseudo) return;
@@ -137,8 +137,18 @@ async function renvoieRefuses(pseudo: string) {
   const [runs, defis] = await Promise.all([fetchRunsParPseudo(pseudo), fetchDefisParPseudo(pseudo)]);
   if (!runs || !defis) return;
   localStorage.removeItem(K_REFUSES);
-  if (jour && !runs.some((r) => r.date === jour.date && r.enDirect)) await syncRun(pseudo, jour);
-  if (defi && !defis.some((r) => r.date === defi.date && r.enDirect)) await syncRun(pseudo, defi, true);
+  const renvoie = async (run: RunRecord, estDefi: boolean) => {
+    await syncRun(pseudo, run, estDefi);
+    const enr = loadEnregistrement(run.date, estDefi);
+    if (enr && enr.totalMs === run.totalMs) await syncEnregistrement(pseudo, enr);
+  };
+  if (jour && !runs.some((r) => r.date === jour.date && r.enDirect)) await renvoie(jour, false);
+  if (defi && !defis.some((r) => r.date === defi.date && r.enDirect)) await renvoie(defi, true);
+}
+
+/** Pseudo verrouillé : il faut d'abord se connecter, `adopte()` s'en chargera. */
+function retente() {
+  if (!etat.verrouille) void renvoieRefuses(loadSettings().pseudo);
 }
 
 /** Le compte a un pseudo : ce navigateur joue désormais sous ce nom. */
@@ -251,7 +261,9 @@ if (supabase) {
     // Hors du rappel : y attendre Supabase bloquerait son propre verrou
     setTimeout(() => void surSession(session?.user ?? null, ev === 'SIGNED_IN'), 0);
   });
-  void verifie();
+  void verifie().then(retente);
+  window.addEventListener('online', retente);
+  setInterval(retente, 10 * 60_000);
   let vu = loadSettings().pseudo;
   window.addEventListener(EV_SETTINGS, () => {
     const p = loadSettings().pseudo;

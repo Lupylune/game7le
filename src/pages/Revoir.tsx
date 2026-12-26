@@ -80,7 +80,9 @@ export default function Revoir() {
         <p className="muted revoir-etat">{dit("Chargement de l'enregistrement…", 'Loading the recording…')}</p>
       ) : enr === null ? (
         <p className="muted revoir-etat">
-          {dit("Pas d'enregistrement pour ce run : seuls les runs en direct joués depuis l'arrivée de la relecture sont gardés, et au-delà d'un mois, seulement ceux du top 10 du jour.", "No recording for this run: only live runs played since replays were added are kept, and after a month, only those of the day's top 10.")}
+          {enCours && !moi
+            ? dit("Cette relecture dévoile les solutions : elle s'ouvrira à tous une fois le défi terminé. D'ici là, il faut avoir fini le défi dans ce navigateur, ou être connecté.", 'This replay gives away the solutions: it opens to everyone once the challenge is over. Until then, you need to have finished the challenge in this browser, or be signed in.')
+            : dit("Pas d'enregistrement pour ce run : seuls les runs en direct joués depuis l'arrivée de la relecture sont gardés, et au-delà d'un mois, seulement ceux du top 10 du jour.", "No recording for this run: only live runs played since replays were added are kept, and after a month, only those of the day's top 10.")}
         </p>
       ) : (
         <LecteurRun key={`${pseudo}-${date}-${defi}`} enr={enr} />

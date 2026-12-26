@@ -11,6 +11,21 @@ import SplitsRun from './SplitsRun';
 import SplitsSemaine from './SplitsSemaine';
 import { dit } from '../lib/langue';
 
+const CHRONO = dit(
+  'Chrono non confirmé : run interrompu ou joué hors connexion.',
+  'Time not confirmed: run interrupted or played offline.',
+);
+
+/** Sablier : le serveur n'a pas pu confirmer la durée du run. */
+function IconeChrono() {
+  return (
+    <svg className="chrono-doute" width="12" height="12" viewBox="0 0 12 12" role="img" aria-label={CHRONO}>
+      <title>{CHRONO}</title>
+      <path d="M2 1h8v2H9v2H8v2h1v2h1v2H2V9h1V7h1V5H3V3H2z" fill="currentColor" />
+    </svg>
+  );
+}
+
 /**
  * Ligne d'un classement (top 5 de l'accueil, classement complet). Si le run
  * a des splits (runs réels ou run local), un clic déplie le détail par
@@ -87,6 +102,7 @@ export default function LigneClassement({
           <span className={classePodium(podium ?? [], e.pseudo)}>{e.pseudo}</span>
         )}
         {e.me && dit(' (vous)', ' (you)')}
+        {e.verifie === false && <IconeChrono />}
       </span>
       {e.jours != null && (
         <span className="jours">
@@ -173,6 +189,7 @@ export default function LigneClassement({
         <SplitsPeriode jours={e.periode} total={e.jours} />
       ) : null}
       {ouvert && !verrouille && e.lines && <SplitsRun lines={e.lines} />}
+      {ouvert && !verrouille && e.verifie === false && <p className="row-chrono">{CHRONO}</p>}
       {ouvert && !verrouille && e.lines && revoir && (
         <Link className="btn btn-sm row-revoir" to={revoir}>
           {dit('Revoir le run', 'Watch the run')}
