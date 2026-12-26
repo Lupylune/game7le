@@ -250,26 +250,6 @@ html {
 .phare {
   position: fixed;
   z-index: -1;
-  display: flex;
-  justify-content: center;
-  color: inherit;
-  text-decoration: none;
-}
-.phare span {
-  position: absolute;
-  bottom: 100%;
-  padding: 4px 10px 5px;
-  background: #0d1720e6;
-  border: 2px solid var(--trait);
-  color: var(--text);
-  font-family: var(--font-display);
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity var(--duree-1) var(--ease-sortie);
-}
-.phare:hover span,
-.phare:focus-visible span {
-  opacity: 1;
 }
 .phare:focus-visible {
   outline: 2px solid var(--accent);
@@ -6298,11 +6278,10 @@ body {
   }
 }
 .touches-discretes .en-cours {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--accent);
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
 }
 .illimite-pied {
   display: flex;

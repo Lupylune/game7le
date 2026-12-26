@@ -15,7 +15,7 @@ import { cadre, ecouteCadre, Metteur, posePage } from '../lib/voyage';
  * chaque lieu est montré fixe.
  *
  * Au bord du lac, le phare mène aux statistiques : un lien posé sur le dessin, sous
- * le contenu des pages, qui laisse passer les clics là où il est vide (`.phare`).
+ * le contenu des pages (rien ne l'annonce, c'est une surprise), qui laisse passer les clics là où il est vide (`.phare`).
  */
 export default function Scene() {
   const { pathname } = useLocation();
@@ -92,9 +92,7 @@ export default function Scene() {
         <div className="scene-voile" style={{ opacity: voile }} />
       </div>
       {ouvert && (
-        <Link to="/statistiques" className="phare" style={phare}>
-          <span>{dit('Statistiques', 'Statistics')}</span>
-        </Link>
+        <Link to="/statistiques" className="phare" style={phare} aria-label={dit('Statistiques', 'Statistics')} />
       )}
     </>
   );

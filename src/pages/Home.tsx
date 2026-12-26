@@ -189,7 +189,7 @@ export default function Home() {
             <Link to="/illimite">
               <IconePixel dessin="infini" size={22} />
               {dit('Illimité', 'Unlimited')}
-              {illimiteEnCours() && <span className="en-cours">{dit('en cours', 'in progress')}</span>}
+              {illimiteEnCours() && <span className="en-cours" role="img" aria-label={dit('en cours', 'in progress')} title={dit('en cours', 'in progress')} />}
             </Link>
             <Link to="/archives">
               <IconePixel dessin="calendrier" size={18} />
