@@ -41,7 +41,7 @@ npm run dev       # dev server
 npm run build     # tsc -b && vite build → dist/
 npm run preview   # serve the production build (used by tests, port 4183)
 npm run lint      # oxlint
-npm test          # node scripts/smoke.mjs && node scripts/full-run.mjs
+npm test          # node scripts/tirage.mjs && node scripts/smoke.mjs && node scripts/full-run.mjs
                   # requires `npm run preview` running on port 4183 first
 npm run lexique   # regenerate src/data/{lexique,definitions}.ts from Lexique 3.83 + Wiktionary
 npm run mots-en   # regenerate src/data/en/ (English words, clues, Pokémon names)
@@ -433,8 +433,9 @@ fields (strings only: the site renders them), a total no shorter than its lines 
 floor and maximum bonus (`v_bornes`: update it whenever a game's bonus grows, or its best runs are lost),
 and `flawless` recomputed server-side from the lines (the client flag can only remove it).
 The 17 game ids — and the 12 ever eligible to the hard pool when `p_defi` — are hardcoded in the
-function; they are the whole catalogue, not a dated pool (a run is only checked against known ids,
-never against the day's draw), so keep them in sync with `src/games/index.ts` `JEUX` (adding every
+function; they are the whole catalogue, not a dated pool ; the day's draw itself is recomputed in SQL (`tirage()`, a port of `rng.ts` with its own copy of `JEUX`'s ids and
+windows) and a run of other games is refused: **any change to `JEUX` means rerunning `schema.sql` before the change
+takes effect, or every run is lost** — `node scripts/tirage.mjs` compares the two), so keep them in sync with `src/games/index.ts` `JEUX` (adding every
 new id to both arrays, and never removing one, so old runs stay accepted), and keep
 validation thresholds loose enough to never reject a legitimate run (a false positive is silently
 lost). `compte_quota()`, called by **every** RPC that can create a pseudo, rate-limits by client IP (`ip_client()`:
@@ -678,6 +679,11 @@ lexique` / `npm run echecs` / `npm run pokemon` rather than editing directly:
   computes them over the **full** chain. PokeAPI only defines `habitat` up to nº 386 (gens 1–3), so
   the hard Pokédle variant shows a **Génération** clue column instead of Habitat. Sprites for all
   1025 Pokémon are stored under `public/sprites/pokemon/`.
+
+### Security headers (`public/_headers`)
+
+A CSP lets only our own scripts run. A new third-party host for a script, a style, a font or a frame must be added
+there; `npm run preview` doesn't apply that file, so check on the deployed site.
 
 ### Testing (`scripts/smoke.mjs`, `scripts/full-run.mjs`)
 

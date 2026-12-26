@@ -367,6 +367,87 @@ $$;
 revoke all on function finit_run(uuid) from public;
 grant execute on function finit_run(uuid) to anon, authenticated;
 
+-- Tirage d'un jour ou d'une semaine de défi, recalculé comme dans le navigateur
+-- (src/lib/rng.ts : xmur3 puis mulberry32, mélange de Fisher-Yates ; le pool est
+-- celui de JEUX dans src/games/index.ts, même ordre et mêmes fenêtres :
+-- [id, tirage.depuis, tirage.retire, defi.depuis, defi.retire]). À changer avec
+-- lui, sinon les runs sont refusés : `npm test` compare les deux.
+create or replace function imul(a bigint, b bigint) returns bigint
+language sql
+immutable
+set search_path = public
+as $$
+  -- produit sur 32 bits non signés, en deux moitiés pour tenir dans un bigint
+  select ((((a * (b >> 16)) & 65535) << 16) + a * (b & 65535)) & 4294967295;
+$$;
+revoke all on function imul(bigint, bigint) from public, anon, authenticated;
+
+create or replace function tirage(p_date date, p_defi boolean) returns text[]
+language plpgsql
+immutable
+set search_path = public
+as $$
+declare
+  v_jeux constant jsonb := '[
+    ["lemot", "2026-07-01", null, "2026-07-13", null],
+    ["croises", "2026-07-01", null, "2026-07-13", null],
+    ["paire", "2026-07-01", null, null, null],
+    ["sudoku", "2026-07-01", null, "2026-07-13", null],
+    ["reines", "2026-07-01", null, "2026-07-13", null],
+    ["demineur", "2026-07-01", null, "2026-07-13", null],
+    ["nonogramme", "2026-07-01", null, "2026-07-13", null],
+    ["ratiole", "2026-07-01", null, null, null],
+    ["melimelo", "2026-07-01", null, "2026-07-13", null],
+    ["chromal", "2026-07-01", null, null, null],
+    ["trace", "2026-07-01", null, null, null],
+    ["dactylo", "2026-07-01", null, "2026-07-13", null],
+    ["echecs", "2026-07-01", null, "2026-07-13", null],
+    ["pokedle", "2026-07-01", null, "2026-07-13", null],
+    ["atlas", "2026-07-01", null, null, null],
+    ["tempo", "2026-08-04", "2026-09-16", "2026-08-10", "2026-09-14"],
+    ["ricochet", "2026-09-10", null, "2026-09-14", null]
+  ]';
+  v_graine text := 'game7le:' || case when p_defi then 'defi:' else '' end
+    || to_char(p_date, 'YYYY-MM-DD') || ':selection';
+  v_pool text[];
+  v_echange text;
+  h bigint;
+  a bigint;
+  t bigint;
+  j integer;
+begin
+  select array_agg(x->>0 order by n) into v_pool
+  from jsonb_array_elements(v_jeux) with ordinality as e(x, n)
+  where (x->>(case when p_defi then 3 else 1 end))::date <= p_date
+    and coalesce(p_date < (x->>(case when p_defi then 4 else 2 end))::date, true);
+  if coalesce(array_length(v_pool, 1), 0) < 7 then
+    return null;
+  end if;
+
+  h := 1779033703 # length(v_graine);
+  for i in 1..length(v_graine) loop
+    h := imul(h # ascii(substr(v_graine, i, 1)), 3432918353);
+    h := ((h << 13) & 4294967295) | (h >> 19);
+  end loop;
+  h := imul(h # (h >> 16), 2246822507);
+  h := imul(h # (h >> 13), 3266489909);
+  a := h # (h >> 16);
+
+  for i in reverse array_length(v_pool, 1) - 1..1 loop
+    a := (a + 1831565813) & 4294967295;
+    t := imul(a # (a >> 15), 1 | a);
+    t := ((t + imul(t # (t >> 7), 61 | t)) & 4294967295) # t;
+    t := t # (t >> 14);
+    j := (t * (i + 1)) >> 32;
+    v_echange := v_pool[i + 1];
+    v_pool[i + 1] := v_pool[j + 1];
+    v_pool[j + 1] := v_echange;
+  end loop;
+  return v_pool[1:7];
+end;
+$$;
+revoke all on function tirage(date, boolean) from public, anon, authenticated;
+
 drop function if exists submit_run(text, date, integer, jsonb);
 drop function if exists submit_run(text, date, integer, jsonb, boolean);
 drop function if exists submit_run(text, date, integer, jsonb, boolean, boolean);
@@ -415,6 +496,7 @@ declare
     "pokedle": [1, 15], "atlas": [2, 35], "tempo": [8, 30], "ricochet": [3, 50]
   }';
   v_somme_adj numeric := 0;
+  v_joues text[];
   v_ecoule numeric;
   v_verifie boolean;
 begin
@@ -502,6 +584,12 @@ begin
   -- Le sans-faute est recalculé côté serveur (mêmes règles que RunPage.tsx) :
   -- le flag client ne peut que le retirer, jamais l'accorder indûment.
   -- Épreuves corsées : le défi difficile laisse 8 minutes au lieu de 5.
+  -- Les 7 épreuves sont celles tirées pour cette date, pas celles qui arrangent.
+  select array_agg(l->>'id') into v_joues from jsonb_array_elements(p_lines) l;
+  if not coalesce(tirage(p_date, p_defi) @> v_joues, false) then
+    raise exception 'tirage invalide';
+  end if;
+
   v_flawless := p_flawless
     and p_total_ms < (case when p_defi then 480000 else 300000 end)
     and not exists (
