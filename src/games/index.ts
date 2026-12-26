@@ -251,7 +251,7 @@ export const JEUX: GameDef[] = [
     reglesDifficile:
       dit('Recopiez la phrase (deux fois plus longue) le plus vite possible — une mauvaise lettre s’inscrit : effacez-la pour la corriger.', 'Copy the words (twice as many) as fast as you can — a wrong letter stays: erase it to fix it.'),
     aide: [
-      dit('Une mauvaise lettre apparaît en rouge : touche Effacer pour revenir dessus.', 'A wrong letter shows in red: press Backspace to go back to it.'),
+      dit('Une lettre manquée passe en rouge : touche Effacer pour revenir dessus.', 'A letter you missed turns red: press Backspace to go back to it.'),
       dit('Chaque erreur compte, même corrigée.', 'Every mistake counts, even once fixed.'),
     ],
     enBref: [dit('12 mots', '12 words'), dit('24 mots', '24 words')],

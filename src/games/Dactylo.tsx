@@ -10,7 +10,7 @@ const N_MOTS = 12;
 const visible = (c: string) => (c === ' ' ? '␣' : c);
 
 /**
- * Une mauvaise lettre s'inscrit à sa place, en rouge, et la frappe continue : il
+ * Une mauvaise lettre s'inscrit (celle qu'il fallait passe au rouge) et la frappe continue : il
  * faudra revenir l'effacer, car la phrase ne se termine que sans faute. Règles 1
  * (runs d'avant, en relecture) : elle était refusée, sans rien à effacer.
  */
@@ -104,7 +104,7 @@ export default function Dactylo({ rng, difficile, langue = 'fr', regles = 2, onD
               key={i}
               className={faux ? 'faux' : t != null ? 'ok' : i === tape.length ? 'cur' : ''}
             >
-              {faux ? visible(t) : i === tape.length ? visible(c) : c}
+              {faux || i === tape.length ? visible(c) : c}
             </span>
           );
         })}

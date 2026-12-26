@@ -5411,7 +5411,7 @@ main.content:has(.interstitial) {
   background: #ffc83d;
   animation: cur-pixel 1s steps(1) infinite;
 }
-/* La lettre tapée, en rouge */
+/* La lettre manquée : celle qu'il fallait, en rouge */
 .dactylo-phrase span.faux {
   color: #fff;
   background: #b3341f;
