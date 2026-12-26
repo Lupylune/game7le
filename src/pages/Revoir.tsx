@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { JEU_PAR_ID } from '../games';
 import LecteurRun from '../components/LecteurRun';
-import { estEnregistrement, loadEnregistrement, type Enregistrement } from '../lib/enregistrement';
+import { estEnregistrement, loadEnregistrement, runFini, type Enregistrement } from '../lib/enregistrement';
 import { lundiStr, todayStr } from '../lib/rng';
 import { fetchEnregistrement } from '../lib/sync';
 import { formatDateFr, formatMs } from '../lib/time';
@@ -21,6 +21,8 @@ export default function Revoir() {
   const { date = '' } = useParams();
   const [params] = useSearchParams();
   const defi = params.get('defi') === '1';
+  // Venu de l'écran de fin : c'est ce run-là qu'on veut, pas le meilleur du jour
+  const fini = (useLocation().state as { fini?: boolean } | null)?.fini === true;
   const monPseudo = usePseudo();
   const pseudo = params.get('pseudo') || monPseudo;
   const moi = pseudo === monPseudo;
@@ -37,7 +39,7 @@ export default function Revoir() {
     if (verrouille) return;
     let vivant = true;
     setEnr(undefined);
-    const local = moi ? loadEnregistrement(date, defi) : null;
+    const local = moi ? ((fini && runFini(date, defi)) || loadEnregistrement(date, defi)) : null;
     const connu = (id: string) => JEU_PAR_ID.has(id);
     (local ? Promise.resolve(local) : fetchEnregistrement(pseudo, date, defi)).then((e) => {
       if (!vivant) return;
@@ -46,7 +48,7 @@ export default function Revoir() {
     return () => {
       vivant = false;
     };
-  }, [verrouille, moi, pseudo, date, defi]);
+  }, [verrouille, moi, fini, pseudo, date, defi]);
 
   const titre = defi ? dit(`Défi difficile — semaine du ${formatDateFr(date)}`, `Hard challenge — week of ${formatDateFr(date)}`) : formatDateFr(date);
 

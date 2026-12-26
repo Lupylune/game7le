@@ -441,9 +441,9 @@ export function chronologie(j: JournalEpreuve, tempsReel: boolean): Pas[] {
 }
 
 /** Vitesse de lecture de l'attente qui mène au pas `k`. */
-export function cadence(pas: Pas[], k: number, accelere: boolean): number {
+export function cadence(pas: Pas[], k: number): number {
   const p = pas[k];
-  if (!accelere || !p?.compressible) return 1;
+  if (!p?.compressible) return 1;
   const dt = p.t - (k > 0 ? pas[k - 1].t : 0);
   return dt / TEMPS_MORT_REDUIT_MS;
 }
@@ -564,6 +564,15 @@ export function loadEnregistrement(date: string, defi: boolean): Enregistrement 
   const tout = charge<Stocke>(K_ENREG);
   return (tout[cle(date, defi, true)] ?? tout[cle(date, defi, false)])?.enr ?? null;
 }
+
+/* Le run qui vient de finir, pour sa page de relecture : il n'est pas toujours
+   celui que garde le stockage (rejeu moins bon, stockage plein). */
+let vientDeFinir: Enregistrement | null = null;
+export function retiensRunFini(e: Enregistrement) {
+  vientDeFinir = e;
+}
+export const runFini = (date: string, defi: boolean): Enregistrement | null =>
+  vientDeFinir?.date === date && vientDeFinir.defi === defi ? vientDeFinir : null;
 
 /** Jours (quotidiens) ayant un enregistrement local. */
 export function joursEnregistres(): Set<string> {

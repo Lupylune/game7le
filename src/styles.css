@@ -3757,6 +3757,26 @@ input[type='text'] {
   }
 }
 
+@media (max-width: 480px) {
+  /* Les commandes du lecteur sont trop larges pour tenir à côté du nom */
+  .lecteur .run-header {
+    grid-template-columns: 1fr auto;
+  }
+  .lecteur .run-header > :first-child {
+    grid-column: 1 / -1;
+  }
+  .lecteur .run-header .timer {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+    margin-top: 0;
+  }
+  .lecteur .run-header > :last-child {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
 /* ===== Badges (achievements) ===== */
 .badge-icon {
   display: block;
@@ -4405,9 +4425,7 @@ input[type='text'] {
 }
 .lecteur {
   margin-top: var(--sp-5);
-}
-.results .lecteur {
-  text-align: initial;
+  scroll-margin-top: 76px;
 }
 .lecteur-commandes {
   display: flex;
@@ -4417,18 +4435,56 @@ input[type='text'] {
 .lecteur .zone-epreuve * {
   cursor: default !important;
 }
-.lecteur-avancement {
-  height: 3px;
-  background: var(--border);
-  border-radius: 2px;
-  overflow: hidden;
-  margin-bottom: var(--sp-3);
+/* Barre de temps : fine à l'œil, haute sous le doigt */
+.lecteur .lecteur-barre {
+  --p: 0;
+  max-width: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: 0 0 var(--sp-2);
+  background: none;
+  cursor: pointer;
 }
-.lecteur-avancement > div {
-  height: 100%;
-  background: var(--accent);
-  transform-origin: left;
-  transform: scaleX(var(--p));
+.lecteur-barre::-webkit-slider-runnable-track {
+  height: 10px;
+  background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 0 / calc(var(--p) * 100%) 100%, #0a1119d9;
+  border: 2px solid var(--trait);
+  border-radius: 2px;
+}
+.lecteur-barre::-moz-range-track {
+  height: 6px;
+  background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 0 / calc(var(--p) * 100%) 100%, #0a1119d9;
+  border: 2px solid var(--trait);
+  border-radius: 2px;
+}
+.lecteur-barre::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 20px;
+  margin-top: -7px;
+  background: var(--text);
+  border: 2px solid #0a1119;
+  border-radius: 2px;
+}
+.lecteur-barre::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 12px;
+  height: 20px;
+  background: var(--text);
+  border: 2px solid #0a1119;
+  border-radius: 2px;
+}
+.lecteur-barre:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.lecteur-cadre {
+  position: relative;
+}
+.lecteur-cadre.rattrape {
+  opacity: 0.45;
 }
 .lecteur-pied {
   display: flex;
@@ -4466,16 +4522,13 @@ input[type='text'] {
   border-color: var(--accent);
   border-bottom-color: var(--c);
 }
-.lecteur-option {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
 .lecteur-fin {
+  width: fit-content;
+  margin: var(--sp-4) auto 0;
+  padding: var(--sp-3) var(--sp-4);
+  background: #0a1119d9;
+  border: 2px solid var(--trait);
   text-align: center;
-  margin-top: var(--sp-4);
 }
 /* Atlas : la carte de devine s'agrandit au survol pendant le jeu ; en
    relecture il n'y a pas de survol, elle reste donc ouverte — c'est à cette
@@ -4490,6 +4543,12 @@ input[type='text'] {
   .lecteur .atlas-guess {
     width: calc(100% - 2 * var(--sp-3));
   }
+}
+.revoir-titre {
+  width: fit-content;
+  padding: var(--sp-3) var(--sp-4);
+  background: #0a1119d9;
+  border: 2px solid var(--trait);
 }
 .revoir-titre h1 {
   font-family: var(--font-display);
@@ -6535,7 +6594,8 @@ body {
   width: min(100vw - 2 * var(--sp-4), 860px);
   min-height: calc(var(--direct-h, 220px) + 40px);
   margin-inline: auto;
-  padding-bottom: var(--sp-4);
+  /* le cadre de bois est une ombre : sans marge, l'iframe la couperait */
+  padding-block: 10px var(--sp-4);
 }
 .cadre-direct .game-area {
   --jeu-h: var(--direct-h);

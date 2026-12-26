@@ -282,9 +282,10 @@ random `graine`, kept in `game7le:illimite` so an interrupted run resumes; only 
 
 ### Revoir un run (`src/lib/enregistrement.ts`, `src/components/LecteurRun.tsx`)
 
-A finished run can be watched again — from the results screen (« Revoir mon run »), from
-`/revoir/:date?pseudo=…&defi=1` (linked from the day's and the challenge's leaderboard rows once
-unlocked, and from `/archives` for local recordings). Nothing of a game's state is stored: the
+A finished run can be watched again on
+`/revoir/:date?pseudo=…&defi=1` (linked from the results screen — which hands its run over in memory,
+`retiensRunFini()`, since storage may keep a better one —, from the day's and the challenge's
+leaderboard rows once unlocked, and from `/archives` for local recordings). Nothing of a game's state is stored: the
 puzzle regenerates from the same seed, so a recording is only **the player's gestures**, timestamped
 from the épreuve's mount. `RunPage` wraps the game in `.zone-epreuve` (`display: contents`) and
 `enregistre()` listens in capture on `window` to trusted pointer/mouse/key/input events; at replay,
@@ -298,8 +299,14 @@ relative position doesn't). No game exposes anything — which is why the contra
 - third-party widgets whose internal DOM changes with the network (Atlas' Leaflet map and Mapillary
   viewer) carry `data-enregistrement="zone"`: they are addressed by a point of the zone, resolved with
   `elementFromPoint` at replay — approximate by nature, as is anything depending on the network;
-- the player « shortens dead time » (gaps > 5 s with nothing held become 2.5 s) — a game that waits
+- the player always shortens dead time (gaps > 5 s with nothing held become 2.5 s) — a game that waits
   on timed animations before accepting a gesture sets `GameDef.tempsReel` (Tempo, Tracé).
+
+The épreuve plays in the spectators' iframe (`CadreDirect`, see Rooms), on its hand-driven clock: `LecteurRun` only
+says what time it should be there. So pausing really stops the game, and the time bar seeks by playing gestures *and*
+the game's own delays in one go, from the start again when going back. Atlas is the exception (its images come from
+the network, which doesn't wait): it stays in the page (`EpreuvePage`), where a seek hands its gestures over a few
+per frame once the map is there.
 
 During playback, `modeLecture()` stops trusted pointer and keyboard events in capture on `window`
 (games listen there too) and neutralises `setPointerCapture`, which throws on a synthetic pointer.

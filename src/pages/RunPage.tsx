@@ -23,6 +23,7 @@ import {
   clearJournauxEnCours,
   enregistre,
   loadJournauxEnCours,
+  retiensRunFini,
   saveEnregistrement,
   saveJournauxEnCours,
   tailleEnregistrement,
@@ -42,7 +43,6 @@ import { prewarmAtlas } from '../games/Atlas';
 import { preconnecteAtlas } from '../lib/geo';
 import Solutions from '../components/Solutions';
 import SplitsRun from '../components/SplitsRun';
-import LecteurRun from '../components/LecteurRun';
 import Reserve from '../components/Reserve';
 import { NOMS_LIEUX, SANCTUAIRE } from '../lib/paysage';
 import { poseCadre } from '../lib/voyage';
@@ -254,7 +254,6 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
   const [trans, setTrans] = useState<Transition | null>(null);
   const [voirSolutions, setVoirSolutions] = useState(false);
   const [enregistrement, setEnregistrement] = useState<Enregistrement | null>(null);
-  const [voirRelecture, setVoirRelecture] = useState(false);
   // Progression (0→1) du versement des ajustements dans le total, à l'écran final
   const [animP, setAnimP] = useState(0);
   const startRef = useRef(0);
@@ -639,6 +638,7 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
           : null;
       if (enr && tailleEnregistrement(enr) > TAILLE_MAX) enr = null;
       setEnregistrement(enr);
+      if (enr) retiensRunFini(enr);
       // Gardé en local avec le run qu'il illustre (meilleur temps du créneau) ;
       // envoyé au serveur pour les seuls runs en direct, ceux du classement.
       if (enr && garde) saveEnregistrement(enr, run.enDirect);
@@ -654,11 +654,11 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
   // démontage ou ferait lire le classement avant que le run soit écrit. Plafonné
   // pour ne jamais bloquer l'UI si le backend traîne.
   const quitterVers = useCallback(
-    async (to: string) => {
+    async (to: string, state?: unknown) => {
       if (syncRef.current) {
         await Promise.race([syncRef.current, new Promise((r) => setTimeout(r, 2500))]);
       }
-      navigate(to);
+      navigate(to, { state });
     },
     [navigate],
   );
@@ -785,8 +785,8 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
             {etatCopie === 'ok' ? dit('Copié !', 'Copied!') : etatCopie === 'ko' ? dit('Copie impossible', 'Could not copy') : dit('Copier le résultat', 'Copy the result')}
           </button>
           {enregistrement && (
-            <button className="btn" onClick={() => setVoirRelecture((v) => !v)}>
-              {voirRelecture ? dit('Fermer la relecture', 'Close the replay') : dit('Revoir mon run', 'Watch my run')}
+            <button className="btn" onClick={() => quitterVers(`/revoir/${date}${defi ? '?defi=1' : ''}`, { fini: true })}>
+              {dit('Revoir mon run', 'Watch my run')}
             </button>
           )}
           <button className="btn" onClick={() => setVoirSolutions((v) => !v)}>
@@ -802,7 +802,6 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
             {dit('Accueil', 'Home')}
           </button>
         </div>
-        {voirRelecture && enregistrement && <LecteurRun enr={enregistrement} />}
         {voirSolutions && <Solutions date={date} ids={lines.map((l) => l.id)} defi={defi} langue={langue} />}
       </div>
     );

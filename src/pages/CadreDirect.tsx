@@ -10,14 +10,19 @@ import { dit, type Langue } from '../lib/langue';
 export const CHEMIN_CADRE = '/direct';
 export const CADRE_PRET = 'direct-pret';
 
-/** Ce que la page du salon peut demander au cadre (`cadre.contentWindow.direct`). */
+/** Ce que la page qui l'accueille (salon, relecture) peut demander au cadre (`cadre.contentWindow.direct`). */
 export interface Direct {
   /** Remonte une épreuve à son début ; `h` : hauteur offerte au plateau (px). */
-  monte(graine: string, id: string, langue: Langue, h: number, onAdjust: (ms: number, label: string) => void): void;
+  monte(graine: string, id: string, langue: Langue, h: number, onAdjust: (ms: number, label: string) => void, plus?: Plus): void;
   ajoute(ev: readonly Evenement[]): void;
   /** Joue l'épreuve jusqu'à cet instant : en temps voulu si l'on suit, d'un trait si l'on rattrape. */
   vise(t: number): void;
   position(): number;
+}
+
+interface Plus {
+  difficile?: boolean;
+  onFin?: (r: GameResult) => void;
 }
 
 declare global {
@@ -26,7 +31,7 @@ declare global {
   }
 }
 
-interface Epreuve {
+interface Epreuve extends Plus {
   n: number;
   graine: string;
   id: string;
@@ -66,13 +71,13 @@ export default function CadreDirect() {
       return p ? { t: p.t, fais: () => rejoue(racineRef.current!, pas[k++].e) } : null;
     };
     window.direct = {
-      monte(graine, id, langue, h, onAdjust) {
+      monte(graine, id, langue, h, onAdjust, plus) {
         horloge.raz();
         pas = [];
         k = 0;
         cible = 0;
         document.documentElement.style.setProperty('--direct-h', `${h}px`);
-        flushSync(() => setEpreuve({ n: ++n, graine, id, langue, onAdjust }));
+        flushSync(() => setEpreuve({ n: ++n, graine, id, langue, onAdjust, ...plus }));
       },
       ajoute(ev) {
         let t = pas.length ? pas[pas.length - 1].t : 0;
@@ -104,7 +109,7 @@ export default function CadreDirect() {
   );
 }
 
-function Plateau({ graine, id, langue, onAdjust }: Epreuve) {
+function Plateau({ graine, id, langue, onAdjust, difficile = false, onFin }: Epreuve) {
   const jeu = JEU_PAR_ID.get(id)!;
   const rng = useMemo(() => seededRng(graine), [graine]);
   const finiRef = useRef(false);
@@ -112,6 +117,7 @@ function Plateau({ graine, id, langue, onAdjust }: Epreuve) {
     if (finiRef.current) return;
     finiRef.current = true;
     if (r.adjustMs !== 0) onAdjust(r.adjustMs, r.adjustMs < 0 ? dit('Bonus !', 'Bonus!') : dit('Pénalité', 'Penalty'));
+    onFin?.(r);
   };
-  return <jeu.Component rng={rng} difficile={false} langue={langue} onAdjust={onAdjust} onDone={onDone} />;
+  return <jeu.Component rng={rng} difficile={difficile} langue={langue} onAdjust={onAdjust} onDone={onDone} />;
 }
