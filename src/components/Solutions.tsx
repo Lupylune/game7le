@@ -53,7 +53,7 @@ function solutionDe(id: string, date: string, defi: boolean, langue: Langue): Re
   const rng = seededRng(`game7le:${defi ? 'defi:' : ''}${date}:${id}`);
   switch (id) {
     case 'lemot':
-      return <p className="solution-mot">{pick(rng, defi ? mots(langue).SOL8 : mots(langue).SOL5)}</p>;
+      return <p className="solution-mot">{pick(rng, defi ? mots(langue, rng).SOL8 : mots(langue, rng).SOL5)}</p>;
     case 'croises': {
       const puzzle = genCroise(rng, defi, langue) ?? CROISES[Math.floor(rng() * CROISES.length)];
       return (
@@ -112,7 +112,7 @@ function solutionDe(id: string, date: string, defi: boolean, langue: Langue): Re
       );
     }
     case 'melimelo': {
-      const { SOL6, SOL8, DICO6, DICO8 } = mots(langue);
+      const { SOL6, SOL8, DICO6, DICO8 } = mots(langue, rng);
       const cible = pick(rng, defi ? SOL8 : SOL6);
       const dico = defi ? DICO8 : DICO6;
       const trouves = dico.filter((w) => norm(w) === norm(cible));

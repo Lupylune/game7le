@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import * as FR from '../data/lexique';
 import { DEFS5 } from '../data/definitions';
 import type { Langue } from './langue';
+import type { RNG } from './rng';
 
 /**
  * Les mots des épreuves (Le Mot, Croisés, Mélimélo, Dactylo) et les noms des
@@ -23,7 +24,30 @@ export interface Mots {
   POKEMON: string[] | null;
 }
 
+/**
+ * Mots français qu'on ne fait plus chercher ni recopier : vulgaires, insultants ou
+ * crus (l'anglais est trié à la source). Ils restent acceptés comme propositions. Les
+ * tirages d'avant `SANS_GROS_MOTS` les gardent, sinon les archives changeraient :
+ * pour en ajouter à la liste, il faudra une nouvelle date.
+ */
+const SANS_GROS_MOTS = '2026-12-27';
+const ECARTES = new Set(
+  `BAISE BICOT BOCHE CALIN CATIN CHIER CONNE DUCON FESSE FOUTU GARCE HYMEN JOUIR MERDE NAZIS NEGRE NEGRO ORGIE
+  PENIS PETER PISSE PORNO PUTES RITAL SQUAW SUCER TAPIN VAGIN VERGE VIOLE
+  BATARD BORDEL CAPOTE CHIANT ENCULE FOUTRE FUHRER PISSER PUTAIN SALAUD SALOPE SEXUEL SPERME VIOLER
+  CONNERIE DECONNER EMMERDER SALOPARD SUICIDER`.split(/\s+/),
+);
+const trie = (l: string[]) => l.filter((m) => !ECARTES.has(m.split(':')[0]));
+
 const LANGUES: Partial<Record<Langue, Mots>> = { fr: { ...FR, DEFS5, POKEMON: null } };
+const FR_TRIE: Mots = {
+  ...LANGUES.fr!,
+  SOL5: trie(FR.SOL5),
+  SOL6: trie(FR.SOL6),
+  SOL8: trie(FR.SOL8),
+  CROISES5: trie(FR.CROISES5),
+  CROISES5_RARE: trie(FR.CROISES5_RARE),
+};
 let enRoute: Promise<void> | null = null;
 
 export function chargeMots(langue: Langue): Promise<void> {
@@ -45,8 +69,9 @@ export function chargeMots(langue: Langue): Promise<void> {
   return enRoute;
 }
 
-/** Les mots d'une langue déjà chargée (`chargeMots`). */
-export function mots(langue: Langue = 'fr'): Mots {
+/** Les mots d'une langue déjà chargée (`chargeMots`), tels qu'au jour du tirage `rng`. */
+export function mots(langue: Langue, rng?: RNG): Mots {
+  if (langue === 'fr' && !(rng?.jour && rng.jour < SANS_GROS_MOTS)) return FR_TRIE;
   const m = LANGUES[langue];
   if (!m) throw new Error(`mots « ${langue} » pas encore chargés`);
   return m;

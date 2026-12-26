@@ -27,7 +27,7 @@ import { Traces } from '../components/Sprite';
 import type { GameProps } from './types';
 import { dit } from '../lib/langue';
 
-/** Pénalités : un indice, un retour au départ de la manche. */
+/** Pénalité d'un indice. Le retour au départ n'en a plus (règles 1, en relecture : +10 s). */
 const PENALITE_INDICE = 15000;
 const PENALITE_RESET = 10000;
 /**
@@ -237,7 +237,7 @@ export function DecorPlateau({
   );
 }
 
-export default function Ricochet({ rng, difficile, onAdjust, onDone }: GameProps) {
+export default function Ricochet({ rng, difficile, regles = 2, onAdjust, onDone }: GameProps) {
   const enigme = useMemo(() => genRicochet(rng, difficile), [rng, difficile]);
   const { plateau, depart, manches } = enigme;
   const taille = plateau.taille;
@@ -408,8 +408,10 @@ export default function Ricochet({ rng, difficile, onAdjust, onDone }: GameProps
 
   function recommence() {
     if (doneRef.current || coups === 0) return;
-    onAdjust(PENALITE_RESET, dit('Retour au départ', 'Back to the start'));
-    aideRef.current = true;
+    if (regles < 2) {
+      onAdjust(PENALITE_RESET, dit('Retour au départ', 'Back to the start'));
+      aideRef.current = true;
+    }
     // Départ de la manche courante, pas de l'épreuve : les cibles déjà gagnées
     // ne se rejouent pas. Le surplus, lui, n'est pas remis à zéro (voir plus
     // haut) — sinon repartir en arrière rachèterait le bonus perdu.
@@ -565,7 +567,7 @@ export default function Ricochet({ rng, difficile, onAdjust, onDone }: GameProps
           {dit('Indice (+15 s)', 'Hint (+15 s)')}
         </button>
         <button className="btn btn-sm" onClick={recommence} disabled={coups === 0}>
-          {dit('Recommencer (+10 s)', 'Restart (+10 s)')}
+          {dit('Recommencer', 'Restart')}
         </button>
       </div>
     </div>

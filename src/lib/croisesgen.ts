@@ -1,6 +1,6 @@
 import { pick, shuffle, type RNG } from './rng';
 import type { Langue } from './langue';
-import { mots } from './mots';
+import { mots, type Mots } from './mots';
 import type { Croise } from '../data/croises';
 
 /**
@@ -14,14 +14,13 @@ import type { Croise } from '../data/croises';
  * courants pour le quotidien, mots plus rares pour le défi difficile.
  */
 
-const pools = new Map<string, string[]>();
-function poolDe(langue: Langue, difficile: boolean): string[] {
-  const cle = `${langue}${difficile ? ' rares' : ''}`;
-  let pool = pools.get(cle);
+const pools = new Map<string[], string[]>();
+function poolDe(m: Mots, difficile: boolean): string[] {
+  const liste = difficile ? m.CROISES5_RARE : m.CROISES5;
+  let pool = pools.get(liste);
   if (!pool) {
-    const m = mots(langue);
-    pool = (difficile ? m.CROISES5_RARE : m.CROISES5).map((p) => p.split(':')[0]).filter((w) => m.DEFS5.has(w));
-    pools.set(cle, pool);
+    pool = liste.map((p) => p.split(':')[0]).filter((w) => m.DEFS5.has(w));
+    pools.set(liste, pool);
   }
   return pool;
 }
@@ -104,8 +103,9 @@ function tryFill(rng: RNG, pool: string[], defs: Map<string, string>, R: number[
 }
 
 export function genCroise(rng: RNG, difficile = false, langue: Langue = 'fr'): Croise | null {
-  const pool = poolDe(langue, difficile);
-  const { DEFS5 } = mots(langue);
+  const m = mots(langue, rng);
+  const pool = poolDe(m, difficile);
+  const { DEFS5 } = m;
   // en français, un échec se rabat sur une grille écrite à la main ; pas de secours en anglais
   const essais = langue === 'fr' ? 25 : 500;
   for (let attempt = 0; attempt < essais; attempt++) {

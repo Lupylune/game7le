@@ -239,6 +239,9 @@ browser's language. `node scripts/smoke.mjs en` walks the site in English and fa
   (default `fr`) and read `mots(langue)`; the seed is the same, only the lists differ. The language is kept in the
   unfinished run, the recording and the live feed, so a run can be resumed, replayed or watched from the other language.
   Never read `LANGUE` in a game to choose content.
+- French words that are crude or insulting are never drawn any more (`ECARTES` in `mots.ts`), but only from
+  `SANS_GROS_MOTS` on: `mots(langue, rng)` reads the draw's day off its seed (`rng.jour`) and gives earlier days the
+  full lists. Always pass the `rng`; adding a word to the list needs a second date.
 - English data (`src/data/en/`, `npm run mots-en`) is a separate chunk loaded on demand (`chargeMots`, `useMots`): the
   French bundle doesn't carry it. Daily clues are hand-written in `scripts/mots-en-indices.txt`; `*` lines override
   WordNet for the rare words of the challenge. As for French, changing a list rewrites past English draws.
@@ -304,7 +307,7 @@ relative position doesn't). No game exposes anything — which is why the contra
 
 - changing how a game answers gestures breaks the recordings made before: bump its version in `REGLES`
   (`enregistrement.ts`; the journal stores it) and keep the old behaviour behind `GameProps.regles`
-  (Dactylo 1: a wrong letter was refused; 2: it is written and must be erased).
+  (Dactylo 1: a wrong letter was refused; 2: it is written and must be erased. Ricochet 1: restarting cost 10 s).
 
 The épreuve plays in the spectators' iframe (`CadreDirect`, see Rooms), on its hand-driven clock: `LecteurRun` only
 says what time it should be there. So pausing really stops the game, and the time bar seeks by playing gestures *and*
@@ -529,7 +532,7 @@ then +10 s, where the slope **stops**): the first wasted move already drops a st
 immediate, as the old per-move penalty was — and the next two are absorbed. So an extra move is not
 billed separately, it eats into the reward, and a wandering run is capped at +10 s plus the time
 actually spent wandering, instead of the old unbounded +10 s per move. SANS-FAUTE is therefore back
-in play from the tenth surplus move on, as are the hint (+15 s) and the reset (+10 s). The surplus is cumulative over the épreuve and deliberately survives
+in play from the tenth surplus move on, as is the hint (+15 s); the reset is free (it cost 10 s until 2026-12-26, see `REGLES`). The surplus is cumulative over the épreuve and deliberately survives
 « Recommencer », which resets the move counter: otherwise going back to the start would always be
 worth more than finishing a lost line. `trouveSolution()`
 reconstructs the optimal line, used for the hint and the solutions screen — never to arbitrate a

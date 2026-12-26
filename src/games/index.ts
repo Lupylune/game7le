@@ -251,7 +251,7 @@ export const JEUX: GameDef[] = [
     reglesDifficile:
       dit('Recopiez la phrase (deux fois plus longue) le plus vite possible — une mauvaise lettre s’inscrit : effacez-la pour la corriger.', 'Copy the words (twice as many) as fast as you can — a wrong letter stays: erase it to fix it.'),
     aide: [
-      dit('Une mauvaise lettre apparaît en rouge, avec la bonne au-dessus : touche Effacer pour revenir dessus.', 'A wrong letter shows in red with the right one above it: press Backspace to go back to it.'),
+      dit('Une mauvaise lettre apparaît en rouge : touche Effacer pour revenir dessus.', 'A wrong letter shows in red: press Backspace to go back to it.'),
       dit('Chaque erreur compte, même corrigée.', 'Every mistake counts, even once fixed.'),
     ],
     enBref: [dit('12 mots', '12 words'), dit('24 mots', '24 words')],
@@ -377,11 +377,13 @@ export const JEUX: GameDef[] = [
     aide: [
       dit('Un robot glisse jusqu’à un mur, le bloc central ou un autre robot.', 'A robot slides until it hits a wall, the central block or another robot.'),
       dit('Cliquez un robot, puis sa case d’arrivée (ou les flèches du clavier).', 'Click a robot, then the square it should reach (or use the arrow keys).'),
+      dit('« Recommencer » remet les robots au départ sans pénalité ; les coups déjà joués en trop restent comptés.', '“Restart” puts the robots back at no cost; extra moves already played still count.'),
       dit('Résoudre à l’optimum vaut −30 s ; chaque tranche de 3 coups au-delà retire 10 s de ce bonus, jusqu’à +10 s au pire.', 'Solving it in the fewest moves is worth −30 s; every 3 moves beyond that takes 10 s off this bonus, down to +10 s at worst.'),
     ],
     aideDifficile: [
       dit('Un robot glisse jusqu’à un mur, le bloc central ou un autre robot.', 'A robot slides until it hits a wall, the central block or another robot.'),
       dit('Cliquez un robot, puis sa case d’arrivée (ou les flèches du clavier).', 'Click a robot, then the square it should reach (or use the arrow keys).'),
+      dit('« Recommencer » remet les robots au début de la cible en cours, sans pénalité ; les coups déjà joués en trop restent comptés.', '“Restart” puts the robots back to the start of the current target at no cost; extra moves already played still count.'),
       dit('Résoudre à l’optimum vaut −50 s ; chaque tranche de 5 coups au-delà retire 10 s de ce bonus, jusqu’à +10 s au pire.', 'Solving it in the fewest moves is worth −50 s; every 5 moves beyond that takes 10 s off this bonus, down to +10 s at worst.'),
     ],
     enBref: [dit('1 cible', '1 target'), dit('5 cibles à la suite', '5 targets in a row')],
@@ -392,7 +394,6 @@ export const JEUX: GameDef[] = [
       [dit('7 à 9 de trop', '7 to 9 extra'), 0],
       [dit('10 de trop et plus', '10 extra or more'), 10],
       [dit('Indice', 'Hint'), 15],
-      [dit('Recommencer', 'Restart'), 10],
     ],
     skip: { apresS: 45, penaliteS: 90 },
     tirage: { depuis: '2026-09-10' },

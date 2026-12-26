@@ -19,7 +19,7 @@ export default function Dactylo({ rng, difficile, langue = 'fr', regles = 2, onD
   const phrase = useMemo(() => {
     // Défi difficile : deux fois plus de mots à recopier
     const n = difficile ? N_MOTS * 2 : N_MOTS;
-    const { SOL5, SOL6 } = mots(langue);
+    const { SOL5, SOL6 } = mots(langue, rng);
     const suite: string[] = [];
     for (let i = 0; i < n; i++) suite.push(pick(rng, i % 2 ? SOL6 : SOL5).toLowerCase());
     return suite.join(' ');
@@ -103,7 +103,6 @@ export default function Dactylo({ rng, difficile, langue = 'fr', regles = 2, onD
             <span
               key={i}
               className={faux ? 'faux' : t != null ? 'ok' : i === tape.length ? 'cur' : ''}
-              data-attendu={faux ? visible(c) : undefined}
             >
               {faux ? visible(t) : i === tape.length ? visible(c) : c}
             </span>

@@ -54,8 +54,9 @@ export interface Enregistrement {
  * rejoués sous d'autres règles, ils donneraient un autre run. Le journal note donc la
  * version suivie, et le jeu garde de quoi rejouer les anciennes (`GameProps.regles`).
  * 2 pour Dactylo : une mauvaise lettre s'inscrit, et il faut l'effacer.
+ * 2 pour Ricochet : recommencer ne coûte plus rien.
  */
-const REGLES: Record<string, number> = { dactylo: 2 };
+const REGLES: Record<string, number> = { dactylo: 2, ricochet: 2 };
 
 const CODES: Record<string, string> = {
   pointerdown: 'pd',

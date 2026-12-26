@@ -1,4 +1,8 @@
-export type RNG = () => number;
+export interface RNG {
+  (): number;
+  /** Jour (AAAA-MM-JJ) inscrit dans la graine ; absent à l'entraînement */
+  jour?: string;
+}
 
 /** Hash d'une chaîne vers un entier 32 bits (xmur3). */
 function xmur3(str: string): () => number {
@@ -28,7 +32,9 @@ function mulberry32(seed: number): RNG {
 
 /** RNG seedé par une chaîne (ex. `2026-07-13:sudoku`). Tout le monde a la même grille. */
 export function seededRng(seed: string): RNG {
-  return mulberry32(xmur3(seed)());
+  const rng = mulberry32(xmur3(seed)());
+  rng.jour = /\d{4}-\d\d-\d\d/.exec(seed)?.[0];
+  return rng;
 }
 
 export function randInt(rng: RNG, min: number, max: number): number {

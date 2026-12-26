@@ -46,7 +46,7 @@ function adjustFor(tries: number | null, difficile = false): number {
 export default function LeMot({ rng, difficile, langue = 'fr', onDone }: GameProps) {
   // Défi difficile : mot de 8 lettres (lemmes fréquents du lexique)
   const L = difficile ? 8 : 5;
-  const M = mots(langue);
+  const M = mots(langue, rng);
   const dico = difficile ? M.DICO8_SET : M.DICO5_SET;
   const solution = useMemo(() => pick(rng, difficile ? M.SOL8 : M.SOL5), [rng, difficile, M]);
   const [guesses, setGuesses] = useState<string[]>([]);

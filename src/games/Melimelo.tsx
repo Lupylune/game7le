@@ -10,7 +10,7 @@ const REVEAL_MS = 650; // durée d'affichage de chaque lettre
 
 export default function Melimelo({ rng, difficile, langue = 'fr', onAdjust, onDone }: GameProps) {
   const { letters, solutions } = useMemo(() => {
-    const { SOL6, DICO6, SOL8, DICO8 } = mots(langue);
+    const { SOL6, DICO6, SOL8, DICO8 } = mots(langue, rng);
     // Défi difficile : mot de 8 lettres au lieu de 6
     const target = pick(rng, difficile ? SOL8 : SOL6);
     // toute anagramme du dictionnaire complet est acceptée
