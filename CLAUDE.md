@@ -360,6 +360,10 @@ a fox runs there during the transition that precedes it (and sleeps by the fire 
   `Lieu.vivant` and `Lieu.air`; keep `vivant` cheap, it runs next to a timed game), static under
   `prefers-reduced-motion`.
 
+There is no footer: every page is reached from the home tiles, the top bar or, for `/statistiques`, by clicking the
+lake's lighthouse (`.phare` in `Scene.tsx`, a link laid over the drawing from `cadrePhare()`). It sits below the content,
+so on lake pages empty boxes let clicks through; a new full-width wrapper on the home page needs the same.
+
 Place backgrounds can be very bright: text over them needs a panel (`.run-header`, `.transition`,
 `.prose`…) or the veil. Visual rules: 2px radii, hard offset shadows only, display font for titles and
 buttons, mono for reading. Pixelify Sans' own digits are ambiguous (5/S, 2/8), so `--font-display`

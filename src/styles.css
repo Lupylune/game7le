@@ -209,6 +209,8 @@ html {
 
 /* ===== Layout ===== */
 .page {
+  /* le décor et le phare (z-index -1) restent au-dessus de sa propre boîte : cliquables */
+  isolation: isolate;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -243,12 +245,44 @@ html {
     radial-gradient(ellipse at center, #0000 60%, #04070b66 118%);
 }
 
-/* Barre du haut collante, en verre dépoli dès qu'on a défilé (`data-defile`,
-   posé par Layout). Le verre est peint par un pseudo-élément et non par la
-   barre elle-même : un `backdrop-filter` sur la barre en ferait le bloc
-   englobant de ses descendants `position: fixed` — et le popin des nouveautés,
-   monté dedans, se retrouverait coincé dans ses 50 px de haut.
-   z-index 150 : au-dessus du contenu, sous les modales (200). */
+/* Le phare du lac, dessiné sur le canvas : ce lien le recouvre (place donnée par
+   `Scene`). Il reste sous le contenu, dont les boîtes vides laissent passer les clics. */
+.phare {
+  position: fixed;
+  z-index: -1;
+  display: flex;
+  justify-content: center;
+  color: inherit;
+  text-decoration: none;
+}
+.phare span {
+  position: absolute;
+  bottom: 100%;
+  padding: 4px 10px 5px;
+  background: #0d1720e6;
+  border: 2px solid var(--trait);
+  color: var(--text);
+  font-family: var(--font-display);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--duree-1) var(--ease-sortie);
+}
+.phare:hover span,
+.phare:focus-visible span {
+  opacity: 1;
+}
+.phare:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.page:has(> .phare) :is(main.content, .accueil, .accueil-tete, .accueil-jeu) {
+  pointer-events: none;
+}
+.page:has(> .phare) :is(main.content > .page-entree > :not(.accueil), .accueil > .lb, .accueil-tete > *, .accueil-jeu > *) {
+  pointer-events: auto;
+}
+
+/* Barre du haut collante et sans fond : ses boutons flottent sur la page, et ce
+   qui passe entre eux reste cliquable. z-index 150 : sous les modales (200). */
 .top-bar {
   position: sticky;
   top: 0;
@@ -258,23 +292,10 @@ html {
   align-items: center;
   padding: var(--sp-3) var(--sp-4);
   gap: var(--sp-3);
-}
-.top-bar::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--verre);
-  -webkit-backdrop-filter: var(--verre-flou);
-  backdrop-filter: var(--verre-flou);
-  border-bottom: 1px solid var(--border);
-  box-shadow: var(--ombre-1);
-  opacity: 0;
-  transition: opacity var(--duree-2) var(--ease-sortie);
   pointer-events: none;
 }
-.top-bar[data-defile]::before {
-  opacity: 1;
+.top-bar > * {
+  pointer-events: auto;
 }
 .marque {
   font-family: var(--font-display);
@@ -351,37 +372,6 @@ main.content > .page-entree > * {
     transform: none;
   }
 }
-.footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--sp-2) var(--sp-4);
-  padding: var(--sp-5) var(--sp-4) var(--sp-6);
-  font-size: var(--text-sm);
-}
-/* Soulignement qui se dessine de gauche à droite au survol : un dégradé plein
-   dont on fait varier la largeur, plutôt qu'un `text-decoration` qui apparaît
-   d'un coup. */
-.footer a {
-  color: var(--text-muted);
-  text-decoration: none;
-  background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px;
-  padding-bottom: 1px;
-  transition:
-    color var(--duree-2) var(--ease-sortie),
-    background-size var(--duree-2) var(--ease-sortie);
-}
-.footer a:hover {
-  color: var(--text);
-  background-size: 100% 1px;
-}
-.footer .made {
-  width: 100%;
-  text-align: center;
-  color: var(--text-muted);
-  margin-top: var(--sp-2);
-}
-
 /* ===== Boutons ===== */
 .btn {
   display: inline-flex;
@@ -4578,18 +4568,11 @@ input[type='text'] {
   fill: #ff8a2a;
 }
 
-/* Barre du haut : libre au-dessus du décor, panneau plein une fois défilée */
-.top-bar::before {
-  background: #0a1119f2;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  border-bottom: 2px solid var(--trait);
-}
 .marque {
   font-size: 1.35rem;
   font-weight: 700;
   padding: 0 var(--sp-2);
-  background: #090d138c;
+  background: #0d1720e6;
   border: 1px solid var(--border);
 }
 .marque:hover {
@@ -4599,23 +4582,13 @@ input[type='text'] {
 }
 .icon-btn {
   color: var(--text);
-  background: #090d138c;
+  background: #0d1720e6;
   border: 1px solid var(--border);
   padding: 6px;
 }
 .top-right {
   gap: var(--sp-2);
 }
-.footer {
-  background: #0a1119c2;
-  margin-top: var(--sp-5);
-  padding-block: var(--sp-4);
-}
-.footer a {
-  font-family: var(--font-display);
-  font-size: 0.95rem;
-}
-
 /* Touches */
 .btn {
   border: 2px solid var(--trait);
@@ -6310,14 +6283,18 @@ body {
 .touches-discretes a:hover {
   background: #22333f;
 }
-@media (max-width: 460px) {
-  .touches-discretes a {
+@media (max-width: 560px) {
+  .touches-discretes {
     flex-wrap: wrap;
-    align-content: center;
-    gap: 2px 6px;
-    padding: 0 2px;
-    font-size: 0.78rem;
-    letter-spacing: 0;
+  }
+  .touches-discretes a {
+    flex-basis: 50%;
+  }
+  .touches-discretes a:nth-child(odd) {
+    border-left: 0;
+  }
+  .touches-discretes a:nth-child(n + 3) {
+    border-top: 1px solid var(--border);
   }
 }
 .touches-discretes .en-cours {

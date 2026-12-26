@@ -2,8 +2,7 @@ import { useEffect, useLayoutEffect, type RefObject } from 'react';
 
 /**
  * Finitions de l'interface, posées une fois par le Layout : la révélation des
- * blocs au défilement, la lueur qui suit le pointeur sur les cartes, et l'état
- * « page défilée » de la barre du haut. Tout est décor — rien ici ne touche
+ * blocs au défilement et la lueur qui suit le pointeur sur les cartes. Tout est décor — rien ici ne touche
  * l'état d'un jeu, et rien ne s'applique dans un plateau : un `transform` en
  * cours sur un ancêtre décalerait les gestes que l'enregistreur rapporte à la
  * boîte des éléments, et ferait de lui le bloc englobant des pièces glissées.
@@ -148,30 +147,4 @@ export function useLueur() {
       cancelAnimationFrame(image);
     };
   }, []);
-}
-
-/**
- * Marque la barre du haut `data-defile` dès que la page a quitté son sommet :
- * c'est là qu'elle prend son verre dépoli. Posé directement sur le nœud, sans
- * état React — le Layout n'a pas à se re-rendre à chaque défilement.
- */
-export function useEnteteDefilee(entete: RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const el = entete.current;
-    if (!el) return;
-    let image = 0;
-    const maj = () => {
-      image = 0;
-      el.toggleAttribute('data-defile', window.scrollY > 4);
-    };
-    const defile = () => {
-      if (!image) image = requestAnimationFrame(maj);
-    };
-    maj();
-    window.addEventListener('scroll', defile, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', defile);
-      cancelAnimationFrame(image);
-    };
-  }, [entete]);
 }

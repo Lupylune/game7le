@@ -31,6 +31,15 @@ export function taillePixel(): number {
 export const SOL = 0.72;
 const HORIZON = 0.42;
 
+/** Le phare du lac : son axe et le pied de sa tour, en pixels du décor. */
+const posPhare = (L: number, H: number) => ({ x: Math.round(L * 0.8), y: Math.round(H * HORIZON) + Math.round(H * 0.07) });
+const HAUT_PHARE = 49;
+/** Ce qu'il occupe à l'écran, îlot et fanion compris : c'est un bouton (`Scene`). */
+export function cadrePhare(L: number, H: number) {
+  const { x, y } = posPhare(L, H);
+  return { x: x - 20, y: y - HAUT_PHARE - 18, l: 42, h: HAUT_PHARE + 26 };
+}
+
 /* ---------- Outils ---------- */
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
@@ -389,11 +398,11 @@ function lac(m: Moment): Lieu {
       c.drawImage(t, 0, 0);
     },
     milieu: (c, _W, { H, L, M }, rng) => {
-      const hz = Math.round(H * HORIZON);
-      const x = M + Math.round(L * 0.8);
-      const y = hz + Math.round(H * 0.07);
+      const phare = posPhare(L, H);
+      const x = M + phare.x;
+      const y = phare.y;
       for (let j = 0; j < 7; j++) px(c, P.rive[j < 1 ? 2 : j < 3 ? 1 : 0], x - 17 - j * 2 + (j > 4 ? 6 : 0), y - 1 + j, 35 + j * 4 - (j > 4 ? 12 : 0));
-      const ht = 49;
+      const ht = HAUT_PHARE;
       px(c, P.pierre[1], x - 6, y - ht, 13, ht);
       px(c, P.pierre[0], x - 6, y - ht, 4, ht);
       px(c, P.pierre[2], x + 5, y - ht, 2, ht);

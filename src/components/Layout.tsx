@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { useEnteteDefilee, useLueur, useRevelations } from '../lib/finitions';
-import { salonsOuverts } from '../lib/salon';
+import { useLueur, useRevelations } from '../lib/finitions';
 import { brancheSon } from '../lib/son';
 import { loadSettings, saveSettings } from '../lib/storage';
 import { usePseudo, useSonActif } from '../lib/usePseudo';
@@ -33,11 +32,8 @@ export default function Layout() {
   // query (?onglet=…) est volontairement exclue, changer d'onglet dans une même
   // page ne doit pas la faire réapparaître.
   const { pathname } = useLocation();
-  // Finitions : barre du haut en verre une fois la page défilée, blocs révélés
-  // à leur entrée dans la fenêtre, lueur au survol des cartes.
-  const enteteRef = useRef<HTMLElement>(null);
+  // Finitions : blocs révélés à leur entrée dans la fenêtre, lueur au survol des cartes.
   const contenuRef = useRef<HTMLElement>(null);
-  useEnteteDefilee(enteteRef);
   useRevelations(contenuRef, pathname);
   useLueur();
   const son = useSonActif();
@@ -48,7 +44,7 @@ export default function Layout() {
       <Scene />
       <PseudoModal />
       <Compte />
-      <header className="top-bar" ref={enteteRef}>
+      <header className="top-bar">
         <Link to="/" className="marque">
           G7
         </Link>
@@ -106,18 +102,6 @@ export default function Layout() {
           <Outlet />
         </div>
       </main>
-      <footer className="footer">
-        <Link to="/profil">{dit('Profil', 'Profile')}</Link>
-        <Link to="/vestiaire">{dit('Vestiaire', 'Wardrobe')}</Link>
-        <Link to="/comment-jouer">{dit('Comment jouer', 'How to play')}</Link>
-        <Link to="/entrainement">{dit('Entraînement', 'Practice')}</Link>
-        <Link to="/illimite">{dit('Illimité', 'Unlimited')}</Link>
-        {salonsOuverts && <Link to="/salon">{dit('Salon', 'Rooms')}</Link>}
-        <Link to="/archives">{dit('Archives', 'Archive')}</Link>
-        <Link to="/classement">{dit('Classement', 'Leaderboard')}</Link>
-        <Link to="/statistiques">{dit('Statistiques', 'Statistics')}</Link>
-        <Link to="/parametres">{dit('Paramètres', 'Settings')}</Link>
-      </footer>
     </div>
   );
 }

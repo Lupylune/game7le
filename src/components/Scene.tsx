@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
-import { taillePixel } from '../lib/paysage';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { dit } from '../lib/langue';
+import { cadrePhare, taillePixel } from '../lib/paysage';
 import { cadre, ecouteCadre, Metteur, posePage } from '../lib/voyage';
 
 /**
@@ -12,11 +13,18 @@ import { cadre, ecouteCadre, Metteur, posePage } from '../lib/voyage';
  * À 8 images/s sur un canvas de quelques centaines de pixels de large, le coût
  * est négligeable devant un jeu chronométré. Sous `prefers-reduced-motion`,
  * chaque lieu est montré fixe.
+ *
+ * Au bord du lac, le phare mène aux statistiques : un lien posé sur le dessin, sous
+ * le contenu des pages, qui laisse passer les clics là où il est vide (`.phare`).
  */
 export default function Scene() {
   const { pathname } = useLocation();
   const toileRef = useRef<HTMLCanvasElement>(null);
   const [voile, setVoile] = useState(() => cadre().voile);
+  const [auLac, setAuLac] = useState(() => cadre().lieu === 0);
+  const [phare, setPhare] = useState<CSSProperties>({});
+  // Pas dans un salon : on en sortirait sans le vouloir
+  const ouvert = auLac && pathname !== '/statistiques' && !pathname.startsWith('/salon/');
 
   useLayoutEffect(() => posePage(pathname === '/'), [pathname]);
 
@@ -40,6 +48,8 @@ export default function Scene() {
       toile.height = H;
       toile.style.width = `${L * taille}px`;
       toile.style.height = `${H * taille}px`;
+      const p = cadrePhare(L, H);
+      setPhare({ left: p.x * taille, top: p.y * taille, width: p.l * taille, height: p.h * taille });
       metteur = new Metteur(c, L, H);
       metteur.dessine(performance.now(), calme.matches);
     };
@@ -53,6 +63,7 @@ export default function Scene() {
     };
     const maj = () => {
       setVoile(cadre().voile);
+      setAuLac(cadre().lieu === 0 && !cadre().trajet);
       metteur.dessine(performance.now(), calme.matches);
     };
     // La barre d'adresse mobile qui se replie change la hauteur de quelques
@@ -75,9 +86,16 @@ export default function Scene() {
   }, []);
 
   return (
-    <div className="scene" aria-hidden="true">
-      <canvas ref={toileRef} />
-      <div className="scene-voile" style={{ opacity: voile }} />
-    </div>
+    <>
+      <div className="scene" aria-hidden="true">
+        <canvas ref={toileRef} />
+        <div className="scene-voile" style={{ opacity: voile }} />
+      </div>
+      {ouvert && (
+        <Link to="/statistiques" className="phare" style={phare}>
+          <span>{dit('Statistiques', 'Statistics')}</span>
+        </Link>
+      )}
+    </>
   );
 }

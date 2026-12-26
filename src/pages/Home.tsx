@@ -95,7 +95,7 @@ export default function Home() {
   const jouees = myRun?.lines ?? enCours?.lines ?? [];
 
   return (
-    <div>
+    <div className="accueil">
       <header className="accueil-tete">
         <Logo height={120} />
         <div className="accueil-plaques">
@@ -198,6 +198,10 @@ export default function Home() {
             <Link to="/vestiaire">
               <IconePixel dessin="habit" size={16} />
               {dit('Vestiaire', 'Wardrobe')}
+            </Link>
+            <Link to="/comment-jouer">
+              <IconePixel dessin="aide" size={14} />
+              {dit('Comment jouer', 'How to play')}
             </Link>
           </nav>
         </div>

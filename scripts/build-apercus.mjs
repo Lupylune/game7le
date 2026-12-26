@@ -586,7 +586,7 @@ async function contexte(densite = 1) {
 }
 
 const HABILLAGE = `
-  .scene, .top-bar, .footer, .run-header, .game-actions, .kb, .numpad, .version-perimee { visibility: hidden !important; }
+  .scene, .top-bar, .phare, .run-header, .game-actions, .kb, .numpad, .version-perimee { visibility: hidden !important; }
   .game-area { --jeu-l: 620px !important; --jeu-h: 520px !important; }
   .cw-wrap > :not(.cw-grid, input), .ric-consigne, .game-area:has(.chess-board) > p { visibility: hidden !important; }
   .dactylo-phrase { width: 380px !important; }
