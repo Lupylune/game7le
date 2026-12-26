@@ -679,6 +679,9 @@ main.content > .page-entree > * {
   font-variant-numeric: tabular-nums;
   word-spacing: -0.2em;
 }
+.tirage-case.jouee {
+  --verdict: var(--text-muted);
+}
 .tirage-case.success {
   --verdict: var(--success);
 }
@@ -695,12 +698,6 @@ main.content > .page-entree > * {
 }
 .tirage-chrono .sym {
   color: var(--accent);
-}
-.tirage-chrono span {
-  font-family: var(--font-mono);
-  font-size: clamp(0.72rem, 3.4vw, 0.95rem);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 /* Apparition en cascade : chaque case bascule en place (70 ms de décalage,
    CASCADE_MS dans Home.tsx), le bandeau du verdict se déploie depuis le pied
@@ -4817,8 +4814,7 @@ button.skip-pill.skip-ready {
 .tirage-case.jouee {
   padding-bottom: 18px;
 }
-.tirage-temps,
-.tirage-chrono span {
+.tirage-temps {
   font-size: 0.72rem;
 }
 .tirage-chrono {

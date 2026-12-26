@@ -93,6 +93,14 @@ export default function Home() {
   // Tirage du jour : les cases se dévoilent une fois les épreuves jouées
   // (run fini, ou run en cours pour celles déjà bouclées) — jamais avant.
   const jouees = myRun?.lines ?? enCours?.lines ?? [];
+  // La dernière case se lit comme les autres : temps passé, puis bonus et malus.
+  // Le total qui compte au classement, lui, est sur la touche du défi.
+  const ajustRun = myRun ? myRun.lines.reduce((s, l) => s + l.adjustMs, 0) : 0;
+  const tempsRun = !myRun
+    ? 0
+    : myRun.lines.every((l) => l.ms != null)
+      ? myRun.lines.reduce((s, l) => s + (l.ms ?? 0), 0)
+      : myRun.totalMs - ajustRun;
 
   return (
     <div className="accueil">
@@ -264,17 +272,19 @@ export default function Home() {
                   );
                 })}
                 <li
-                  className={`tirage-case tirage-chrono${myRun ? ' fini' : ''}`}
+                  className={`tirage-case tirage-chrono${myRun ? ` jouee fini${ajustRun < 0 ? ' success' : ajustRun > 0 ? ' fail' : ''}` : ''}`}
                   style={{ '--i': JEUX_PAR_JOUR } as CSSProperties}
+                  title={myRun ? dit('Temps passé, et total des bonus et malus', 'Time spent, and total of bonuses and penalties') : undefined}
                 >
                   <SymChrono size={18} />
-                  <span>
+                  <span className="tirage-temps">
                     <CompteurMs
-                      ms={myRun?.totalMs ?? 0}
+                      ms={tempsRun}
                       delaiMs={CASCADE_MS * JEUX_PAR_JOUR + 200}
                       dureeMs={1100}
                     />
                   </span>
+                  {myRun && <span className="tirage-ajust">{ajustRun === 0 ? '—' : formatAdjust(ajustRun)}</span>}
                 </li>
               </ol>
             </div>
