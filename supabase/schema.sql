@@ -86,6 +86,114 @@ create table if not exists proprietaires (
 alter table proprietaires enable row level security;
 revoke all on table proprietaires from anon, authenticated;
 
+-- Quota de soumissions par adresse IP et par heure : borne le débit d'un
+-- spammeur (pollution du 2026-07-18 : ~4 runs/s sous des pseudos aléatoires).
+-- Table privée (RLS activée sans policy : aucun accès par l'API publique),
+-- seule compte_quota() y écrit ; purge opportuniste à chaque appel, au-delà
+-- de 2 h.
+create table if not exists quota_ip (
+  ip text not null,
+  heure timestamptz not null,
+  runs integer not null default 0,
+  pseudos integer not null default 0,
+  primary key (ip, heure)
+);
+alter table quota_ip enable row level security;
+
+-- Adresse de l'appelant ; null hors API (tests SQL locaux). `x-forwarded-for`
+-- commence par ce que l'appelant a bien voulu y mettre : on lit d'abord
+-- `cf-connecting-ip`, que Cloudflare, placé devant Supabase, réécrit toujours.
+-- En IPv6 un seul abonné dispose de tout un /64 : c'est lui que l'on compte.
+create or replace function ip_client() returns text
+language plpgsql
+stable
+set search_path = public
+as $$
+declare
+  v_entetes json := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json;
+  v_ip text := trim(coalesce(
+    nullif(v_entetes->>'cf-connecting-ip', ''),
+    split_part(v_entetes->>'x-forwarded-for', ',', 1)
+  ));
+begin
+  if v_ip is null or v_ip = '' then
+    return null;
+  end if;
+  if family(v_ip::inet) = 6 then
+    return network(set_masklen(v_ip::inet, 64))::text;
+  end if;
+  return host(v_ip::inet);
+exception
+  when invalid_text_representation then return left(v_ip, 64);
+end;
+$$;
+revoke all on function ip_client() from public, anon, authenticated;
+
+-- 20 runs et 5 nouveaux pseudos max par heure et par adresse. Large pour un
+-- foyer entier (un run légitime dure plusieurs minutes), fatal pour un script.
+-- À appeler par toute fonction qui peut créer un pseudo, avant de le créer.
+create or replace function compte_quota(p_pseudo text, p_runs integer) returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_ip text := ip_client();
+  v_nouveau boolean := not exists (select 1 from comptes where pseudo = p_pseudo);
+  v_runs integer;
+  v_pseudos integer;
+begin
+  if v_ip is null or (p_runs = 0 and not v_nouveau) then
+    return;
+  end if;
+  delete from quota_ip where heure < now() - interval '2 hours';
+  insert into quota_ip as q (ip, heure, runs, pseudos)
+    values (v_ip, date_trunc('hour', now()), p_runs, v_nouveau::int)
+  on conflict (ip, heure) do update
+    set runs = q.runs + excluded.runs, pseudos = q.pseudos + excluded.pseudos
+  returning q.runs, q.pseudos into v_runs, v_pseudos;
+  if v_runs > 20 or v_pseudos > 5 then
+    raise exception 'trop de soumissions';
+  end if;
+end;
+$$;
+revoke all on function compte_quota(text, integer) from public, anon, authenticated;
+
+-- Ce qu'un pseudo donne à lire : sans casse, sans espaces ni caractères
+-- invisibles, lettres cyrilliques et grecques ramenées à leurs sosies latins.
+create or replace function cle_pseudo(p_pseudo text) returns text
+language sql
+immutable
+set search_path = public
+as $$
+  select translate(
+    lower(regexp_replace(
+      normalize(p_pseudo, NFKC),
+      '[[:space:]\u00AD\u034F\u061C\u115F\u1160\u180E\u200B-\u200F\u2028-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0]',
+      '', 'g')),
+    'аеорсухіјѕαον', 'aeopcyxijsaov');
+$$;
+revoke all on function cle_pseudo(text) from public, anon, authenticated;
+
+-- Un pseudo jamais vu qui se lit comme le pseudo réservé d'un autre, ou qui ne
+-- se lit pas du tout. Ceux qui jouaient déjà gardent le leur.
+create or replace function pseudo_sosie(p_pseudo text) returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select not exists (select 1 from comptes where pseudo = p_pseudo)
+    and (
+      cle_pseudo(p_pseudo) = ''
+      or exists (
+        select 1 from proprietaires
+        where cle_pseudo(pseudo) = cle_pseudo(p_pseudo) and user_id is distinct from auth.uid()
+      )
+    );
+$$;
+revoke all on function pseudo_sosie(text) from public, anon, authenticated;
+
 -- Garde commune à toutes les écritures sous un pseudo (déjà passé par trim).
 create or replace function exige_pseudo_ouvert(p_pseudo text) returns void
 language plpgsql
@@ -97,7 +205,7 @@ begin
   if exists (
     select 1 from proprietaires
     where pseudo = p_pseudo and user_id is distinct from auth.uid()
-  ) then
+  ) or pseudo_sosie(p_pseudo) then
     raise exception 'pseudo protege';
   end if;
 end;
@@ -105,7 +213,8 @@ $$;
 revoke all on function exige_pseudo_ouvert(text) from public, anon, authenticated;
 
 -- Ce pseudo est-il utilisable par l'appelant ? 'libre' (jamais vu), 'connu'
--- (déjà joué, sans propriétaire), 'moi' ou 'pris'. Sert aussi au client à
+-- (déjà joué, sans propriétaire), 'moi' ou 'pris' (réservé, ou sosie d'un pseudo
+-- réservé). Sert aussi au client à
 -- savoir que la migration est passée.
 create or replace function etat_pseudo(p_pseudo text) returns text
 language sql
@@ -117,6 +226,7 @@ as $$
     (select case when user_id = auth.uid() then 'moi' else 'pris' end
        from proprietaires where pseudo = trim(p_pseudo)),
     (select 'connu' from comptes where pseudo = trim(p_pseudo)),
+    (select 'pris' where pseudo_sosie(trim(p_pseudo))),
     'libre'
   );
 $$;
@@ -156,6 +266,8 @@ begin
   if exists (select 1 from proprietaires where user_id = auth.uid()) then
     raise exception 'compte deja lie';
   end if;
+  perform exige_pseudo_ouvert(p_pseudo);
+  perform compte_quota(p_pseudo, 0);
   insert into comptes (pseudo) values (p_pseudo) on conflict (pseudo) do nothing;
   insert into proprietaires (pseudo, user_id) values (p_pseudo, auth.uid());
 exception
@@ -181,20 +293,6 @@ end;
 $$;
 revoke all on function supprime_mon_compte() from public, anon;
 grant execute on function supprime_mon_compte() to authenticated;
-
--- Quota de soumissions par adresse IP et par heure : borne le débit d'un
--- spammeur (pollution du 2026-07-18 : ~4 runs/s sous des pseudos aléatoires).
--- Table privée (RLS activée sans policy : aucun accès par l'API publique),
--- seule submit_run() (SECURITY DEFINER) y écrit ; purge opportuniste à
--- chaque appel, aucune IP n'est conservée plus de 2 h.
-create table if not exists quota_ip (
-  ip text not null,
-  heure timestamptz not null,
-  runs integer not null default 0,
-  pseudos integer not null default 0,
-  primary key (ip, heure)
-);
-alter table quota_ip enable row level security;
 
 drop function if exists submit_run(text, date, integer, jsonb);
 drop function if exists submit_run(text, date, integer, jsonb, boolean);
@@ -232,10 +330,18 @@ declare
   v_somme_ms numeric := 0;
   v_flawless boolean;
   v_direct boolean;
-  v_ip text;
-  v_nouveau boolean;
-  v_runs integer;
-  v_pseudos integer;
+  -- Par épreuve : durée (s) sous laquelle personne ne l'a réussie, prise à un
+  -- tiers environ du record, et plus gros bonus possible (s), défi compris.
+  -- À revoir quand un barème change (src/games) ; un id absent n'a que les
+  -- bornes communes.
+  v_bornes constant jsonb := '{
+    "lemot": [1, 15], "croises": [6, 10], "paire": [3, 10], "sudoku": [12, 10],
+    "reines": [1, 5], "demineur": [12, 30], "nonogramme": [8, 10],
+    "ratiole": [3, 21], "melimelo": [2, 8], "chromal": [2, 15],
+    "trace": [1, 40], "dactylo": [3, 15], "echecs": [1, 29],
+    "pokedle": [1, 15], "atlas": [2, 35], "tempo": [8, 30], "ricochet": [3, 50]
+  }';
+  v_somme_adj numeric := 0;
 begin
   -- Validation serveur : l'API est appelable par n'importe qui avec la clé
   -- anon publique, on ne fait donc confiance à rien de ce qu'envoie le
@@ -263,26 +369,7 @@ begin
     raise exception 'temps invalide';
   end if;
 
-  -- Rate-limit par IP : 20 runs et 5 nouveaux pseudos max par heure. Large
-  -- pour un foyer entier (un run légitime dure plusieurs minutes), fatal pour
-  -- un script. L'en-tête est posé par l'infra Supabase (non forgeable de
-  -- l'extérieur) ; absent hors API (tests SQL locaux), le quota est ignoré.
-  v_ip := split_part(
-    coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json
-      ->> 'x-forwarded-for',
-    ',', 1);
-  if v_ip is not null and v_ip <> '' then
-    delete from quota_ip where heure < now() - interval '2 hours';
-    v_nouveau := not exists (select 1 from comptes where pseudo = p_pseudo);
-    insert into quota_ip as q (ip, heure, runs, pseudos)
-      values (v_ip, date_trunc('hour', now()), 1, v_nouveau::int)
-    on conflict (ip, heure) do update
-      set runs = q.runs + 1, pseudos = q.pseudos + excluded.pseudos
-    returning q.runs, q.pseudos into v_runs, v_pseudos;
-    if v_runs > 20 or v_pseudos > 5 then
-      raise exception 'trop de soumissions';
-    end if;
-  end if;
+  perform compte_quota(p_pseudo, 1);
 
   -- lines : exactement 7 épreuves, payload borné.
   if p_lines is null or jsonb_typeof(p_lines) <> 'array'
@@ -304,12 +391,20 @@ begin
       and jsonb_typeof(v_ligne->'ms') = 'number'
       -- Durée par épreuve : sous 1 s ce n'est pas un humain qui a joué.
       and (v_ligne->>'ms')::numeric between 1000 and 86400000
+      -- Du texte et rien d'autre : le site les affiche tels quels.
+      and coalesce(jsonb_typeof(v_ligne->'nom'), 'string') = 'string'
+      and coalesce(jsonb_typeof(v_ligne->'detail'), 'string') = 'string'
       and char_length(coalesce(v_ligne->>'nom', '')) <= 40
       and char_length(coalesce(v_ligne->>'detail', '')) <= 200
+      and (v_ligne->>'adjustMs')::numeric
+        >= -1000 * coalesce((v_bornes->(v_ligne->>'id')->>1)::numeric, 600)
+      and (v_ligne->>'status' <> 'success' or (v_ligne->>'ms')::numeric
+        >= 1000 * coalesce((v_bornes->(v_ligne->>'id')->>0)::numeric, 1))
     , false) then
       raise exception 'ligne invalide';
     end if;
     v_somme_ms := v_somme_ms + (v_ligne->>'ms')::numeric;
+    v_somme_adj := v_somme_adj + (v_ligne->>'adjustMs')::numeric;
   end loop;
 
   -- 7 épreuves distinctes, et un temps de jeu cumulé humainement plausible.
@@ -322,6 +417,11 @@ begin
   -- juste au-dessus de l'ancien plancher de 5 s.
   if v_somme_ms < 30000 then
     raise exception 'temps invraisemblable';
+  end if;
+  -- Le total est la somme des épreuves (RunPage.tsx), à quelques millisecondes
+  -- d'arrondi près : un total plus court que ses lignes est inventé.
+  if p_total_ms < greatest(0, v_somme_ms + v_somme_adj) - 5000 then
+    raise exception 'temps incoherent';
   end if;
 
   -- Le sans-faute est recalculé côté serveur (mêmes règles que RunPage.tsx) :
@@ -389,6 +489,7 @@ begin
   if p_badge <> '' and p_badge !~ '^[a-z0-9-]{1,32}(:(bronze|argent|or))?$' then
     raise exception 'badge invalide';
   end if;
+  perform compte_quota(p_pseudo, 0);
   insert into comptes (pseudo, badge) values (p_pseudo, nullif(p_badge, ''))
   on conflict (pseudo) do update set badge = nullif(p_badge, '');
 end;
@@ -415,6 +516,7 @@ begin
   if p_apparence <> '' and p_apparence !~ '^[a-z-]{1,20}([.][a-z-]{1,20}){3}$' then
     raise exception 'apparence invalide';
   end if;
+  perform compte_quota(p_pseudo, 0);
   insert into comptes (pseudo, apparence) values (p_pseudo, nullif(p_apparence, ''))
   on conflict (pseudo) do update set apparence = nullif(p_apparence, '');
 end;

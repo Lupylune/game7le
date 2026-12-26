@@ -3,8 +3,9 @@
 -- À exécuter dans l'éditeur SQL Supabase APRÈS avoir rejoué schema.sql (sinon
 -- le submit_run non durci laisse la pollution revenir aussitôt).
 --
--- Les critères sont exactement ceux de la validation de submit_run() : tout
--- run qui serait rejeté aujourd'hui à la soumission est supprimé. Cela inclut
+-- Les critères sont ceux de la validation de submit_run(), sauf ses bornes par
+-- épreuve et la cohérence du total, trop récentes pour juger d'anciens runs :
+-- ceux-là se regardent à la main. Cela inclut
 -- les runs de l'ancien format (lines sans champ ms), tous soumis sous des
 -- pseudos de test (Jesuisfaker, test, Testeur…).
 
@@ -49,6 +50,8 @@ where jsonb_typeof(r.lines) <> 'array'
        and abs((l->>'adjustMs')::numeric) <= 600000
        and jsonb_typeof(l->'ms') = 'number'
        and (l->>'ms')::numeric between 1000 and 86400000
+       and coalesce(jsonb_typeof(l->'nom'), 'string') = 'string'
+       and coalesce(jsonb_typeof(l->'detail'), 'string') = 'string'
      , false)
    );
 

@@ -75,6 +75,8 @@ const REGLES: [RegExp, (...m: string[]) => string][] = [
 const quoi = (fr: string) => fr.replace(/^résolu$/, 'solved').replace(/^(\d+) cibles enchaînées$/, '$1 targets in a row');
 
 export function nomDetail(fr: string): string {
+  // vient aussi des runs des autres : autre chose que du texte casserait la page
+  if (typeof fr !== 'string') return '';
   if (!EN) return fr;
   for (const [re, en] of REGLES) {
     const m = re.exec(fr);

@@ -389,7 +389,8 @@ noise, so run replays are mute. Settings: `son` (master, top-bar button), `musiq
 Supabase Auth, Google or e-mail link, no password. It does one thing: reserve a pseudo. The private table
 `proprietaires(pseudo, user_id)` holds the link (one pseudo per account, never renamed) and
 `exige_pseudo_ouvert()` must be called by **every** RPC that writes under a pseudo. Unowned pseudos stay
-open to all. RPCs: `etat_pseudo` (`libre`/`connu`/`moi`/`pris`), `mon_pseudo`, `lie_pseudo`,
+open to all, but a new one that reads like someone's reserved one (`cle_pseudo()`: case, spaces, invisible
+characters, Cyrillic lookalikes) counts as `pris`. RPCs: `etat_pseudo` (`libre`/`connu`/`moi`/`pris`), `mon_pseudo`, `lie_pseudo`,
 `supprime_mon_compte`. Nothing shows until `verifie()` finds both a provider enabled
 (`/auth/v1/settings`) and the migration applied. A browser signed out while its pseudo is reserved gets
 its runs refused: it is flagged (`verrouille`, `game7le:runs-refuses`) and the day's and week's runs are
@@ -428,14 +429,17 @@ Since anyone can call the RPC with the public anon key, `submit_run()` trusts no
 and rejects malformed or implausible payloads with an exception (swallowed by the fire-and-forget
 `syncRun()`): pseudo format, date within launch date…today (Europe/Paris), bounded `total_ms`,
 `lines` = exactly 7 distinct known game ids with plausible per-game durations and bounded string
-fields, and `flawless` recomputed server-side from the lines (the client flag can only remove it).
+fields (strings only: the site renders them), a total no shorter than its lines add up to, per-game
+floor and maximum bonus (`v_bornes`: update it whenever a game's bonus grows, or its best runs are lost),
+and `flawless` recomputed server-side from the lines (the client flag can only remove it).
 The 17 game ids — and the 12 ever eligible to the hard pool when `p_defi` — are hardcoded in the
 function; they are the whole catalogue, not a dated pool (a run is only checked against known ids,
 never against the day's draw), so keep them in sync with `src/games/index.ts` `JEUX` (adding every
 new id to both arrays, and never removing one, so old runs stay accepted), and keep
 validation thresholds loose enough to never reject a legitimate run (a false positive is silently
-lost). `submit_run()` also rate-limits by client IP (from the
-Supabase-set `x-forwarded-for` header, tracked in the RLS-private `quota_ip` table, purged after
+lost). `compte_quota()`, called by **every** RPC that can create a pseudo, rate-limits by client IP (`ip_client()`:
+`cf-connecting-ip`, since the head of `x-forwarded-for` is whatever the caller sent; a /64 counts as one
+in IPv6; tracked in the RLS-private `quota_ip` table, purged after
 2h): max 20 submissions and 5 new pseudos per IP per hour — dimensioned so a whole household of
 legitimate players never hits it (a real run takes minutes) while making scripted spam floods
 ineffective. `supabase/cleanup.sql` is the rerunnable purge script (same criteria as the

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { nomDetail, nomJeu } from '../lib/noms';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { jeuxCourse, jeuxDefiSemaine, jeuxDuJour, JEUX_PAR_JOUR } from '../games';
 import type { GameResult } from '../games/types';
 import { lundiStr, seededRng, todayStr } from '../lib/rng';
@@ -689,6 +689,19 @@ export default function RunPage({ defi = false, course }: { defi?: boolean; cour
 
   // En course, ni intro ni résultats : le salon s'en charge
   if (course && phase !== 'playing') return null;
+
+  // Le tirage d'un jour à venir ne s'ouvre qu'à minuit : le jouer avant, c'est
+  // s'y entraîner.
+  if (phase === 'intro' && !defi && !(/^\d{4}-\d\d-\d\d$/.test(date) && date <= todayStr()))
+    return (
+      <div className="interstitial">
+        <h2>{dit("Ce défi n'est pas encore ouvert", 'This challenge is not open yet')}</h2>
+        <p className="mt-4">{dit('Chaque défi ouvre à minuit, heure de Paris.', 'Each challenge opens at midnight, Paris time.')}</p>
+        <Link className="btn btn-primary mt-6" to="/jouer">
+          {dit('Jouer celui du jour', "Play today's")}
+        </Link>
+      </div>
+    );
 
   if (phase === 'intro') {
     // Run interrompu : on reprend à l'épreuve en cours plutôt que de tout refaire
