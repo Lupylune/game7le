@@ -33,6 +33,8 @@ export interface JournalEpreuve {
   reprise?: boolean;
   /** Plafond d'événements atteint : la fin de l'épreuve manque. */
   tronque?: boolean;
+  /** Version des règles suivies (cf. `REGLES`) ; absente : 1 */
+  regles?: number;
   ev: Evenement[];
 }
 
@@ -46,6 +48,14 @@ export interface Enregistrement {
   /** Langue des mots du run ; absente : français */
   langue?: Langue;
 }
+
+/**
+ * Jeux dont la réponse aux gestes a changé. Un enregistrement n'est que des gestes :
+ * rejoués sous d'autres règles, ils donneraient un autre run. Le journal note donc la
+ * version suivie, et le jeu garde de quoi rejouer les anciennes (`GameProps.regles`).
+ * 2 pour Dactylo : une mauvaise lettre s'inscrit, et il faut l'effacer.
+ */
+const REGLES: Record<string, number> = { dactylo: 2 };
 
 const CODES: Record<string, string> = {
   pointerdown: 'pd',
@@ -238,6 +248,7 @@ export function enregistre(racine: HTMLElement, id: string, reprise: boolean): E
       if (!journal) {
         for (const t of types) window.removeEventListener(t, ecoute, opts);
         journal = { id, ms: Math.round(performance.now() - t0), ev };
+        if (REGLES[id]) journal.regles = REGLES[id];
         if (reprise) journal.reprise = true;
         if (tronque) journal.tronque = true;
       }

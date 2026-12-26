@@ -5411,6 +5411,24 @@ main.content:has(.interstitial) {
   background: #ffc83d;
   animation: cur-pixel 1s steps(1) infinite;
 }
+/* La lettre tapée, en rouge ; celle qu'il fallait, en petit au-dessus */
+.dactylo-phrase span.faux {
+  position: relative;
+  color: #fff;
+  background: #b3341f;
+}
+.dactylo-phrase span.faux::before {
+  content: attr(data-attendu);
+  position: absolute;
+  bottom: 86%;
+  left: 0;
+  right: 0;
+  font-size: 0.68em;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  color: #b3341f;
+}
 @keyframes cur-pixel {
   50% {
     background: #f7dd95;

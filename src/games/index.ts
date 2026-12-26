@@ -247,11 +247,12 @@ export const JEUX: GameDef[] = [
   {
     id: 'dactylo',
     nom: nomJeu('dactylo'),
-    regles: dit('Recopiez la phrase le plus vite possible — seule la bonne lettre fait avancer.', 'Copy the words as fast as you can — only the right letter moves you forward.'),
+    regles: dit('Recopiez la phrase le plus vite possible — une mauvaise lettre s’inscrit : effacez-la pour la corriger.', 'Copy the words as fast as you can — a wrong letter stays: erase it to fix it.'),
     reglesDifficile:
-      dit('Recopiez la phrase (deux fois plus longue) le plus vite possible — seule la bonne lettre fait avancer.', 'Copy the words (twice as many) as fast as you can — only the right letter moves you forward.'),
+      dit('Recopiez la phrase (deux fois plus longue) le plus vite possible — une mauvaise lettre s’inscrit : effacez-la pour la corriger.', 'Copy the words (twice as many) as fast as you can — a wrong letter stays: erase it to fix it.'),
     aide: [
-      dit('Chaque erreur compte.', 'Every mistake counts.'),
+      dit('Une mauvaise lettre apparaît en rouge, avec la bonne au-dessus : touche Effacer pour revenir dessus.', 'A wrong letter shows in red with the right one above it: press Backspace to go back to it.'),
+      dit('Chaque erreur compte, même corrigée.', 'Every mistake counts, even once fixed.'),
     ],
     enBref: [dit('12 mots', '12 words'), dit('24 mots', '24 words')],
     scoring: [

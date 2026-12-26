@@ -298,7 +298,7 @@ export function duTexte(jeu: string, touche: string): Son {
     case 'melimelo':
       return lettre ? 'bouchon' : efface ? 'retire' : valide ? 'carte' : null;
     case 'dactylo':
-      return touche === ' ' ? 'barre' : touche.length === 1 ? 'machine' : null;
+      return touche === ' ' ? 'barre' : touche.length === 1 || efface ? 'machine' : null;
     case 'sudoku':
       return /^[1-9]$/.test(touche) ? 'burin' : efface || touche === '0' || touche === 'Delete' ? 'gomme' : touche.startsWith('Arrow') ? 'pierre' : null;
     case 'pokedle':

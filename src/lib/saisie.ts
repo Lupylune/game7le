@@ -32,8 +32,11 @@ export const ATTRS_SAISIE = {
  * réellement ajoutés sont émis ; une réécriture à l'identique n'émet rien et
  * une suppression appelle `onEfface`. Filet de sécurité si un clavier compose
  * malgré `ATTRS_SAISIE`.
+ *
+ * `garde` : le champ n'est jamais vidé et reste le miroir de tout ce qui est tapé.
+ * Sans cela, effacer au-delà du mot en cours n'émettrait rien (champ déjà vide).
  */
-export function useSaisieTexte(onChar: (ch: string) => void, onEfface?: () => void) {
+export function useSaisieTexte(onChar: (ch: string) => void, onEfface?: () => void, garde = false) {
   // texte déjà transmis pour le contenu courant du champ
   const emisRef = useRef('');
   const elRef = useRef<HTMLInputElement | null>(null);
@@ -64,6 +67,7 @@ export function useSaisieTexte(onChar: (ch: string) => void, onEfface?: () => vo
       // On repart de zéro à la frontière de mot (la composition du clavier y est
       // déjà validée) ou au-delà d'une taille limite ; vider le champ pendant
       // une composition en cours ferait re-commettre les mêmes caractères.
+      if (garde) return;
       if (v.endsWith(' ') || v.length > 80) {
         el.value = '';
         emisRef.current = '';

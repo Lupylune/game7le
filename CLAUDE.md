@@ -302,6 +302,10 @@ relative position doesn't). No game exposes anything — which is why the contra
 - the player always shortens dead time (gaps > 5 s with nothing held become 2.5 s) — a game that waits
   on timed animations before accepting a gesture sets `GameDef.tempsReel` (Tempo, Tracé).
 
+- changing how a game answers gestures breaks the recordings made before: bump its version in `REGLES`
+  (`enregistrement.ts`; the journal stores it) and keep the old behaviour behind `GameProps.regles`
+  (Dactylo 1: a wrong letter was refused; 2: it is written and must be erased).
+
 The épreuve plays in the spectators' iframe (`CadreDirect`, see Rooms), on its hand-driven clock: `LecteurRun` only
 says what time it should be there. So pausing really stops the game, and the time bar seeks by playing gestures *and*
 the game's own delays in one go, from the start again when going back. Atlas is the exception (its images come from

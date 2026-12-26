@@ -15,6 +15,9 @@ export interface GameProps {
   /** Langue des mots à trouver (celle du run, pas forcément celle du site) ; français par défaut.
    *  Les textes de l'interface, eux, passent par `dit()`. */
   langue?: Langue;
+  /** Relecture d'un run joué sous d'anciennes règles (`REGLES` dans `lib/enregistrement`) ;
+   *  absent : les règles actuelles. */
+  regles?: number;
   /** Signale un ajustement intermédiaire (indice révélé, erreur…) pour le toast et le chrono. */
   onAdjust: (ms: number, label: string) => void;
   /** Termine le jeu. L'ajustement final NE doit PAS réinclure les ajustements intermédiaires. */

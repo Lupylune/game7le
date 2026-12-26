@@ -192,6 +192,7 @@ function EpreuveCadre({ cadreRef, ...p }: PropsEpreuve & { cadreRef: { current: 
           (ms, label) => pRef.current.onAdjust(ms, label),
           {
             difficile: defi,
+            regles: journal.regles ?? 1,
             onFin: (r) => {
               resultat = r;
               finiA = direct.position();
