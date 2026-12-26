@@ -83,11 +83,11 @@ await check('/vestiaire', '.vest-case', 'Vestiaire');
 // invisibles : on cible `.par-jeu`).
 await check('/illimite', '.run-header', 'Illimité');
 await check('/salon', '.salon h1', 'Salon');
-await check('/statistiques', '.stats-table.par-jeu, .hay-scene', 'Statistiques');
+await check('/statistiques', '.par-epreuve, .hay-scene', 'Statistiques');
 await check('/statistiques', '.graphe svg, .hay-scene', 'Statistiques — graphes');
 await check(
   '/statistiques?onglet=defi',
-  '.stats-table.par-jeu, .hay-scene',
+  '.par-epreuve, .hay-scene',
   'Statistiques — défi difficile',
 );
 // Sans enregistrement local ni backend joignable : l'état « pas d'enregistrement »

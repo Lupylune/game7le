@@ -189,8 +189,6 @@ export function CourbeDistribution({
   borne,
   medianeMs,
   moiMs,
-  moiPercentileP,
-  pseudo,
 }: {
   tranches: Tranche[];
   courbe: PointDensite[];
@@ -200,8 +198,6 @@ export function CourbeDistribution({
   borne: number;
   medianeMs: number;
   moiMs: number | null;
-  moiPercentileP: number | null;
-  pseudo: string;
 }) {
   const [actif, setActif] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -259,9 +255,8 @@ export function CourbeDistribution({
   return (
     <figure className="graphe">
       <figcaption>
-        <span className="g-titre">{dit('Distribution des temps de run', 'Distribution of run times')}</span>
         <span className="g-sous">
-          {dit('Courbe lissée des ', 'Smoothed curve of ')}{total}{dit(' runs — hauteur = nombre de runs par tranche de ', ' runs — height = number of runs per slice of ')}{axeTemps(pas)}{dit('. Repères : médiane de la communauté', '. Markers: community median')}{moiMs != null && <>{dit(' et votre moyenne', ' and your average')}</>}.
+          {dit('Plus la courbe est haute, plus il y a de runs autour de ce temps', 'The higher the curve, the more runs around that time')} ({dit(`nombre de runs par tranche de ${axeTemps(pas)}`, `number of runs per ${axeTemps(pas)} slice`)}).
           {debordement > 0 && (
             <>
               {' '}
@@ -322,7 +317,7 @@ export function CourbeDistribution({
             className="g-tick g-etiq"
             textAnchor={moiAvant ? 'start' : 'end'}
           >
-            {dit('médiane', 'median')}
+            {dit('habituel', 'typical')} {axeTemps(medianeMs)}
           </text>
           {moiMs != null && (
             <>
@@ -339,7 +334,7 @@ export function CourbeDistribution({
                 className="g-tick moi g-etiq"
                 textAnchor={moiAvant ? 'end' : 'start'}
               >
-                {dit('vous', 'you')}
+                {dit('vous', 'you')} {axeTemps(moiMs)}
               </text>
             </>
           )}
@@ -390,16 +385,6 @@ export function CourbeDistribution({
         entetes={[dit('Tranche', 'Slice'), dit('Runs', 'Runs')]}
         lignes={tranches.map((tr) => [`${axeTemps(tr.debut)} → ${axeTemps(tr.fin)}`, tr.n])}
       />
-      <p className="g-note">
-        {dit('Médiane de la communauté ', 'Community median ')}{formatMs(medianeMs)}
-        {moiMs != null && (
-          <>
-            {' · '}{dit('votre moyenne ', 'your average ')}{formatMs(moiMs)} ({pseudo})
-            {moiPercentileP != null && <>{dit(' — plus rapide que ', ' — faster than ')}{moiPercentileP}{dit(' % des runs', ' % of runs')}</>}
-          </>
-        )}
-        .
-      </p>
     </figure>
   );
 }
@@ -413,11 +398,15 @@ export function CourbeJours({
   points,
   titre,
   sousTitre,
+  parSemaine = false,
   pseudo,
 }: {
   points: PointJour[];
+  /** Lu par les lecteurs d'écran seulement : la page le donne déjà en titre. */
   titre: string;
   sousTitre: string;
+  /** Les points sont des semaines, datées de leur lundi (`parSemaine()`). */
+  parSemaine?: boolean;
   pseudo: string;
 }) {
   const [actif, setActif] = useState<number | null>(null);
@@ -507,7 +496,6 @@ export function CourbeJours({
   return (
     <figure className="graphe">
       <figcaption>
-        <span className="g-titre">{titre}</span>
         <span className="g-sous">{sousTitre}</span>
       </figcaption>
       <div className="g-legende">
@@ -533,11 +521,11 @@ export function CourbeJours({
           className="g-svg"
           tabIndex={0}
           role="img"
-          aria-label={dit(`${titre} — ${points.length} jours, de ${axeTemps(
+          aria-label={dit(`${titre} — ${points.length} ${parSemaine ? 'semaines' : 'jours'}, de ${axeTemps(
             Math.min(...points.map((q) => q.ms)),
-          )} à ${axeTemps(Math.max(...points.map((q) => q.ms)))} côté communauté. Flèches gauche et droite pour parcourir les jours.`, `${titre} — ${points.length} days, from ${axeTemps(
+          )} à ${axeTemps(Math.max(...points.map((q) => q.ms)))} côté communauté. Flèches gauche et droite pour parcourir la courbe.`, `${titre} — ${points.length} ${parSemaine ? 'weeks' : 'days'}, from ${axeTemps(
             Math.min(...points.map((q) => q.ms)),
-          )} to ${axeTemps(Math.max(...points.map((q) => q.ms)))} for the community. Left and right arrows to browse the days.`)}
+          )} to ${axeTemps(Math.max(...points.map((q) => q.ms)))} for the community. Left and right arrows to browse the curve.`)}
           onPointerMove={bouge}
           onPointerLeave={() => setActif(null)}
           onKeyDown={clavier}
@@ -598,7 +586,10 @@ export function CourbeJours({
         </svg>
         {p && (
           <div className="g-bulle" style={{ left: `${(x(actif!) / W) * 100}%` }} role="status">
-            <span className="g-bulle-date">{formatDateCourte(p.date)}</span>
+            <span className="g-bulle-date">
+              {parSemaine && dit('semaine du ', 'week of ')}
+              {formatDateCourte(p.date)}
+            </span>
             <span className="g-bulle-ligne">
               <strong>{formatMs(p.ms)}</strong>{dit(' communauté (', ' community (')}{p.n})
             </span>
@@ -611,7 +602,7 @@ export function CourbeJours({
         )}
       </div>
       <VueTableau
-        entetes={[dit('Jour', 'Day'), dit('Communauté', 'Community'), dit('Mesures', 'Samples'), dit('Vous', 'You')]}
+        entetes={[parSemaine ? dit('Semaine du', 'Week of') : dit('Jour', 'Day'), dit('Communauté', 'Community'), dit('Mesures', 'Samples'), dit('Vous', 'You')]}
         lignes={points.map((q) => [
           formatDateCourte(q.date),
           formatMs(q.ms),

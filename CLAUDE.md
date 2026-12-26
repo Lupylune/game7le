@@ -361,7 +361,7 @@ a fox runs there during the transition that precedes it (and sleeps by the fire 
   `prefers-reduced-motion`.
 
 There is no footer: every page is reached from the home tiles, the top bar or, for `/statistiques`, by clicking the
-lake's lighthouse (`.phare` in `Scene.tsx`, a link laid over the drawing from `cadrePhare()`). Nothing announces it, on purpose: it is an easter egg. It sits below the content,
+lake's lighthouse (`.phare` in `Scene.tsx`, a link laid over the drawing from `cadrePhare()`). Nothing announces it and nothing else links there, on purpose: it is an easter egg. It sits below the content,
 so on lake pages empty boxes let clicks through; a new full-width wrapper on the home page needs the same.
 
 Place backgrounds can be very bright: text over them needs a panel (`.run-header`, `.transition`,
@@ -489,6 +489,9 @@ record, worst, per-player best average = « spécialiste », your own average/re
 and records only count **successful** attempts with a known `GameLine.ms` (a skipped or failed
 épreuve is not a chronometrable performance), which is why the numbers there don't match the run
 totals. With no backend it degrades to the browser's own runs and says so (`reel: false`).
+
+The page shows only four tiles and one row per game (average bar, success rate); everything else is folded in
+`<details>`. `parSemaine()` turns the day-by-day curve weekly past 45 days.
 
 The same reducer also emits the chart series: `distribution` (run totals bucketed on a round step by
 `distribue()` — one minute is the finest step, and the ~26-bucket target is calibrated so the daily

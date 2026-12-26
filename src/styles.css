@@ -2171,51 +2171,180 @@ input[type='text']:not(.game-area input):focus {
 .recap-val {
   word-spacing: -0.2em;
 }
-/* Répartition réussies / passées / ratées. Une légende accompagne le tableau,
-   pour que les trois teintes soient au moins nommées quelque part. */
-.issues {
+/* L'essentiel : quatre tuiles, toujours en nombre pair par rangée. */
+.stats-grid.essentiel {
+  grid-template-columns: repeat(4, 1fr);
+}
+.essentiel .stat-tile .label {
+  min-height: 0;
+}
+.essentiel .stat-tile .valeur {
+  font-size: 1.6rem;
+}
+.stat-tile .moi,
+.stats-details .moi {
+  color: var(--chart-moi);
+}
+.stats-plus {
+  margin-top: var(--sp-4);
+}
+.stats-plus > summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+.stats-details {
+  margin: var(--sp-2) 0 0;
+}
+.stats-details > div {
   display: flex;
-  width: 64px;
-  height: 8px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: var(--border);
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--border);
 }
-.issues .ok,
-.issues-legende .pastille.ok {
-  background: var(--success);
+.stats-details > div:last-child {
+  border-bottom: 0;
 }
-.issues .skip,
-.issues-legende .pastille.skip {
-  background: var(--warning);
+.stats-details dt {
+  color: var(--text-muted);
 }
-.issues .ko,
-.issues-legende .pastille.ko {
-  background: var(--error);
+.stats-details dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
-/* Légende du tableau : mêmes pastilles, mêmes hachures. */
-.issues-legende {
+/* Une ligne par épreuve : nom, barre de temps moyen, réussite. Le reste dans
+   le volet. */
+.prose .par-epreuve {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--sp-5);
+}
+.par-epreuve > li {
+  margin: 0;
+  border-bottom: 1px solid var(--border);
+}
+.par-epreuve summary {
+  display: grid;
+  grid-template-columns: 11rem 1fr 7.5rem 4rem 0.8rem;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-2);
+  cursor: pointer;
+  list-style: none;
+}
+/* Chevron : la ligne s'ouvre. */
+.par-epreuve summary::after {
+  content: '▸';
+  color: var(--text-muted);
+  text-align: right;
+}
+.par-epreuve details[open] > summary::after {
+  content: '▾';
+}
+.par-epreuve-tete {
+  display: grid;
+  grid-template-columns: 1fr 7.5rem 4rem 0.8rem;
+  gap: var(--sp-3);
+  padding: 0 var(--sp-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  text-align: right;
+}
+.par-epreuve-tete .moyenne {
+  grid-column: 2;
+}
+.par-epreuve summary::-webkit-details-marker {
+  display: none;
+}
+.par-epreuve summary:hover,
+.par-epreuve details[open] > summary {
+  background: var(--surface-elevated);
+}
+.par-epreuve .nom {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2) var(--sp-4);
-  margin-bottom: var(--sp-3);
+  align-items: center;
+  gap: var(--sp-3);
+  font-weight: 600;
+}
+.par-epreuve .nom svg {
+  flex: none;
+}
+.par-epreuve .moyenne,
+.par-epreuve .reussite {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  word-spacing: -0.2em;
+}
+.par-epreuve .moyenne {
+  font-weight: 700;
+}
+.par-epreuve .reussite {
+  color: var(--text-muted);
+}
+.par-epreuve .stats-details {
+  margin: 0;
+  padding: 0 var(--sp-4) var(--sp-3);
+}
+.jauge {
+  position: relative;
+  height: 10px;
+}
+.jauge .com {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--chart-com);
+}
+.jauge .moi {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--chart-moi);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.jauge-legende {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
-.issues-legende span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
+.jauge-legende .com {
+  width: 16px;
+  height: 10px;
+  background: var(--chart-com);
 }
-.issues-legende .pastille {
-  width: 14px;
-  height: 8px;
-  border-radius: 3px;
-  flex-shrink: 0;
+.jauge-legende .moi {
+  width: 4px;
+  height: 16px;
+  margin-left: var(--sp-3);
+  background: var(--chart-moi);
+}
+@media (max-width: 640px) {
+  .stats-grid.essentiel {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  /* La barre passe sous le nom, sur toute la largeur. */
+  .par-epreuve summary {
+    grid-template-columns: 1fr auto 3.2rem 0.8rem;
+    gap: var(--sp-2);
+  }
+  .par-epreuve-tete {
+    grid-template-columns: 1fr auto 4rem 0.8rem;
+  }
+  .par-epreuve .nom {
+    gap: var(--sp-2);
+  }
+  .par-epreuve .jauge {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
 }
 @media (max-width: 640px) {
   /* Colonnes secondaires : sacrifiées avant de faire défiler le tableau */
-  .stats-table .opt,
   .stats-jeux .opt {
     display: none;
   }
@@ -2246,16 +2375,9 @@ input[type='text']:not(.game-area input):focus {
   gap: 2px;
   margin-bottom: var(--sp-2);
 }
-.graphe .g-titre {
-  font-weight: 600;
-}
-.graphe .g-sous,
-.graphe .g-note {
+.graphe .g-sous {
   font-size: var(--text-sm);
   color: var(--text-muted);
-}
-.graphe .g-note {
-  margin: var(--sp-2) 0 0;
 }
 .g-legende {
   display: flex;

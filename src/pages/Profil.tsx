@@ -186,8 +186,7 @@ function ProfilDe({ pseudo, autre }: { pseudo: string; autre: boolean }) {
 
       {!autre && (
         <p className="muted mt-6" style={{ fontSize: 'var(--text-sm)' }}>
-          {dit('Comment vous situez-vous ? Les ', 'How do you compare? The ')}<Link to="/statistiques">{dit('statistiques globales', 'global statistics')}</Link>{' '}
-          {dit('comparent chaque épreuve à celles de tous les joueurs. Changer de pseudo ? Direction les', "set each game against everyone else's. Want to change your username? Head to the")}{' '}
+          {dit('Changer de pseudo ? Direction les', 'Want to change your username? Head to the')}{' '}
           <Link to="/parametres">{dit('paramètres', 'settings')}</Link>.
         </p>
       )}

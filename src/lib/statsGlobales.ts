@@ -91,6 +91,32 @@ export interface PointJour {
   moiMs: number | null;
 }
 
+/**
+ * Regroupe une série de jours en semaines (datées de leur lundi) : au-delà de
+ * quelques dizaines de jours, à deux ou trois runs chacun, la courbe
+ * quotidienne n'est plus qu'une dent de scie. Moyennes pondérées par le nombre
+ * de mesures.
+ */
+export function parSemaine(points: PointJour[]): PointJour[] {
+  const semaines = new Map<string, { somme: number; n: number; moi: number[] }>();
+  for (const p of points) {
+    const jour = new Date(`${p.date}T00:00:00Z`);
+    jour.setUTCDate(jour.getUTCDate() - ((jour.getUTCDay() + 6) % 7));
+    const lundi = jour.toISOString().slice(0, 10);
+    const s = semaines.get(lundi) ?? { somme: 0, n: 0, moi: [] };
+    s.somme += p.ms * p.n;
+    s.n += p.n;
+    if (p.moiMs != null) s.moi.push(p.moiMs);
+    semaines.set(lundi, s);
+  }
+  return [...semaines].map(([date, s]) => ({
+    date,
+    ms: s.somme / s.n,
+    n: s.n,
+    moiMs: s.moi.length > 0 ? s.moi.reduce((a, b) => a + b, 0) / s.moi.length : null,
+  }));
+}
+
 export interface StatsGlobales {
   /** `true` = agrégat de tous les joueurs (Supabase) ; `false` = repli local. */
   reel: boolean;

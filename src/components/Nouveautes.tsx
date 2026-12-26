@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import GameIcon, { SymCouronne, SymGraphe } from './GameIcon';
+import GameIcon, { SymCouronne } from './GameIcon';
 import { Vignette } from './Compagnon';
 import IconePixel from './IconePixel';
 import { salonsOuverts } from '../lib/salon';
@@ -129,17 +129,6 @@ export default function Nouveautes() {
                   <strong>{dit('Le vestiaire', 'The wardrobe')}</strong>
                   <span className="muted">
                     {dit('Chaque palier de badge débloque un compagnon, une coiffe, une tenue ou un effet.', 'Each badge tier unlocks a companion, a hat, an outfit or an effect.')}
-                  </span>
-                </span>
-              </Link>
-              <Link to="/statistiques" className="nouveaute-item" onClick={() => setOuvert(false)}>
-                <span className="nouveaute-ico">
-                  <SymGraphe size={26} />
-                </span>
-                <span className="nouveaute-txt">
-                  <strong>{dit('Statistiques', 'Statistics')}</strong>
-                  <span className="muted">
-                    {dit('Records, moyennes et pire temps par épreuve, distribution des temps de run et courbes jour après jour — le tout comparé à vos propres chiffres.', 'Records, averages and worst times for each game, distribution of run times and day-by-day curves — all compared with your own numbers.')}
                   </span>
                 </span>
               </Link>
