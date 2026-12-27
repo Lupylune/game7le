@@ -4,6 +4,7 @@
  * juste sur tous les compagnons.
  */
 import { coiffe, type Look } from './accessoires';
+import { CARACTERES } from './caracteres';
 import { E, mat, mele, PATTE_FOND, POIL_FOND, type Oeil } from './especes';
 import { Forme, Grille, incline, MARGE, matiere, NOIR, ROSE, type Matiere, type Pt, type Regard } from './grille';
 
@@ -99,6 +100,14 @@ const MIMES: Record<Exclude<Regard, 'ouvert' | 'clin' | 'hurle' | 'rugit'>, [str
   ],
 };
 
+/** Son visage à lui pour ce regard. Il cligne de l'œil avec les yeux du repos et la
+ *  bouche de la joie. */
+function visage(regard: Regard) {
+  const c = CARACTERES[E.oeil.forme];
+  if (regard === 'ouvert' || regard === 'rit' || regard === 'pleure') return c?.[regard];
+  if (regard === 'clin' && c) return { yeux: c.ouvert?.yeux, bouche: c.rit?.bouche };
+}
+
 export function yeux(g: Grille, cx: number, cy: number, regard: Regard) {
   const [B, A, J] = E.oeil.iris;
   // sur un masque ou une robe sombre, un œil fermé se dessine en clair
@@ -106,6 +115,15 @@ export function yeux(g: Grille, cx: number, cy: number, regard: Regard) {
   const encre = { K: NOIR, W: '#ffffff', B, A, J, F: E.oeil.fard, L: '#9fe4f4', P: E.poil.ombre, S: '#ddd4e2', T: E.masque ? NOIR : mele(E.poil.trait, E.poil.base, 0.62) };
   const ferme = { ...encre, K: sombre ? '#f6f4fa' : NOIR };
   const [pres, loin, haut = 0] = OUVERTS[E.oeil.forme];
+  // à chacun son caractère, quand il en a un pour ce regard-là
+  const sien = visage(regard)?.yeux;
+  if (sien) {
+    const t = sien.clos ? ferme : encre;
+    g.motif(cx - 6, cy - 4, sien.pres, t);
+    // le clin d'œil : celui du fond se ferme
+    if (regard !== 'clin') return g.motif(cx + 7, cy - 4, sien.loin, t);
+    return g.motif(cx + 7, cy - 4, MIMES.rit[1], ferme);
+  }
   if (regard === 'ouvert' || regard === 'rugit' || regard === 'clin') g.motif(cx - 6, cy - 4 - haut, pres, encre);
   if (regard === 'ouvert' || regard === 'rugit') return g.motif(cx + 7, cy - 4 - haut, loin, encre);
   const [p, l] = MIMES[regard === 'clin' ? 'rit' : regard === 'hurle' ? 'ferme' : regard];
@@ -251,6 +269,8 @@ function oreilleDevant(g: Grille, R: (p: Pt[]) => Pt[], cx: number, cy: number, 
 /** Gueule, selon l'humeur ; `dx` la recule sous les museaux courts */
 function gueule(g: Grille, cx: number, cy: number, regard: Regard) {
   const rouge = '#b8394a', K = NOIR;
+  const sienne = visage(regard)?.bouche;
+  if (sienne) return g.motif(cx + 8, cy + 6, sienne, { K: regard === 'ouvert' ? E.poil.trait : K, W: '#ffffff', r: rouge, R: ROSE });
   if (regard === 'rit' || regard === 'clin') g.motif(cx + 8, cy + 6, ['K......K', 'KKKKKKKK', '.KrrrrK.', '.KrRRK..', '..KKK...'], { K, r: rouge, R: ROSE });
   else if (regard === 'baille') g.motif(cx + 8, cy + 5, ['..KKKKK..', '.KWrrrWK.', 'KrrrrrrrK', 'KrrrrrrrK', 'KrrRRRrrK', 'KrRRRRRrK', '.KRRRRRK.', '..KKKKK..'], { K, W: '#ffffff', r: rouge, R: ROSE });
   // gueule grande ouverte, crocs dehors

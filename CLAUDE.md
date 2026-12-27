@@ -354,7 +354,8 @@ a fox runs there during the transition that precedes it (and sleeps by the fire 
   win, `manie` now and then at rest), all as `Squelette` numbers: `squelette(pose, companion)` is the way in. What
   leaves the ground does so through `haut` and `cote`, never through the scene; a limb or a flame that would not
   fit the cell is compensated by `jeu`. `souffles.ts` draws the flame, the howl and the foxfires. Tilted heads and
-  outfits go through `biais()` (shapes rotated before rasterizing), so the outline stays one pixel wide. `tete.ts` holds heads and expressions, `accessoires.ts` hats (relative to the
+  outfits go through `biais()` (shapes rotated before rasterizing), so the outline stays one pixel wide. `caracteres.ts` gives each its own
+  face at rest, in joy and in defeat (smug cat, stoic wolf…), found by eye shape. `tete.ts` holds heads and expressions, `accessoires.ts` hats (relative to the
   skull), outfits (relative to the `Squelette`) and live effects. All designs are original. When the action
   changes, `enchaine` keeps the gap between the posture on screen and the new one and lets it decay over
   `FONDU_MS`, so nothing jumps; each runner of a room has its own `Allant` for that. The timelines (`repose`, `gagne`,

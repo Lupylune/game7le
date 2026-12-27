@@ -173,6 +173,9 @@ const NUAGE = [
 ];
 const CONFETTIS = ['#ffd85a', '#ff6f7d', '#6fdcc8', '#8fb4ff', '#fff6e0'];
 
+/** Trop fiers pour pleurer : ceux-là boudent */
+const FIERS = new Set<Look['compagnon']>(['chat', 'tigre']);
+
 /** Il pique du nez, se reprend, puis se couche : la hauteur de sa tête, à chaque temps */
 const NEZ = [1.97, 1.93, 1.88, 1.82, 1.77, 1.73, 1.72, 1.92, 2, 2, 2, 2, 2, 1.99, 1.96, 1.9, 1.8, 1.66, 1.5, 1.34, 1.2, 1.09, 1.02, 1, 1, 1, 0.98, 0.93, 0.84, 0.72, 0.57, 0.41, 0.26, 0.14, 0.06, 0.02];
 const LEVER = [0.03, 0.12, 0.28, 0.5, 0.72, 0.89, 0.98, 1, 1.04, 1.18, 1.42, 1.68, 1.88, 1.97];
@@ -727,7 +730,7 @@ export class Metteur {
     const s = (u % 1500) / 1500;
     const sanglot = s < 0.36 ? Math.abs(Math.sin((s / 0.18) * Math.PI)) : s < 0.9 ? 0.6 * Math.sin(((s - 0.36) / 0.54) * Math.PI) : 0;
     this.pose({ type: 'pose', tete, regard: 'pleure', queue: this.bat(0.05), souffle: tete ? 0 : Math.round(sanglot * 4) / 4, oreille: false }, x, pied);
-    if (!tete) this.larmes(u, x, pied);
+    if (!tete && !FIERS.has((this.habit ?? look).compagnon)) this.larmes(u, x, pied);
     this.nuage(Math.min(1, Math.max(0, (u - NUAGE_MS + SURSAUT_MS) / 420)), fige ? 900 : u, x + 8, pied, true);
   }
 
