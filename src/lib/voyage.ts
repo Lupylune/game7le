@@ -7,7 +7,7 @@
 import { dessineEffet } from './accessoires';
 import { aerien, cadence, dureeFete, MANIE, squelette } from './allures';
 import { LOOK_DEFAUT, MUSEAU, passage, planche, type Look } from './compagnon';
-import { ARRET, ASSISE, AXE, BATTEMENT, DERAPE, EBROUE, FOULEE, HAUTEUR, LARGEUR, SEMELLE, TEMPS_FETE, TOUPIE, type Pose, type Regard } from './grille';
+import { ARRET, ASSISE, AXE, BATTEMENT, DERAPE, EBROUE, FOULEE, HAUTEUR, LARGEUR, RECUL, SEMELLE, TEMPS_FETE, TOUPIE, type Pose, type Regard } from './grille';
 import { momentPresent, type Moment } from './heure';
 import { airDuLieu, animeLieu, dessineAir, dessineCoffre, FEU_X, gabarit, peintPlans, SANCTUAIRE, type Gabarit, type Plans } from './paysage';
 import { combine, type Squelette } from './renard';
@@ -873,7 +873,7 @@ export class Metteur {
     // les effets le suivent, avec un peu de mou
     const ici = pied - Math.round(haut * 0.7);
     dessineEffet(c, habit.effet, x, ici, s, court, 'fond');
-    c.drawImage(image, dessin - AXE, pied - SEMELLE - monte, LARGEUR, HAUTEUR);
+    c.drawImage(image, dessin - AXE - RECUL, pied - SEMELLE - monte, LARGEUR, HAUTEUR);
     dessineEffet(c, habit.effet, x, ici, s, court, 'devant');
   }
 

@@ -6588,9 +6588,9 @@ body {
     padding: var(--sp-1) var(--sp-2);
   }
   .salon-podium canvas {
-    width: 76px !important;
+    width: 84px !important;
     height: 76px !important;
-    margin: -21px -8px 0 !important;
+    margin: -21px -8px 0 -16px !important;
   }
   .salon-podium .rang,
   .salon-podium .temps {

@@ -816,7 +816,10 @@ const LOUP: Allure = {
  *  redressent en longues flammes. `file` : la vitesse les couche. */
 const panaches = (q: Squelette, w: number, file: number): Squelette => {
   const a: Pt = q.queue[0], s = Math.sin(w), t = Math.sin(w - 1.1);
-  return { ...q, queue: [a, plus(a, -19 + file, 7 - 2 * file + s * 2), plus(a, -13 - 5 * file + t * 1.6, -38 + 12 * file - t * 3)] };
+  // à pleine vitesse, le vent les étire droit derrière elle ; quand le corps monte, la
+  // racine suit d'abord, la pointe ensuite
+  const pose: Pt[] = [a, plus(a, -19, 7), plus(a, -13, -38)], vent: Pt[] = [a, plus(a, -21, -1 + s * 2.4), plus(a, -44, -4 - t * 5)];
+  return { ...q, queue: pose.map((p, i) => vers(p, vent[i], file)), onde: [5.4 * file, w] };
 };
 const KITSUNE: Allure = {
   cadence: 0.92,
@@ -827,18 +830,19 @@ const KITSUNE: Allure = {
     q.haut = (8 + Math.sin(w) * 1.6) * a;
     q.follets = 0.72 * a;
     q.phase = (f / FOULEE) * (TOUR / 5 / 0.26);
-    // un pas dans sa case : il faut de la place pour tant de queues
-    return cale(panaches(q, a ? w : 0, a), 4 * a);
+    return panaches(q, w, a);
   },
   derape(f) {
     const t = f / (DERAPE - 1), q = derape(f);
     q.haut = 8 * (1 - lisse(t, 0, 0.42));
     q.follets = 0.72 * (1 - lisse(t, 0.3, 0.7));
     q.phase = t * 14;
-    // elles passent par-dessus son dos quand il pile, et reviennent en se balançant
-    const p = palier(t, 0.04, 0.24, 0.52, 0.76), r = panaches(q, t * TOUR * 1.5 * (1 - t), 1 - lisse(t, 0, 0.3));
-    r.queue = [r.queue[0], plus(r.queue[1], 5 * p, -2 * p), plus(r.queue[2], 9 * p, -3 * p)];
-    return cale(r, 4 * (1 - lisse(t, 0, 0.3)));
+    // quand elle pile, l'élan les emporte par-dessus son dos ; elles reviennent, se balancent
+    const p = palier(t, 0.05, 0.22, 0.5, 0.74), r = panaches(q, t * TOUR * 3, 1 - lisse(t, 0, 0.2));
+    const retour = cloche(t, 0.68, 0.96);
+    r.queue = [r.queue[0], plus(r.queue[1], 5 * p - 2 * retour, -2 * p), plus(r.queue[2], 14 * p - 12 * retour, -2 * p + 5 * retour)];
+    r.onde = [Math.max(r.onde[0], 2.2 * palier(t, 0.1, 0.3, 0.6, 1)), r.onde[1]];
+    return r;
   },
   repos(r) {
     const q = repos(r), h = r.tete, w = (r.queue / BATTEMENT) * TOUR, u = lisse(h, 0, 1), a = q.queue[0];

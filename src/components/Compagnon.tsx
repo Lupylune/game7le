@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { dessineEffet } from '../lib/accessoires';
 import { cadence, dureeFete, MANIE, squelette } from '../lib/allures';
 import { passage, planche, vignette, type Emplacement, type Look } from '../lib/compagnon';
-import { ASSISE, AXE, BATTEMENT, FOULEE, HAUTEUR, LARGEUR, SEMELLE, TEMPS_FETE, TOUPIE, type Pose } from '../lib/grille';
+import { ASSISE, AXE, BATTEMENT, FOULEE, HAUTEUR, LARGEUR, RECUL, SEMELLE, TEMPS_FETE, TOUPIE, type Pose } from '../lib/grille';
 import { combine, type Squelette } from '../lib/renard';
 
 export type Allure = 'repos' | 'course' | 'victoire' | 'defaite';
@@ -64,14 +64,15 @@ export function Portrait({ look, allure = 'repos', zoom = 2 }: { look: Look; all
       const u = (s - change) / FONDU_S, reste = 1 - u * u * u * (10 - 15 * u + 6 * u * u);
       const vu = q && ecart && u < 1 && !calme ? combine(q, ecart, (a, b) => a + b * reste) : null;
       montre.current = vu ?? q;
-      const m = montre.current, monte = Math.round(m?.haut ?? 0), dessin = BORD + Math.round(m?.cote ?? 0), sol = SEMELLE + CIEL;
+      // de longues queues au vent : il s'avance un peu, pour tenir dans le cadre
+      const m = montre.current, monte = Math.round(m?.haut ?? 0), dessin = RECUL + Math.round((m?.cote ?? 0) + (m?.onde[0] ?? 0) * 1.7), sol = SEMELLE + CIEL;
       const x = Math.round(AXE + dessin + (m?.jeu[0] ?? 0)), haut = Math.round(monte - (m?.jeu[1] ?? 0));
       const o = Math.min(16, Math.round(haut * 0.4)), ici = sol - Math.round(haut * 0.7);
-      c.clearRect(0, 0, LARGEUR + 2 * BORD, HAUTEUR + CIEL);
+      c.clearRect(0, 0, LARGEUR + BORD, HAUTEUR + CIEL);
       dessineEffet(c, look.effet, x, ici, s, court, 'fond');
       c.fillStyle = '#0a0a1455';
       c.fillRect(x - 24 + o, sol, 46 - 2 * o, 2);
-      c.drawImage(vu ? passage(vu, pose, look) : planche(pose, look), dessin, CIEL - monte);
+      c.drawImage(vu ? passage(vu, pose, look) : planche(pose, look), dessin - RECUL, CIEL - monte);
       dessineEffet(c, look.effet, x, ici, s, court, 'devant');
     };
     if (calme) {
@@ -82,7 +83,7 @@ export function Portrait({ look, allure = 'repos', zoom = 2 }: { look: Look; all
     const id = window.setInterval(() => dessine(performance.now() / 1000), 1000 / 30);
     return () => clearInterval(id);
   }, [look, allure]);
-  return <canvas ref={ref} width={LARGEUR + 2 * BORD} height={HAUTEUR + CIEL} className="pixels" style={{ width: (LARGEUR + 2 * BORD) * zoom, height: (HAUTEUR + CIEL) * zoom, margin: `${-CIEL * zoom}px ${-BORD * zoom}px 0`, maxWidth: `calc(100% + ${2 * BORD * zoom}px)`, pointerEvents: 'none' }} aria-hidden />;
+  return <canvas ref={ref} width={LARGEUR + BORD} height={HAUTEUR + CIEL} className="pixels" style={{ width: (LARGEUR + BORD) * zoom, height: (HAUTEUR + CIEL) * zoom, margin: `${-CIEL * zoom}px ${-BORD * zoom}px 0 ${-RECUL * zoom}px`, maxWidth: `calc(100% + ${(RECUL + BORD) * zoom}px)`, pointerEvents: 'none' }} aria-hidden />;
 }
 
 /** Un objet du vestiaire, seul dans sa case de `cote` pixels ; `eteint` : sa silhouette. */

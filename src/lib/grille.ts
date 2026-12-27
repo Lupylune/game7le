@@ -4,7 +4,10 @@
  * lissage. L'ombre du dessous, la lumière du dessus et le trait se déduisent de la
  * silhouette et de sa matière ; tout le monde a donc la même main.
  */
-export const LARGEUR = 92;
+/** Place gardée à gauche, pour ce que la vitesse étire derrière lui. Le dessin est coté
+ *  sans elle : ses abscisses peuvent donc être négatives. */
+export const RECUL = 24;
+export const LARGEUR = 92 + RECUL;
 export const HAUTEUR = 84;
 /** Le dessin est coté sans cette marge, qui loge oreilles et coiffes */
 export const MARGE = 18;
@@ -63,7 +66,7 @@ export const ORFEVRE = matiere('#f6cb52', '#c08a2e', '#fff0a8', '#5a3414');
 export const OR = ORFEVRE.base;
 export const ROSE = '#ff9d86';
 
-const interieur = (x: number, y: number) => x >= 1 && x < LARGEUR - 1 && y >= 1 && y < HAUTEUR - 1;
+const interieur = (x: number, y: number) => x >= 1 - RECUL && x < LARGEUR - 1 - RECUL && y >= 1 && y < HAUTEUR - 1;
 
 /** Repère incliné : tout ce qui se dessine pendant `biais` tourne autour de (cx, cy).
  *  Les silhouettes tournent avant d'être rastérisées, les motifs au pixel se déplacent
@@ -102,16 +105,16 @@ export class Forme {
   readonly m = new Uint8Array(LARGEUR * HAUTEUR);
   /** Boîte englobante : on ne parcourt jamais la case entière */
   private x0 = LARGEUR;
-  private x1 = 0;
+  private x1 = -RECUL;
   private y0 = HAUTEUR;
   private y1 = 0;
 
   a(x: number, y: number): boolean {
-    return x >= 0 && x < LARGEUR && y >= 0 && y < HAUTEUR && this.m[y * LARGEUR + x] === 1;
+    return x >= -RECUL && x < LARGEUR - RECUL && y >= 0 && y < HAUTEUR && this.m[y * LARGEUR + x + RECUL] === 1;
   }
   private met(x: number, y: number) {
     if (!interieur(x, y)) return;
-    this.m[y * LARGEUR + x] = 1;
+    this.m[y * LARGEUR + x + RECUL] = 1;
     if (x < this.x0) this.x0 = x;
     if (x > this.x1) this.x1 = x;
     if (y < this.y0) this.y0 = y;
@@ -119,15 +122,15 @@ export class Forme {
   }
   /** Passe sur chaque pixel couvert, ou sur chaque pixel qui en borde un */
   chaque(f: (x: number, y: number, i: number) => void) {
-    for (let y = this.y0; y <= this.y1; y++) for (let x = this.x0; x <= this.x1; x++) if (this.m[y * LARGEUR + x]) f(x, y, y * LARGEUR + x);
+    for (let y = this.y0; y <= this.y1; y++) for (let x = this.x0; x <= this.x1; x++) if (this.m[y * LARGEUR + x + RECUL]) f(x, y, y * LARGEUR + x + RECUL);
   }
   bord(f: (i: number) => void) {
     const { m } = this;
     // une silhouette laisse toujours un pixel libre au bord de la case
     for (let y = this.y0 - 1; y <= this.y1 + 1; y++)
       for (let x = this.x0 - 1; x <= this.x1 + 1; x++) {
-        const i = y * LARGEUR + x;
-        if (!m[i] && ((x > 0 && m[i - 1]) || (x < LARGEUR - 1 && m[i + 1]) || m[i - LARGEUR] || m[i + LARGEUR])) f(i);
+        const i = y * LARGEUR + x + RECUL;
+        if (!m[i] && (m[i - 1] || m[i + 1] || m[i - LARGEUR] || m[i + LARGEUR])) f(i);
       }
   }
   ellipse(cx: number, cy: number, rx: number, ry: number): this {
@@ -193,7 +196,7 @@ export class Grille {
   private pixel(x: number, y: number, teinte: string) {
     x = Math.round(x);
     y = Math.round(y) + MARGE;
-    if (interieur(x, y)) this.t[y * LARGEUR + x] = teinte;
+    if (interieur(x, y)) this.t[y * LARGEUR + x + RECUL] = teinte;
   }
   /** Peint une silhouette en volume : claire en haut, ombrée dessous sur `creux` pixels. */
   volume(f: Forme, { base, ombre, clair }: Matiere, creux = 2) {
@@ -231,12 +234,12 @@ export class Grille {
     cy = Math.round(cy) + MARGE;
     autre.t.forEach((v, i) => {
       if (!v) return;
-      let [x, y] = [(i % LARGEUR) - cx, Math.floor(i / LARGEUR) - cy];
+      let [x, y] = [(i % LARGEUR) - RECUL - cx, Math.floor(i / LARGEUR) - cy];
       for (let k = ((quarts % 4) + 4) % 4; k > 0; k--) [x, y] = [-y, x];
       x += Math.round(t * y);
       y += Math.round(s * x);
       x += Math.round(t * y);
-      if (interieur(x + cx, y + cy)) this.t[(y + cy) * LARGEUR + x + cx] = v;
+      if (interieur(x + cx, y + cy)) this.t[(y + cy) * LARGEUR + x + cx + RECUL] = v;
     });
   }
   /** Motif au pixel ; les lettres absentes de la légende restent transparentes */
