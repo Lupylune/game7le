@@ -57,7 +57,7 @@ export { generate as genSudoku } from ${de('games/Sudoku.tsx')};
 export { generate as genReines } from ${de('games/Reines.tsx')};
 export { generate as genNono } from ${de('games/Nonogramme.tsx')};
 export { genRicochet } from ${de('lib/ricochet.ts')};
-export { genRafale } from ${de('games/microjeux.tsx')};
+export { genRafale } from ${de('games/rafale/microjeux.ts')};
 export { PUZZLES } from ${de('data/echecs.ts')};
 export { pokemons } from ${de('lib/pokemons.ts')};
 export * from ${de('games/Demineur.tsx')};
@@ -439,7 +439,7 @@ const JEUX = {
       const gen = (n) => () => S.genRafale(S.seededRng(`entrainement:rafale:${n}`));
       for (let n = 1; ; n++) {
         const mots = gen(n)().map((m) => m.micro.mot);
-        if (mots[0] !== 'Sautez !' || mots[1] !== 'Coupez !' || !mots.slice(2, 5).includes('Esquivez !')) continue;
+        if (mots[0] !== 'Sautez !' || !['Tapez la taupe !', 'Coupez !'].includes(mots[1]) || !mots.includes('Tournez !')) continue;
         return [n, gen(n)().map((_, i) => resout(gen(n), i, 700))];
       }
     },
@@ -450,7 +450,7 @@ const JEUX = {
           i + 1,
         );
         const t0 = performance.now();
-        const b = await page.locator('.raf-scene svg').boundingBox();
+        const b = await page.locator('.raf-scene canvas').boundingBox();
         for (const [g, x, y, t] of gestes) {
           const ou = [b.x + (x * b.width) / 160, b.y + (y * b.height) / 110];
           const reste = () => t - (performance.now() - t0);

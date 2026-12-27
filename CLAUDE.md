@@ -593,16 +593,22 @@ doesn't make the reward unreachable by the second one. « Recommencer » restore
 **current leg**, never the épreuve's — won targets are not replayed — and the surplus still survives
 it.
 
-### Rafale (`src/games/Rafale.tsx`, `microjeux.tsx`)
+### Rafale (`src/games/Rafale.tsx`, `src/games/rafale/`)
 
-WarioWare's gameplay with our own art: ten micro-games in a row (fifteen on the challenge), each one order and at most
-three seconds (3 / 2.6 / 2.2 s, then 2.7 / 2.2 / 1.8), four lives, +5 s per miss, −20 s (−30) for reaching the end, +30 s
-when out. Daily from 2026-12-29, weekly from Monday 2027-01-04. `genRafale()` shuffles `TOUS` and builds each micro-game before play: **adding,
-removing or reordering one rewrites past draws**. A `Micro` is a small state machine in a 160×110 scene: `geste()` gets
-every gesture in scene coordinates (drawings take no pointer events, the recorder always sees the same target), `pas(t)`
-returns what time alone decides *with the exact instant it happened*, never the frame that noticed it. That, chaining
-phases on planned instants, reading drags at the recorder's pace and positions to the thousandth, is what makes a replay
-end the same. `scripts/rafale-solution.mjs` finds winning gestures for any draw by trial (used to film the preview).
+WarioWare's gameplay with our own art: ten micro-games in a row (fifteen on the challenge) out of 25, each one order and
+at most three seconds (3 / 2.6 / 2.2 s, then 2.7 / 2.2 / 1.8), four lives, +5 s per miss, −20 s (−30) for reaching the
+end, +30 s when out. Daily from 2026-12-29, weekly from Monday 2027-01-04. `genRafale()` shuffles `TOUS` and builds each
+micro-game before play: **adding, removing or reordering one rewrites past draws**. A `Micro` is a small state machine:
+`geste()` gets every gesture in 160×110 coordinates (one canvas is the only target, so the recorder always sees the same
+one), `pas(t)` returns what time alone decides *with the exact instant it happened*, never the frame that noticed it.
+That, chaining phases on planned instants, reading drags at the recorder's pace and positions to the thousandth, is what
+makes a replay end the same. `scripts/rafale-solution.mjs` finds winning gestures for any draw by trial (used to film
+the preview); a micro-game it can't solve needs a new kind of attempt there.
+
+Drawing is a 320×220 canvas, same pixel size as the site's scenery: `decors.ts` reuses the journey's places at frozen
+hours (negative `Moment.cle`) plus interiors, `objets.ts` the objects. Both are painted by `src/lib/matiere.ts`: a shape,
+one light from the top left, a hue-shifted ramp (`RAMPES`) and the scenery's Bayer dithering, then an ink outline. Every
+drawing is made once on first use and cached (`dessin(key, …)`: the key must name every parameter).
 
 ### Atlas and the third-party imagery (`src/lib/geo.ts`)
 

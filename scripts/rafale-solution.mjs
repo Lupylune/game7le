@@ -71,29 +71,38 @@ export function resout(gen, i, t0 = 350) {
     const g = [...T(x, 90, t0), ...T(z, 90, d * 0.7)];
     if (bon(g)) return g;
   }
-  // une suite de touches : chaque bonne se reconnaît à ce qu'elle ne fait pas perdre
-  const suite = (g) => {
-    const t = t0 + (g.length / 2) * 260;
-    if (g.length >= 10) return null;
-    for (const p of grille) {
-      const e = [...g, ...T(...p, t)];
-      const [v, a] = joue(gen, i, e);
-      if (v === 'gagne') return e;
-      if (a < d) continue; // mauvaise
-      // sans effet ? la rejouer deux fois ne prouverait rien : on compare à la touche suivante
-      const s = !touche(gen, i, g, p, t) ? null : suite(e);
-      if (s) return s;
+  // tenir l'appui, tourner, tirer vers le bas, attendre qu'une cible se montre
+  for (let t = t0 + 150; t < d; t += 25) {
+    const g = [['bas', 80, 55, t0], ['haut', 80, 55, t]];
+    if (bon(g)) {
+      let f = t;
+      while (f < d && bon([g[0], ['haut', 80, 55, f + 20]])) f += 20;
+      return [g[0], ['haut', 80, 55, (t + f) / 2]];
     }
-    return null;
-  };
-  return suite([]);
-}
-/** La touche change-t-elle le dessin ? */
-function touche(gen, i, g, p, t) {
-  const vue = (gestes) => {
-    const { micro } = gen()[i];
-    for (const [k, x, y, a] of gestes) micro.geste?.(k, x, y, a);
-    return JSON.stringify(micro.dessine(5000, -1, null), (k, v) => (k === '_owner' || k === '_store' ? undefined : v));
-  };
-  return vue(g) !== vue([...g, ...T(...p, t)]);
+  }
+  const cercle = trait(Array.from({ length: 26 }, (_, k) => [80 + Math.cos(k * 0.42) * 28, 55 + Math.sin(k * 0.42) * 28]), t0, 34);
+  if (bon(cercle)) return cercle;
+  const tire = trait([[80, 20], [80, 104]], t0);
+  if (bon(tire)) return tire;
+  for (let t = t0; t < d; t += 60) {
+    const la = grille.filter((p) => bon(T(...p, t)) && bon(T(...p, t + 60)));
+    if (la.length) return T(...la[la.length >> 1], t + 30);
+  }
+  // une suite de touches, d'étape en étape
+  const { etape } = gen()[i].micro;
+  if (!etape) return null;
+  const g = [];
+  for (let n = 0; n < 8; n++) {
+    const t = t0 + n * 260;
+    const p = grille.filter((q) => {
+      const { micro } = gen()[i];
+      let v;
+      for (const [k, x, y, a] of [...g, ...T(...q, t)]) v = micro.geste(k, x, y, a) ?? v;
+      return v !== 'perdu' && micro.etape() > n;
+    });
+    if (!p.length) return null;
+    g.push(...T(...p[p.length >> 1], t));
+    if (bon(g)) return g;
+  }
+  return null;
 }

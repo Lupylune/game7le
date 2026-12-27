@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import Sprite from '../components/Sprite';
 import { dit } from '../lib/langue';
 import { joueEpreuve } from '../lib/son';
-import { genRafale, H, L, type Geste, type Issue } from './microjeux';
+import { HP, LP } from './rafale/decors';
+import { genRafale, H, L, type Geste, type Issue } from './rafale/microjeux';
 import type { GameProps } from './types';
 
 /**
@@ -29,8 +30,9 @@ type Phase = 'consigne' | 'jeu' | 'verdict' | 'fin';
 
 export default function Rafale({ rng, difficile, onAdjust, onDone }: GameProps) {
   const manches = useMemo(() => genRafale(rng, difficile), [rng, difficile]);
-  const [vue, setVue] = useState({ i: 0, phase: 'consigne' as Phase, t: 0, u: -1, issue: null as Issue | null, vies: VIES });
-  const svgRef = useRef<SVGSVGElement>(null);
+  const [vue, setVue] = useState({ i: 0, phase: 'consigne' as Phase, issue: null as Issue | null, vies: VIES });
+  const toileRef = useRef<HTMLCanvasElement>(null);
+  const mecheRef = useRef<HTMLSpanElement>(null);
   const gesteRef = useRef<(g: Geste, x: number, y: number) => void>(() => {});
   const sortie = useRef({ onAdjust, onDone });
   sortie.current = { onAdjust, onDone };
@@ -48,13 +50,16 @@ export default function Rafale({ rng, difficile, onAdjust, onDone }: GameProps) 
     let differe: [number, number, number] | null = null;
 
     const temps = () => performance.now() - debut;
+    const c = toileRef.current!.getContext('2d')!;
+    c.imageSmoothingEnabled = false;
+    /** Peint la scène et la mèche ; React ne connaît que les changements de phase */
     const montre = () => {
-      const t = temps();
-      setVue({
-        i, phase, issue, vies,
-        t: phase === 'consigne' ? 0 : phase === 'jeu' ? Math.max(0, t) : tVerdict,
-        u: phase === 'verdict' || phase === 'fin' ? Math.max(0, t) : -1,
-      });
+      const ecoule = Math.max(0, temps());
+      const t = phase === 'consigne' ? 0 : phase === 'jeu' ? ecoule : tVerdict;
+      manches[i].micro.dessine(c, t, phase === 'verdict' || phase === 'fin' ? ecoule : -1, issue);
+      const reste = Math.max(0, 1 - t / manches[i].d);
+      mecheRef.current!.style.width = `${reste * 100}%`;
+      mecheRef.current!.classList.toggle('presse', reste < 0.35);
     };
     /** Passe à la phase suivante, `a` : l'instant où elle devait commencer. */
     const passe = (p: Phase, a: number, duree: number, suite: () => void) => {
@@ -63,6 +68,7 @@ export default function Rafale({ rng, difficile, onAdjust, onDone }: GameProps) 
       debut = retard > RETARD_MS ? performance.now() : a;
       clearTimeout(minuteur);
       minuteur = window.setTimeout(suite, Math.max(0, debut + duree - performance.now()));
+      setVue({ i, phase, issue, vies });
       montre();
     };
 
@@ -140,28 +146,29 @@ export default function Rafale({ rng, difficile, onAdjust, onDone }: GameProps) 
     const touche = (e: KeyboardEvent) => {
       if (e.code !== 'Space') return;
       e.preventDefault();
-      if (!e.repeat) gesteRef.current('bas', L / 2, H / 2);
+      if (!e.repeat) gesteRef.current(e.type === 'keydown' ? 'bas' : 'haut', L / 2, H / 2);
     };
     window.addEventListener('keydown', touche);
+    window.addEventListener('keyup', touche);
     return () => {
       clearTimeout(minuteur);
       cancelAnimationFrame(raf);
       window.removeEventListener('keydown', touche);
+      window.removeEventListener('keyup', touche);
     };
   }, [manches, difficile]);
 
-  const geste = (g: Geste) => (e: PointerEvent<SVGSVGElement>) => {
+  const geste = (g: Geste) => (e: PointerEvent<HTMLCanvasElement>) => {
     if (!e.isPrimary || (g === 'bas' && e.button !== 0) || (g === 'bouge' && e.buttons === 0)) return;
     if (g === 'bas') e.currentTarget.setPointerCapture(e.pointerId);
-    const r = svgRef.current!.getBoundingClientRect();
+    const r = toileRef.current!.getBoundingClientRect();
     // au millième, comme l'enregistreur : au bord d'une cible, la relecture tranche pareil
     const place = (v: number, debut: number, taille: number) => Math.round(((v - debut) / taille) * 1000) / 1000;
     gesteRef.current(g, place(e.clientX, r.left, r.width) * L, place(e.clientY, r.top, r.height) * H);
   };
 
-  const { i, phase, t, u, issue, vies } = vue;
+  const { i, phase, issue, vies } = vue;
   const m = manches[i];
-  const reste = phase === 'consigne' ? 1 : Math.max(0, 1 - t / m.d);
   return (
     <div className="game-area raf">
       <div className="raf-tete">
@@ -177,23 +184,21 @@ export default function Rafale({ rng, difficile, onAdjust, onDone }: GameProps) 
         </span>
       </div>
       <div className={`raf-scene ${phase}${issue ? ` ${issue}` : ''}`}>
-        <svg
-          ref={svgRef}
-          viewBox={`0 0 ${L} ${H}`}
-          shapeRendering="crispEdges"
+        <canvas
+          ref={toileRef}
+          width={LP}
+          height={HP}
           onPointerDown={geste('bas')}
           onPointerMove={geste('bouge')}
           onPointerUp={geste('haut')}
           onPointerCancel={geste('haut')}
           role="img"
           aria-label={m.micro.mot}
-        >
-          <g>{m.micro.dessine(t, u, issue)}</g>
-        </svg>
+        />
         {phase === 'consigne' && (
           <div className="raf-mot" key={i}>
             {m.vite && <small>{dit('Plus vite !', 'Faster!')}</small>}
-            <strong>{m.micro.mot}</strong>
+            <strong>{m.micro.mot.replace(/ ([!?])/g, '\u00a0$1')}</strong>
           </div>
         )}
         {(phase === 'verdict' || phase === 'fin') && (
@@ -202,8 +207,8 @@ export default function Rafale({ rng, difficile, onAdjust, onDone }: GameProps) 
           </div>
         )}
       </div>
-      <div className={`raf-meche${reste < 0.35 ? ' presse' : ''}`} aria-hidden>
-        <span style={{ width: `${reste * 100}%` }} />
+      <div className="raf-meche" aria-hidden>
+        <span ref={mecheRef} />
       </div>
     </div>
   );

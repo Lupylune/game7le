@@ -297,7 +297,7 @@ export interface Plans {
 }
 
 /** Ce qui flotte dans l'air, animé par `dessineAir` */
-type Air = { teintes: Teintes; n: number; vx: number; vy: number; zigzag: number; clignote?: boolean; taille?: number; halo?: string };
+export type Air = { teintes: Teintes; n: number; vx: number; vy: number; zigzag: number; clignote?: boolean; taille?: number; halo?: string };
 
 export interface Lieu {
   id: string;
@@ -997,14 +997,16 @@ export const NOMS_LIEUX = [dit('Le lac du départ', 'The home lake'), ...CONTREE
 const eclaires = new Map<number, { cle: number; l: Lieu; lum: Eclairage }>();
 /** Un lieu à la lumière d'un moment ; gardé en mémoire, l'animation le relit à chaque image */
 function aLHeure(i: number, m: Moment) {
-  let e = eclaires.get(i);
+  // `cle` négative : un moment figé (Rafale), gardé à côté de l'heure présente
+  const place = m.cle < 0 ? i - 100 * m.cle : i;
+  let e = eclaires.get(place);
   if (e?.cle !== m.cle) {
     const l = i === 0 ? lac(m) : CONTREES[i - 1];
     const lum = eclairage(l, m);
     // ce qui clignote luit ; pétales, sable et neige prennent la lumière du lieu
     const air = l.air.clignote ? l.air : { ...l.air, teintes: l.air.teintes.map(lum) };
     e = { cle: m.cle, l: { ...l, air }, lum };
-    eclaires.set(i, e);
+    eclaires.set(place, e);
   }
   return e;
 }
