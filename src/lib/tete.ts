@@ -257,7 +257,8 @@ function gueule(g: Grille, cx: number, cy: number, regard: Regard) {
   else if (regard === 'rugit') g.motif(cx + 6, cy + 4, ['..KKKKKKKKK.', '.KWrWrrWrWK.', 'KrrrrrrrrrrK', 'KrrrrrrrrrrK', 'KrrRRRRRrrrK', 'KrRRRRRRRrrK', '.KWRRRRRrWK.', '..KKKKKKKK..'], { K, W: '#ffffff', r: rouge, R: ROSE });
   // en rond, au bout du museau
   else if (regard === 'hurle') g.motif(cx + 12, cy + 5, ['.KKKK.', 'KrrrrK', 'KrRRrK', 'KrRRrK', '.KKKK.'], { K, r: rouge, R: ROSE });
-  else if (regard === 'serre') g.motif(cx + 8, cy + 6, ['KKKKKKKK', 'KWWKWWKK', 'KKWWKWWK', '.KKKKKKK'], { K, W: '#ffffff' });
+  // contrarié : un accent circonflexe
+  else if (regard === 'serre') g.motif(cx + 9, cy + 6, ['..KK..', '.KKKK.', 'KK..KK'], { K });
   else if (regard === 'pleure') g.motif(cx + 9, cy + 7, ['..KKKK..', '.K....K.'], { K });
   else g.motif(cx + 9, cy + 6, ['K......K', '.KK..KK.', '...KK...'], { K: mele(E.poil.trait, '#c06a5c', 0.6) });
 }
