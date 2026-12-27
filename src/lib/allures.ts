@@ -812,6 +812,12 @@ const LOUP: Allure = {
 
 /** Le renard à trois queues : le même galop, mais il court sur l'air, au milieu de ses
  *  feux follets */
+/** Ses queues ne traînent jamais : de la racine elles filent vers l'arrière, puis se
+ *  redressent en longues flammes. `file` : la vitesse les couche. */
+const panaches = (q: Squelette, w: number, file: number): Squelette => {
+  const a: Pt = q.queue[0], s = Math.sin(w), t = Math.sin(w - 1.1);
+  return { ...q, queue: [a, plus(a, -19 + file, 7 - 2 * file + s * 2), plus(a, -13 - 5 * file + t * 1.6, -38 + 12 * file - t * 3)] };
+};
 const KITSUNE: Allure = {
   cadence: 0.92,
   aerien: true,
@@ -821,25 +827,36 @@ const KITSUNE: Allure = {
     q.haut = (8 + Math.sin(w) * 1.6) * a;
     q.follets = 0.72 * a;
     q.phase = (f / FOULEE) * (TOUR / 5 / 0.26);
-    return q;
+    // un pas dans sa case : il faut de la place pour tant de queues
+    return cale(panaches(q, a ? w : 0, a), 4 * a);
   },
   derape(f) {
     const t = f / (DERAPE - 1), q = derape(f);
     q.haut = 8 * (1 - lisse(t, 0, 0.42));
     q.follets = 0.72 * (1 - lisse(t, 0.3, 0.7));
     q.phase = t * 14;
+    // elles passent par-dessus son dos quand il pile, et reviennent en se balançant
+    const p = palier(t, 0.04, 0.24, 0.52, 0.76), r = panaches(q, t * TOUR * 1.5 * (1 - t), 1 - lisse(t, 0, 0.3));
+    r.queue = [r.queue[0], plus(r.queue[1], 5 * p, -2 * p), plus(r.queue[2], 9 * p, -3 * p)];
+    return cale(r, 4 * (1 - lisse(t, 0, 0.3)));
+  },
+  repos(r) {
+    const q = repos(r), h = r.tete, w = (r.queue / BATTEMENT) * TOUR, u = lisse(h, 0, 1), a = q.queue[0];
+    const s = Math.sin(w), t = Math.sin(w - 0.9), triste = (r.penaud ?? 0) * 12;
+    // couché, elles l'enveloppent jusqu'au museau ; éveillé, elles se dressent derrière
+    const dodo: Pt[] = [[4, 60], [54, 56 + t * 0.7]], dresse: Pt[] = [[a[0] - 22, a[1] - 1 + s], [a[0] - 12 + t * 3, a[1] - 41 + Math.abs(t) * 1.4 + triste]];
+    q.queue = [a, vers(dodo[0], dresse[0], u), vers(dodo[1], dresse[1], u)];
     return q;
   },
-  repos,
   // elle s'élève, assise dans les airs, les queues en éventail
   fete: {
     n: 60,
     pose(u) {
       const p = palier(u, 0.04, 0.3, 0.8, 1), w = u * TOUR * 2;
-      const base = assis({ souffle: 0.5 + Math.sin(w) * 0.5 });
+      const base = assis({ souffle: 0.5 + Math.sin(w) * 0.5 }, KITSUNE.repos);
       const q = { ...base };
       // en tailleur : les pattes pendent un peu, les queues se déploient derrière
-      q.queue = [base.queue[0], vers(base.queue[1], [14, 48], p), vers(base.queue[2], [9 + Math.sin(w * 1.5) * 1.6, 29], p)];
+      q.queue = [base.queue[0], vers(base.queue[1], [3, 51], p), vers(base.queue[2], [9 + Math.sin(w * 1.5) * 2, 14 + Math.cos(w * 1.5) * 1.4], p)];
       q.avant = combine(base.avant, plie(base.avant.os[0], [55, 53.6], 1, 3.2), (x, y) => x + (y - x) * p);
       q.avantFond = combine(base.avantFond, plie(base.avantFond.os[0], [60, 52.6], 1, 3), (x, y) => x + (y - x) * p);
       q.haut = p * (17 + Math.sin(w) * 2.4);

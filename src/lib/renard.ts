@@ -21,8 +21,8 @@ export { ESPECES } from './especes';
  *  même corps et la même queue, qu'il coure, dorme ou tournoie. */
 const QUEUE = { long: 28, gros: 6.4, bout: 10.5 };
 
-/** La panthère des neiges a la plus longue */
-const longueur = () => QUEUE.long * (E.queue === 'epaisse' ? 1.14 : 1);
+/** La panthère des neiges en a une plus longue, le kitsune plus encore */
+const longueur = () => QUEUE.long * (E.queue === 'epaisse' ? 1.14 : E.queue === 'triple' ? 1.72 : 1);
 
 /** La queue posée sur un chemin donné par la distance à sa base, selon l'espèce */
 function fouet(g: Grille, en: (d: number) => Pt) {
@@ -34,7 +34,8 @@ function fouet(g: Grille, en: (d: number) => Pt) {
     // seul le lapin et le faon l'ont blanche
     return g.objet(f, E.oreilles === 'ronde' ? poil : ventre, 2);
   }
-  if (E.queue === 'panache' || E.queue === 'triple' || E.queue === 'annelee') return panache(g, en);
+  if (E.queue === 'triple') return plume(g, en);
+  if (E.queue === 'panache' || E.queue === 'annelee') return panache(g, en);
   const dragon = E.queue === 'dragon', epaisse = E.queue === 'epaisse';
   const long = dragon ? 23 : longueur(), n = long * 2;
   const rayon = (u: number) => (dragon ? 4.6 * (1 - u) + 1.3 : epaisse ? 3 + Math.sin(Math.min(1, u * 1.1) * 1.9) * 1.6 : 2.2 + (u > 0.86 ? 0.3 : 0));
@@ -62,6 +63,38 @@ function fouet(g: Grille, en: (d: number) => Pt) {
     g.aplat(bout.dans(f), E.robe[1]);
   } else if (!dragon) g.volume(bout.dans(f), patte, 1);
   g.cerne(f, poil.trait);
+}
+
+/** Une queue de kitsune : fine à la racine, ample, puis effilée en une longue pointe de
+ *  pinceau trempée dans le rouge */
+function plume(g: Grille, chemin: (d: number) => Pt) {
+  const long = longueur(), n = Math.round(long * 2.5);
+  // la pointe repart en arrière : chaque queue dessine un S
+  const en = (d: number): Pt => {
+    const p = chemin(d), q = chemin(Math.max(0, d - 1)), e = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, v = 6.5 * Math.max(0, d / long - 0.55) ** 1.7 * 3.9;
+    return [p[0] + ((p[1] - q[1]) / e) * v, p[1] - ((p[0] - q[0]) / e) * v];
+  };
+  const rayon = (u: number) => (u < 0.48 ? 1.9 + 4.3 * Math.sin((u / 0.48) * (Math.PI / 2)) ** 1.2 : 0.5 + 5.7 * (1 - ((u - 0.48) / 0.52) ** 1.25));
+  const f = new Forme(), rose = new Forme(), rouge = new Forme();
+  // les mèches d'une teinte mordent sur la précédente, en langues de feu
+  const meches = (t: Forme, d0: number, l: number, [x, y]: Pt, [nx, ny]: Pt, [tx, ty]: Pt, h: number) => {
+    if (Math.abs(d0) > 0.5) return;
+    for (const [k, q] of [[-0.62, 1], [0.06, 1.5], [0.68, 0.8]]) t.fuseau([x + nx * l * k, y + ny * l * k], [x + nx * l * k - tx * h * q, y + ny * l * k - ty * h * q], l * 0.34, 0.5);
+  };
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, d = u * long, p = en(d), q = en(Math.max(0, d - 1)), l = rayon(u);
+    f.ellipse(p[0], p[1], l, l);
+    const e = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, t: Pt = [(p[0] - q[0]) / e, (p[1] - q[1]) / e], m: Pt = [-t[1], t[0]];
+    if (u > 0.5) rose.fuseau([p[0] - m[0] * l, p[1] - m[1] * l], [p[0] + m[0] * l, p[1] + m[1] * l], 0.8, 0.8);
+    if (u > 0.74) rouge.fuseau([p[0] - m[0] * l, p[1] - m[1] * l], [p[0] + m[0] * l, p[1] + m[1] * l], 0.8, 0.8);
+    meches(rose, d - long * 0.5, l, p, m, t, 3.4);
+    meches(rouge, d - long * 0.74, l, p, m, t, 3.6);
+  }
+  g.volume(f, E.poil, 3);
+  for (const [z, m] of [[rose, E.ventre], [rouge, E.patte]] as const) {
+    z.dans(f).chaque((_x, _y, i) => (g.t[i] = g.t[i] === E.poil.ombre || g.t[i] === E.ventre.ombre ? m.ombre : g.t[i] === E.poil.clair && z === rouge ? m.clair : m.base));
+  }
+  g.cerne(f, E.poil.trait);
 }
 
 /** Panache posé sur un chemin donné par la distance à sa base ; bout crème en dents
@@ -95,12 +128,14 @@ function panache(g: Grille, en: (d: number) => Pt) {
 }
 
 /** La queue le long d'une courbe de Bézier, ramenée à sa vraie longueur depuis la base */
-function queue(g: Grille, [a, b, c]: [Pt, Pt, Pt]) {
+function queue(g: Grille, [a, b, c]: [Pt, Pt, Pt], ouvre = 0.34) {
   if (E.queue === 'triple') {
-    // les deux queues du fond s'écartent en éventail
-    const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, n: Pt = [(c[1] - a[1]) / l, -(c[0] - a[0]) / l];
-    const s = n[1] > 0 || (Math.abs(n[1]) < 0.3 && n[0] < 0) ? -1 : 1;
-    for (const k of [15, 7.6]) brin(g, [a, [b[0] + n[0] * s * k * 0.5, b[1] + n[1] * s * k * 0.5], [Math.max(8, c[0] + n[0] * s * k), c[1] + n[1] * s * k]]);
+    // les deux queues du fond s'écartent en éventail, vers le haut
+    for (const k of [2, 1]) {
+      const T = ([x, y]: Pt, w: number): Pt => [a[0] + (x - a[0]) * Math.cos(w) - (y - a[1]) * Math.sin(w), a[1] + (x - a[0]) * Math.sin(w) + (y - a[1]) * Math.cos(w)];
+      const w = ouvre * k;
+      brin(g, [a, T(b, w * 0.7), T(c, w)]);
+    }
   }
   brin(g, [a, b, c]);
 }
@@ -254,8 +289,9 @@ export function peint(q: Squelette, regard: Regard, espece: Espece, look: Look):
   const { poil, ventre } = E;
   const g = new Grille();
   const [a, b, c] = q.queue;
+  const ouvre = 0.34 + q.follets * 0.06;
   follets(g, q, false);
-  if (q.devant <= 0.5) queue(g, [a, b, c]);
+  if (q.devant <= 0.5) queue(g, [a, b, c], ouvre);
   const epaule: Pt = [q.tronc[3][0] * 0.55 + q.tronc[2][0] * 0.45 + 1, q.tronc[3][1] * 0.55 + q.tronc[2][1] * 0.45 + 3];
   if (E.ailes) aile(g, [epaule[0] + 5, epaule[1] - 1], q, q.aile * 0.9 + 0.1, true);
   patte(g, q.avantFond, true, null);
@@ -273,7 +309,7 @@ export function peint(q: Squelette, regard: Regard, espece: Espece, look: Look):
   const [e, k] = q.avant.os;
   const haut = Math.min(1, Math.max(0, (k[1] - e[1]) / 6));
   if (haut > 0.3 && look.tenue !== 'armure') g.aplat(new Forme().ellipse(e[0] - 0.4, e[1] - 0.8, 3 * haut, 3.4 * haut).dans(t), poil.base);
-  if (q.devant > 0.5) queue(g, [a, b, c]);
+  if (q.devant > 0.5) queue(g, [a, b, c], -0.16);
   if (E.ailes && !look.tenue.startsWith('cape')) aile(g, epaule, q, q.aile, false);
   tenueDos(g, look.tenue, q, t);
   if (E.ailes && look.tenue.startsWith('cape')) aile(g, epaule, q, q.aile, false);

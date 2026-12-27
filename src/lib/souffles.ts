@@ -28,7 +28,7 @@ export function follets(g: Grille, q: Squelette, devant: boolean) {
   for (let k = 0; k < 5; k++) {
     const b = q.phase * 0.26 + (k * Math.PI * 2) / 5;
     if (Math.sin(b) > 0 !== devant) continue;
-    const ici: Pt = [c[0] + Math.cos(b) * 36 * (0.5 + q.follets / 2), c[1] + Math.sin(b) * (devant ? 9 : 24)];
+    const ici: Pt = [c[0] + Math.cos(b) * 32 * (0.5 + q.follets / 2), c[1] + Math.sin(b) * (devant ? 9 : 24)];
     // il s'éteint en passant devant son museau
     const place = Math.min(1, Math.hypot(ici[0] - q.tete[0] - 17, ici[1] - q.tete[1] - 8) / 16);
     follet(g, ici, (3 + Math.sin(b) * 0.6) * q.follets * place, q.phase * 0.9 + k * 2);
