@@ -5,11 +5,12 @@
  * jamais coupé par un changement d'écran.
  */
 import { dessineEffet } from './accessoires';
+import { aerien, cadence, dureeFete, MANIE, squelette } from './allures';
 import { LOOK_DEFAUT, MUSEAU, passage, planche, type Look } from './compagnon';
-import { ARRET, ASSISE, AXE, BATTEMENT, DERAPE, EBROUE, FOULEE, HAUTEUR, LARGEUR, SEMELLE, TOUPIE, type Pose, type Regard } from './grille';
+import { ARRET, ASSISE, AXE, BATTEMENT, DERAPE, EBROUE, FOULEE, HAUTEUR, LARGEUR, SEMELLE, TEMPS_FETE, TOUPIE, type Pose, type Regard } from './grille';
 import { momentPresent, type Moment } from './heure';
 import { airDuLieu, animeLieu, dessineAir, dessineCoffre, FEU_X, gabarit, peintPlans, SANCTUAIRE, type Gabarit, type Plans } from './paysage';
-import { combine, squelette, type Squelette } from './renard';
+import { combine, type Squelette } from './renard';
 import type { Verdict } from './verdicts';
 
 export interface Cadre {
@@ -382,7 +383,7 @@ export class Metteur {
       this.habit = r.look;
       this.allant = p.allant;
       const x = Math.round(p.x);
-      if (court) this.pose({ type: 'court', f: (Math.floor(maintenant / TEMPS_MS) + i * 5) % FOULEE, a: 1 }, x, pied);
+      if (court) this.pose({ type: 'court', f: (Math.floor((maintenant / TEMPS_MS) * cadence(r.look.compagnon)) + i * 5) % FOULEE, a: 1 }, x, pied);
       else if (r.dort) this.dort(x, pied, fige ? 0 : image + i * 9);
       // Chacun à son rythme, et sans jamais s'assoupir (il commence à 58) : dormir veut
       // dire déconnecté
@@ -444,7 +445,7 @@ export class Metteur {
       // il s'élance, puis court à en perdre haleine
       const vite = k.trajet && brut > 0 ? Math.min(1, brut / LANCE) : 1;
       const allure = Math.sqrt(vite);
-      this.foulee += (dt / TEMPS_MS) * (vite < 1 ? Math.max(0.35, allure) : 1.35);
+      this.foulee += (dt / TEMPS_MS) * (vite < 1 ? Math.max(0.35, allure) : 1.35) * cadence(look.compagnon);
       const f = Math.floor(this.foulee) % FOULEE;
       if (vite === 1) this.filets(maintenant, x, sol + 9);
       this.pose({ type: 'court', f, a: Math.round(allure * 12) / 12 }, x, sol + 9);
@@ -452,7 +453,7 @@ export class Metteur {
       this.semis += dt * vite;
       if (this.semis > 85) {
         this.semis = 0;
-        this.seme('nuage', x - 14 + Math.random() * 6, 1, -0.02 - Math.random() * 0.03, 0.012 + Math.random() * 0.016, 420, 2.4 + Math.random() * 1.2, false, maintenant);
+        if (!aerien(look.compagnon)) this.seme('nuage', x - 14 + Math.random() * 6, 1, -0.02 - Math.random() * 0.03, 0.012 + Math.random() * 0.016, 420, 2.4 + Math.random() * 1.2, false, maintenant);
       }
     } else if (k.trajet && humeur === 'fail' && t > k.trajet.delai - this.releve(k.trajet.delai)) {
       const u = t - (k.trajet.delai - this.releve(k.trajet.delai));
@@ -481,6 +482,8 @@ export class Metteur {
 
   /** Ce qui vole pendant qu'il glisse ; `p` : de 0 à 1 */
   private derape(p: number, dt: number, glisse: number, x: number, maintenant: number) {
+    // qui arrive par les airs ne racle le sol qu'une fois posé
+    if (aerien(look.compagnon) && p < 0.75) return this.dessineGrains(maintenant, this.g.sol + 9, true);
     const trace = this.traces.at(-1);
     const [arriere, avant] = [x - 3, x + 19];
     if (!trace || p < 0.1 || maintenant - trace.ne > FREIN_MS * 1.6) {
@@ -658,13 +661,18 @@ export class Metteur {
       oreille ||= n === 91 || n === 92;
     } else if (n >= 236 && n < 242) regard = 'las';
     const assoupi = tete === 0;
+    // de temps à autre, sa manie
+    if (n >= 26 && n < 26 + MANIE) return this.pose({ type: 'manie', f: n - 26 }, x, pied);
     this.pose({ type: 'pose', tete, regard, queue: this.bat(tete > 1.5 ? 0.33 : 0.14), souffle: this.respire(assoupi ? 4200 : 2800), oreille }, x, pied);
     if (assoupi && n > 122) this.zzz(x + MUSEAU[0], pied - MUSEAU[1], i);
   }
 
-  /** Tout fou, il se ramasse, court après sa queue, puis se rassied sous les
-   *  confettis, hilare, un clin d'œil en prime. */
+  /** Chacun sa fête (`allures.ts`) : le renard se ramasse et court après sa queue, le
+   *  lapin bondit, le dragonneau fait un looping… puis il se rassied sous les confettis,
+   *  hilare, un clin d'œil en prime. */
   private gagne(t: number, x: number, pied: number, _i: number, fige: boolean) {
+    const temps = dureeFete((this.habit ?? look).compagnon);
+    if (temps) return this.fete(temps * TEMPS_FETE, t, x, pied, fige);
     // la gerbe part de derrière lui
     if (!fige) this.confettis(t - TOURS_MS, x + 8, pied - 46);
     const u = t - TOURS_MS;
@@ -681,6 +689,14 @@ export class Metteur {
       this.pose({ type: 'pose', tete: 2, regard: clin ? 'clin' : 'rit', queue: this.bat(1.7), souffle: this.respire(900), oreille: clin }, x, pied);
     }
     this.poussiere(u / 380, x, pied);
+  }
+
+  private fete(duree: number, t: number, x: number, pied: number, fige: boolean) {
+    if (!fige) this.confettis(t - duree * 0.42, x + 8, pied - 46);
+    if (t < duree) return this.pose({ type: 'fete', f: Math.floor(t / TEMPS_FETE) }, x, pied);
+    const u = t - duree, clin = u > 700 && u < 1000;
+    if (u < POSE_MS) this.assied(0.25 + (0.75 * u) / POSE_MS, 'rit', x, pied);
+    else this.pose({ type: 'pose', tete: 2, regard: clin ? 'clin' : 'rit', queue: this.bat(1.7), souffle: this.respire(900), oreille: clin }, x, pied);
   }
 
   /** La poussière qu'il soulève en tournant, sur l'arc qu'il vient de quitter ;
@@ -817,7 +833,7 @@ export class Metteur {
   /** L'image à montrer pour cette pose. S'il vient de changer d'action, il part de la
    *  posture où il était vraiment, et l'écart fond. */
   private enchaine(p: Pose, l: Look): HTMLCanvasElement {
-    const cible = this.dt ? squelette(p) : null;
+    const cible = this.dt ? squelette(p, l.compagnon) : null;
     const action = p.type + ('regard' in p && p.regard === 'pleure' ? '-pleure' : '');
     if (cible && this.allant.montre && action !== this.allant.action && this.maintenant - this.allant.vu < 200) {
       this.allant.ecart = combine(this.allant.montre, cible, (a, b) => a - b);
@@ -839,15 +855,23 @@ export class Metteur {
   private pose(p: Pose, x: number, pied: number, saut = 0) {
     const { c } = this;
     const habit = this.habit ?? look;
+    const image = this.enchaine(p, habit);
+    // un bond, un vol : le squelette dit de combien il a quitté sa place
+    const q = this.allant.montre ?? squelette(p, habit.compagnon);
+    const monte = Math.round(saut + (q?.haut ?? 0)), [jx, jy] = q?.jeu ?? [0, 0];
+    const dessin = x + Math.round(q?.cote ?? 0), haut = Math.round(monte - jy);
+    x = Math.round(dessin + jx);
     c.fillStyle = '#0a0a1455';
     // en l'air, l'ombre reste au sol et rétrécit
-    const o = Math.round(saut * 0.4);
+    const o = Math.min(16, Math.round(haut * 0.4));
     c.fillRect(x - 24 + o, pied - 1, 46 - 2 * o, 2);
     c.fillRect(x - 19 + o, pied + 1, 36 - 2 * o, 1);
     const s = this.instant / 1000, court = p.type === 'court';
-    dessineEffet(c, habit.effet, x, pied, s, court, 'fond');
-    c.drawImage(this.enchaine(p, habit), x - AXE, pied - SEMELLE - saut, LARGEUR, HAUTEUR);
-    dessineEffet(c, habit.effet, x, pied, s, court, 'devant');
+    // les effets le suivent, avec un peu de mou
+    const ici = pied - Math.round(haut * 0.7);
+    dessineEffet(c, habit.effet, x, ici, s, court, 'fond');
+    c.drawImage(image, dessin - AXE, pied - SEMELLE - monte, LARGEUR, HAUTEUR);
+    dessineEffet(c, habit.effet, x, ici, s, court, 'devant');
   }
 
   private zzz(x: number, y: number, image: number) {

@@ -350,7 +350,11 @@ a fox runs there during the transition that precedes it (and sleeps by the fire 
   tinted outline. `especes.ts` lists the eleven animals (coat, ears, tail, muzzle, `robe`, eye shape: two
   companions never share one). Every posture except `toupie` (chasing its tail) is a `Squelette`, plain numbers
   drawn by the single `peint()` in `renard.ts`: never draw a posture separately, and any new species or outfit gets
-  every animation for free. `tete.ts` holds heads and expressions, `accessoires.ts` hats (relative to the
+  every animation for free. `allures.ts` gives each animal its own way of moving (run, skid, rest, `fete` for a
+  win, `manie` now and then at rest), all as `Squelette` numbers: `squelette(pose, companion)` is the way in. What
+  leaves the ground does so through `haut` and `cote`, never through the scene; a limb or a flame that would not
+  fit the cell is compensated by `jeu`. `souffles.ts` draws the flame, the howl and the foxfires. Tilted heads and
+  outfits go through `biais()` (shapes rotated before rasterizing), so the outline stays one pixel wide. `tete.ts` holds heads and expressions, `accessoires.ts` hats (relative to the
   skull), outfits (relative to the `Squelette`) and live effects. All designs are original. When the action
   changes, `enchaine` keeps the gap between the posture on screen and the new one and lets it decay over
   `FONDU_MS`, so nothing jumps; each runner of a room has its own `Allant` for that. The timelines (`repose`, `gagne`,

@@ -22,6 +22,8 @@ export const BATTEMENT = 24;
 export const EBROUE = 8;
 /** Nombre de temps pour passer de l'arrêt, debout, à l'assise */
 export const ASSISE = 24;
+/** Durée d'un temps de fête, en ms */
+export const TEMPS_FETE = 40;
 /** Nombre de temps d'une foulée */
 export const FOULEE = 12;
 
@@ -44,10 +46,14 @@ export type Pose =
   | { type: 'ramasse' }
   /** Il court après sa queue ; `f` de 0 à TOUPIE - 1, 0 passant devant nous vers la droite */
   | { type: 'toupie'; f: number }
+  /** Sa façon à lui de fêter la victoire, un temps toutes les `TEMPS_FETE` ms, et sa
+   *  petite manie au repos, à la cadence du décor (`allures.ts`) */
+  | { type: 'fete'; f: number }
+  | { type: 'manie'; f: number }
   /** Il s'ébroue, de la tête à la queue ; `f` de 0 à EBROUE - 1 */
   | { type: 'ebroue'; f: number };
 
-export type Regard = 'ouvert' | 'las' | 'ferme' | 'rit' | 'clin' | 'baille' | 'serre' | 'pleure';
+export type Regard = 'ouvert' | 'las' | 'ferme' | 'rit' | 'clin' | 'baille' | 'serre' | 'pleure' | 'hurle' | 'rugit';
 
 /** Une matière : teinte, ombre, lumière, et le trait qui la cerne */
 export type Matiere = { base: string; ombre: string; clair: string; trait: string };
@@ -58,6 +64,22 @@ export const OR = ORFEVRE.base;
 export const ROSE = '#ff9d86';
 
 const interieur = (x: number, y: number) => x >= 1 && x < LARGEUR - 1 && y >= 1 && y < HAUTEUR - 1;
+
+/** Repère incliné : tout ce qui se dessine pendant `biais` tourne autour de (cx, cy).
+ *  Les silhouettes tournent avant d'être rastérisées, les motifs au pixel se déplacent
+ *  sans se déformer : le trait reste net, ce qu'une image tournée ne permet pas. */
+let repere: { cx: number; cy: number; c: number; s: number } | null = null;
+export function biais([cx, cy]: Pt, angle: number, dessine: () => void) {
+  const avant = repere;
+  repere = angle ? { cx, cy, c: Math.cos(angle), s: Math.sin(angle) } : avant;
+  dessine();
+  repere = avant;
+}
+export function incline([x, y]: Pt): Pt {
+  if (!repere) return [x, y];
+  const { cx, cy, c, s } = repere;
+  return [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c];
+}
 
 /** Courbe fermée passant par les points (Catmull-Rom) */
 export function courbe(pts: Pt[]): Pt[] {
@@ -109,6 +131,7 @@ export class Forme {
       }
   }
   ellipse(cx: number, cy: number, rx: number, ry: number): this {
+    if (repere) [cx, cy] = incline([cx, cy]);
     cy += MARGE;
     for (let y = Math.floor(cy - ry); y <= cy + ry; y++)
       for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 0.95) this.met(x, y);
@@ -116,6 +139,7 @@ export class Forme {
   }
   /** Polygone plein, angles vifs */
   poly(pts: Pt[]): this {
+    if (repere) pts = pts.map(incline);
     const ys = pts.map((q) => q[1] + MARGE);
     for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) {
       const v = y + 0.01;
@@ -163,6 +187,10 @@ export class Grille {
   readonly t: (string | null)[] = Array(LARGEUR * HAUTEUR).fill(null);
 
   p(x: number, y: number, teinte: string) {
+    if (repere) [x, y] = incline([x, y]);
+    this.pixel(x, y, teinte);
+  }
+  private pixel(x: number, y: number, teinte: string) {
     x = Math.round(x);
     y = Math.round(y) + MARGE;
     if (interieur(x, y)) this.t[y * LARGEUR + x] = teinte;
@@ -193,10 +221,32 @@ export class Grille {
       if (v) this.t[miroir ? i - (i % LARGEUR) + LARGEUR - 1 - (i % LARGEUR) : i] = v;
     });
   }
+  /** Calque un autre dessin, tourné de `angle` radians autour de (cx, cy) : un quart de
+   *  tour au plus près, puis trois glissements de lignes et de colonnes. Aucun pixel ne
+   *  se perd ni ne se dédouble : le trait reste d'un pixel. */
+  tourne(autre: Grille, cx: number, cy: number, angle: number) {
+    const quarts = Math.round(angle / (Math.PI / 2)), a = angle - quarts * (Math.PI / 2);
+    const [t, s] = [-Math.tan(a / 2), Math.sin(a)];
+    cx = Math.round(cx);
+    cy = Math.round(cy) + MARGE;
+    autre.t.forEach((v, i) => {
+      if (!v) return;
+      let [x, y] = [(i % LARGEUR) - cx, Math.floor(i / LARGEUR) - cy];
+      for (let k = ((quarts % 4) + 4) % 4; k > 0; k--) [x, y] = [-y, x];
+      x += Math.round(t * y);
+      y += Math.round(s * x);
+      x += Math.round(t * y);
+      if (interieur(x + cx, y + cy)) this.t[(y + cy) * LARGEUR + x + cx] = v;
+    });
+  }
   /** Motif au pixel ; les lettres absentes de la légende restent transparentes */
   motif(x: number, y: number, lignes: string[], teintes: Record<string, string>) {
+    if (repere) {
+      const [l, h] = [Math.max(...lignes.map((q) => q.length)) / 2 - 0.5, lignes.length / 2 - 0.5], [a, b] = incline([x + l, y + h]);
+      [x, y] = [Math.round(a - l), Math.round(b - h)];
+    }
     lignes.forEach((l, j) => {
-      for (let i = 0; i < l.length; i++) if (teintes[l[i]]) this.p(x + i, y + j, teintes[l[i]]);
+      for (let i = 0; i < l.length; i++) if (teintes[l[i]]) this.pixel(x + i, y + j, teintes[l[i]]);
     });
   }
 }

@@ -4,7 +4,8 @@
  */
 import { CHAPEAUX, coiffe, COMPAGNONS, EFFETS, LOOK_DEFAUT, TENUES, vignetteEffet, type Look } from './accessoires';
 import { Grille, HAUTEUR, LARGEUR, type Pose } from './grille';
-import { ESPECES, mannequin, peint, regardDe, squelette, toupie, type Squelette } from './renard';
+import { regardDe, squelette } from './allures';
+import { ESPECES, mannequin, peint, toupie, type Squelette } from './renard';
 
 export { LOOK_DEFAUT, type Look } from './accessoires';
 
@@ -23,9 +24,9 @@ export function lisLook(jeton: string | null | undefined): Look {
 }
 
 function dessine(p: Pose, l: Look): Grille {
-  const e = ESPECES[l.compagnon], q = squelette(p);
+  const e = ESPECES[l.compagnon], q = squelette(p, l.compagnon);
   // la toupie, vue de tous côtés, est la seule pose sans squelette
-  return q ? peint(q, regardDe(p), e, l) : toupie((p as { f: number }).f, e, l);
+  return q ? peint(q, regardDe(p, l.compagnon), e, l) : toupie((p as { f: number }).f, e, l);
 }
 
 /** Où flottent ses ronflements : écart à l'axe et hauteur au-dessus du sol */
@@ -47,7 +48,7 @@ let brouillon: HTMLCanvasElement | null = null;
 /** Une posture de passage, entre deux poses : redessinée à chaque image, jamais gardée. */
 export function passage(q: Squelette, p: Pose, l: Look): HTMLCanvasElement {
   brouillon ??= document.createElement('canvas');
-  return enToile(peint(q, regardDe(p), ESPECES[l.compagnon], l), brouillon);
+  return enToile(peint(q, regardDe(p, l.compagnon), ESPECES[l.compagnon], l), brouillon);
 }
 
 /** Les poses déjà dessinées, par tenue : on ne garde que les dernières essayées */

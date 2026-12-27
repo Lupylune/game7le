@@ -4,7 +4,7 @@
  * dessins habillent donc tous les animaux et suivent chacune de leurs postures. Les
  * effets, eux, sont animés par-dessus la scène, à chaque image.
  */
-import { Forme, Grille, MARGE, matiere, NOIR, OR, ORFEVRE, SOL, type Matiere, type Pt } from './grille';
+import { biais, Forme, Grille, MARGE, matiere, NOIR, OR, ORFEVRE, SOL, type Matiere, type Pt } from './grille';
 import type { Squelette } from './renard';
 
 export const COMPAGNONS = ['renard', 'chat', 'lapin', 'loup', 'kitsune', 'dragon', 'ours', 'raton', 'faon', 'panthere', 'tigre'] as const;
@@ -258,6 +258,7 @@ export function tenueDos(g: Grille, id: Look['tenue'], q: Squelette, tronc: Form
     g.aplat(s, cuir.ombre);
     s.bord((i) => tronc.m[i] && (g.t[i] = cuir.trait));
     // couverture roulée, poche, rabat, boucle
+    biais([x, y], q.bascule, () => {
     g.objet(new Forme().fuseau([x - 5.4, y - 8.4], [x + 5.4, y - 8.4], 2.9, 2.9), toile, 2);
     g.aplat(new Forme().fuseau([x - 2.4, y - 11], [x - 2.4, y - 6], 0.5, 0.5), cuir.ombre);
     g.aplat(new Forme().fuseau([x + 3, y - 11], [x + 3, y - 6], 0.5, 0.5), cuir.ombre);
@@ -267,6 +268,7 @@ export function tenueDos(g: Grille, id: Look['tenue'], q: Squelette, tronc: Form
     g.volume(r, matiere('#cf8a50', '#9c5c34', '#f0b478', cuir.trait), 1);
     r.bord((i) => f.m[i] && (g.t[i] = cuir.trait));
     g.motif(Math.round(x) - 1, Math.round(y) + 1, ['OoO', 'O.O', 'OoO'], { O: OR, o: '#fff0a8' });
+    });
     return;
   }
   if (id === 'armure') {
@@ -284,13 +286,19 @@ export function tenueDos(g: Grille, id: Look['tenue'], q: Squelette, tronc: Form
 
 /** Autour du cou, juste sous la tête */
 export function tenueCou(g: Grille, id: Look['tenue'], q: Squelette) {
+  if (id === 'echarpe') {
+    pan(g, q.panFond, q.larg * 0.9, { ...LAINE, base: LAINE.ombre, ombre: '#1b5f6a', clair: LAINE.ombre });
+    pan(g, q.pan, q.larg, LAINE);
+  }
+  // ce qui ceint le cou bascule avec lui
+  biais(q.cou, q.bascule, () => tourDeCou(g, id, q));
+}
+function tourDeCou(g: Grille, id: Look['tenue'], q: Squelette) {
   const [cx, cy] = q.cou;
   switch (id) {
     case 'aucune':
       return;
     case 'echarpe':
-      pan(g, q.panFond, q.larg * 0.9, { ...LAINE, base: LAINE.ombre, ombre: '#1b5f6a', clair: LAINE.ombre });
-      pan(g, q.pan, q.larg, LAINE);
       collier(g, q.cou, LAINE);
       return;
     case 'noeud': {

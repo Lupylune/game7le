@@ -5,7 +5,7 @@
  */
 import { coiffe, type Look } from './accessoires';
 import { E, mat, mele, PATTE_FOND, POIL_FOND, type Oeil } from './especes';
-import { Forme, Grille, MARGE, matiere, NOIR, ROSE, type Matiere, type Pt, type Regard } from './grille';
+import { Forme, Grille, incline, MARGE, matiere, NOIR, ROSE, type Matiere, type Pt, type Regard } from './grille';
 
 /**
  * [œil de près, œil du fond, lignes au-dessus du coin de l'œil], en vue de trois quarts :
@@ -70,7 +70,7 @@ const OUVERTS: Record<Oeil, [string[], string[], number?]> = {
   ],
 };
 /** Les autres regards, partagés par tous */
-const MIMES: Record<Exclude<Regard, 'ouvert' | 'clin'>, [string[], string[]]> = {
+const MIMES: Record<Exclude<Regard, 'ouvert' | 'clin' | 'hurle' | 'rugit'>, [string[], string[]]> = {
   las: [
     ['......', '......', '.PPPP.', 'PPPPPP', 'KKKKKK', 'SWWKKK', 'TAAKAT', '.TTTT.'],
     ['.....', '.....', '..PP.', '.PPPP', '.KKKK', '.WWKK', '.AKJT', '..TT.'],
@@ -106,9 +106,9 @@ export function yeux(g: Grille, cx: number, cy: number, regard: Regard) {
   const encre = { K: NOIR, W: '#ffffff', B, A, J, F: E.oeil.fard, L: '#9fe4f4', P: E.poil.ombre, S: '#ddd4e2', T: E.masque ? NOIR : mele(E.poil.trait, E.poil.base, 0.62) };
   const ferme = { ...encre, K: sombre ? '#f6f4fa' : NOIR };
   const [pres, loin, haut = 0] = OUVERTS[E.oeil.forme];
-  if (regard === 'ouvert' || regard === 'clin') g.motif(cx - 6, cy - 4 - haut, pres, encre);
-  if (regard === 'ouvert') return g.motif(cx + 7, cy - 4 - haut, loin, encre);
-  const [p, l] = MIMES[regard === 'clin' ? 'rit' : regard];
+  if (regard === 'ouvert' || regard === 'rugit' || regard === 'clin') g.motif(cx - 6, cy - 4 - haut, pres, encre);
+  if (regard === 'ouvert' || regard === 'rugit') return g.motif(cx + 7, cy - 4 - haut, loin, encre);
+  const [p, l] = MIMES[regard === 'clin' ? 'rit' : regard === 'hurle' ? 'ferme' : regard];
   if (regard !== 'clin') g.motif(cx - 4, cy - 4, p, ferme);
   g.motif(cx + 7, cy - 4, l, ferme);
 }
@@ -185,7 +185,8 @@ function oreilleFond(g: Grille, R: (p: Pt[]) => Pt[], cx: number, cy: number, ve
   const q = pts.map((p, i) => lisse(p, bas[i], penaud));
   const of = new Forme().poly(R(q));
   g.objet(of, m);
-  if (E.encre) g.aplat(of.part((x, y) => Math.hypot(x - cx - q[2][0] - penaud, y - MARGE - cy - q[2][1] - penaud * 2) < 6), PATTE_FOND.base);
+  const [ex, ey] = incline([cx + q[2][0] + penaud, cy + q[2][1] + penaud * 2]);
+  if (E.encre) g.aplat(of.part((x, y) => Math.hypot(x - ex, y - MARGE - ey) < 6), PATTE_FOND.base);
 }
 
 /** L'oreille de devant, par-dessus la coiffe */
@@ -241,8 +242,8 @@ function oreilleDevant(g: Grille, R: (p: Pt[]) => Pt[], cx: number, cy: number, 
   g.aplat(new Forme().poly(R(ou([[-6.4, -5], vers([-6, -6], 0.68), [-3, -7.4]], [[-9, -4], [-13, -4], [-10, -5]]))).dans(creux), E.conque[1]);
   if (E.encre) {
     // le bout, trempé dans l'encre
-    const [bx, by] = pts[2], long = Math.hypot(bx + 6, by + 6) * 0.36;
-    g.aplat(od.part((x, y) => Math.hypot(x - cx - bx, y - MARGE - cy - by) < long), E.patte.base);
+    const [bx, by] = pts[2], [ex, ey] = incline([cx + bx, cy + by]), long = Math.hypot(bx + 6, by + 6) * 0.36;
+    g.aplat(od.part((x, y) => Math.hypot(x - ex, y - MARGE - ey) < long), E.patte.base);
   }
   racine([[-10.8, 1], [-11, -3], [-8, -4], [-3, -7], [-0.4, -9], [2, -8], [1, -3], [-5, 1]]);
 }
@@ -252,6 +253,10 @@ function gueule(g: Grille, cx: number, cy: number, regard: Regard) {
   const rouge = '#b8394a', K = NOIR;
   if (regard === 'rit' || regard === 'clin') g.motif(cx + 8, cy + 6, ['K......K', 'KKKKKKKK', '.KrrrrK.', '.KrRRK..', '..KKK...'], { K, r: rouge, R: ROSE });
   else if (regard === 'baille') g.motif(cx + 8, cy + 5, ['..KKKKK..', '.KWrrrWK.', 'KrrrrrrrK', 'KrrrrrrrK', 'KrrRRRrrK', 'KrRRRRRrK', '.KRRRRRK.', '..KKKKK..'], { K, W: '#ffffff', r: rouge, R: ROSE });
+  // gueule grande ouverte, crocs dehors
+  else if (regard === 'rugit') g.motif(cx + 6, cy + 4, ['..KKKKKKKKK.', '.KWrWrrWrWK.', 'KrrrrrrrrrrK', 'KrrrrrrrrrrK', 'KrrRRRRRrrrK', 'KrRRRRRRRrrK', '.KWRRRRRrWK.', '..KKKKKKKK..'], { K, W: '#ffffff', r: rouge, R: ROSE });
+  // en rond, au bout du museau
+  else if (regard === 'hurle') g.motif(cx + 12, cy + 5, ['.KKKK.', 'KrrrrK', 'KrRRrK', 'KrRRrK', '.KKKK.'], { K, r: rouge, R: ROSE });
   else if (regard === 'serre') g.motif(cx + 8, cy + 6, ['KKKKKKKK', 'KWWKWWKK', 'KKWWKWWK', '.KKKKKKK'], { K, W: '#ffffff' });
   else if (regard === 'pleure') g.motif(cx + 9, cy + 7, ['..KKKK..', '.K....K.'], { K });
   else g.motif(cx + 9, cy + 6, ['K......K', '.KK..KK.', '...KK...'], { K: mele(E.poil.trait, '#c06a5c', 0.6) });

@@ -9,7 +9,8 @@
  */
 import { colRond, tenueCou, tenueDos, tenueRonde, tenueTronc, type Look } from './accessoires';
 import { E, mat, mele, PATTE_FOND, POIL_FOND, revet, type Espece } from './especes';
-import { ARRET, ASSISE, BATTEMENT, DERAPE, EBROUE, Forme, FOULEE, Grille, LARGEUR, matiere, SEMELLE, SOL, TOUPIE, type Pose, type Pt, type Regard } from './grille';
+import { follets, souffles } from './souffles';
+import { ARRET, ASSISE, BATTEMENT, biais, DERAPE, EBROUE, Forme, FOULEE, Grille, LARGEUR, matiere, SEMELLE, SOL, TOUPIE, type Pt, type Regard } from './grille';
 import { robe, tete, teteFace } from './tete';
 
 export { ESPECES } from './especes';
@@ -19,6 +20,9 @@ export { ESPECES } from './especes';
 /** Mesures du panache, communes à toutes les poses : c'est ce qui garde à chacun le
  *  même corps et la même queue, qu'il coure, dorme ou tournoie. */
 const QUEUE = { long: 28, gros: 6.4, bout: 10.5 };
+
+/** La panthère des neiges a la plus longue */
+const longueur = () => QUEUE.long * (E.queue === 'epaisse' ? 1.14 : 1);
 
 /** La queue posée sur un chemin donné par la distance à sa base, selon l'espèce */
 function fouet(g: Grille, en: (d: number) => Pt) {
@@ -32,7 +36,7 @@ function fouet(g: Grille, en: (d: number) => Pt) {
   }
   if (E.queue === 'panache' || E.queue === 'triple' || E.queue === 'annelee') return panache(g, en);
   const dragon = E.queue === 'dragon', epaisse = E.queue === 'epaisse';
-  const long = dragon ? 23 : 28, n = long * 2;
+  const long = dragon ? 23 : longueur(), n = long * 2;
   const rayon = (u: number) => (dragon ? 4.6 * (1 - u) + 1.3 : epaisse ? 3 + Math.sin(Math.min(1, u * 1.1) * 1.9) * 1.6 : 2.2 + (u > 0.86 ? 0.3 : 0));
   const f = new Forme(), bague = new Forme(), bout = new Forme();
   for (let i = 0; i <= n; i++) {
@@ -107,7 +111,7 @@ function brin(g: Grille, [a, b, c]: [Pt, Pt, Pt]) {
     pts.push([0, 1].map((k) => (1 - u) ** 2 * a[k] + 2 * u * (1 - u) * b[k] + u * u * c[k]) as Pt);
     if (i) cumul.push(cumul[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   }
-  const k = QUEUE.long / cumul[60];
+  const k = longueur() / cumul[60];
   fouet(g, (d) => {
     const v = d / k;
     let i = 1;
@@ -146,7 +150,31 @@ export type Squelette = {
   larg: number;
   /** Voilure du dragonneau : 0 repliée, 1 levée */
   aile: number;
+  /** En vol, de 0 à 1 : l'aile s'étend et bat, de -1 (en bas) à 1 (en haut) ; `bout`,
+   *  la pointe, suit avec un temps de retard */
+  vol: number;
+  battue: number;
+  bout: number;
+  /** > 0,5 : la patte de devant passe devant la tête */
+  bras: number;
+  /** Tout ce qui l'éloigne de sa place : hauteur au-dessus du sol, et pas de côté */
+  haut: number;
+  cote: number;
+  /** Décalage du dessin dans sa case, pour loger une aile ou une flamme ; `haut` et
+   *  `cote` le compensent */
+  jeu: Pt;
+  /** Tête penchée (< 0 : museau au ciel), et corps basculé, en radians */
+  roulis: number;
+  bascule: number;
+  /** Ce qui sort de sa gueule : flamme, cri ; feux follets autour de lui ; de 0 à 1.
+   *  `phase` les anime. */
+  flamme: number;
+  cri: number;
+  follets: number;
+  phase: number;
 };
+/** Rien de tout cela : les quatre pattes au sol, la tête droite */
+const CALME = { bras: 0, vol: 0, battue: 0, bout: 0, haut: 0, cote: 0, jeu: [0, 0] as Pt, roulis: 0, bascule: 0, flamme: 0, cri: 0, follets: 0, phase: 0 };
 
 /** Combine deux squelettes nombre à nombre */
 export function combine<T>(a: T, b: T, f: (x: number, y: number) => number): T {
@@ -156,10 +184,10 @@ export function combine<T>(a: T, b: T, f: (x: number, y: number) => number): T {
   for (const k in a) o[k] = combine(a[k], b[k], f);
   return o as T;
 }
-const entre = (a: Squelette, b: Squelette, u: number) => combine(a, b, (x, y) => x + (y - x) * u);
+export const entre = (a: Squelette, b: Squelette, u: number) => combine(a, b, (x, y) => x + (y - x) * u);
 
 /** Patte à deux segments : l'articulation se déduit de l'attache et du pied. */
-function plie(de: Pt, pied: Pt, sens: number, r: number): Patte {
+export function plie(de: Pt, pied: Pt, sens: number, r: number): Patte {
   const [l1, l2] = [8.6, 10];
   let dx = pied[0] - de[0], dy = pied[1] - de[1];
   let d = Math.hypot(dx, dy) || 1;
@@ -190,12 +218,20 @@ function patte(g: Grille, { os: [h, a, c, p], r, semelle }: Patte, fond: boolean
 }
 
 /** Aile de dragonneau : trois doigts et leur toile, de l'épaule vers l'arrière */
-function aile(g: Grille, [x, y]: Pt, leve: number, fond: boolean) {
+function aile(g: Grille, epaule: Pt, q: Squelette, leve: number, fond: boolean) {
+  biais(epaule, q.bascule, () => voile(g, epaule, q, leve, fond));
+}
+function voile(g: Grille, [x, y]: Pt, q: Squelette, leve: number, fond: boolean) {
   const m = E.ailes!, t = fond ? matiere(m.ombre, mele(m.ombre, m.trait, 0.6), m.ombre, m.trait) : m;
-  const en = (plie: Pt, ouvert: Pt): Pt => [x + plie[0] + (ouvert[0] - plie[0]) * leve, y + plie[1] + (ouvert[1] - plie[1]) * leve];
+  // en vol, elle se tend et balaie de haut en bas ; à mi-course on la voit par la tranche
+  const [b, p] = [q.battue, q.bout];
+  const en = (plie: Pt, ouvert: Pt, tendu: Pt): Pt => {
+    const [i, j] = [plie[0] + (ouvert[0] - plie[0]) * leve, plie[1] + (ouvert[1] - plie[1]) * leve];
+    return [x + i + (tendu[0] - i) * q.vol, y + j + (tendu[1] - j) * q.vol];
+  };
   // repliée, elle repose sur le flanc ; ouverte, elle se dresse
-  const poignet = en([-3, -8], [-3, -17]);
-  const bouts = [en([-14, -7], [-16, -23]), en([-18, -1], [-23, -12]), en([-15, 5], [-19, -1])];
+  const poignet = en([-3, -8], [-3, -17], [1 - Math.abs(b) * 3, -20 * b - 2]);
+  const bouts = [en([-14, -7], [-16, -23], [-10 - 8 * (1 - Math.abs(p)), -37 * p - 1]), en([-18, -1], [-23, -12], [-24, -28 * p + 2]), en([-15, 5], [-19, -1], [-28, -12 * p + 4])];
   const pts: Pt[] = [[x + 2, y + 2], poignet];
   bouts.forEach((b, i) => {
     pts.push(b);
@@ -218,9 +254,10 @@ export function peint(q: Squelette, regard: Regard, espece: Espece, look: Look):
   const { poil, ventre } = E;
   const g = new Grille();
   const [a, b, c] = q.queue;
+  follets(g, q, false);
   if (q.devant <= 0.5) queue(g, [a, b, c]);
   const epaule: Pt = [q.tronc[3][0] * 0.55 + q.tronc[2][0] * 0.45 + 1, q.tronc[3][1] * 0.55 + q.tronc[2][1] * 0.45 + 3];
-  if (E.ailes) aile(g, [epaule[0] + 5, epaule[1] - 1], q.aile * 0.9 + 0.1, true);
+  if (E.ailes) aile(g, [epaule[0] + 5, epaule[1] - 1], q, q.aile * 0.9 + 0.1, true);
   patte(g, q.avantFond, true, null);
   patte(g, q.arriereFond, true, null);
   const t = new Forme().galbe(q.tronc);
@@ -230,18 +267,31 @@ export function peint(q: Squelette, regard: Regard, espece: Espece, look: Look):
   g.cerne(t, poil.trait);
   patte(g, q.arriere, false, t);
   tenueTronc(g, look.tenue, q, t);
-  patte(g, q.avant, false, t);
+  const devant = () => patte(g, q.avant, false, t);
+  if (q.bras <= 0.5) devant();
   // l'épaule se fond dans le poitrail
   const [e, k] = q.avant.os;
   const haut = Math.min(1, Math.max(0, (k[1] - e[1]) / 6));
   if (haut > 0.3 && look.tenue !== 'armure') g.aplat(new Forme().ellipse(e[0] - 0.4, e[1] - 0.8, 3 * haut, 3.4 * haut).dans(t), poil.base);
   if (q.devant > 0.5) queue(g, [a, b, c]);
-  if (E.ailes && !look.tenue.startsWith('cape')) aile(g, epaule, q.aile, false);
+  if (E.ailes && !look.tenue.startsWith('cape')) aile(g, epaule, q, q.aile, false);
   tenueDos(g, look.tenue, q, t);
-  if (E.ailes && look.tenue.startsWith('cape')) aile(g, epaule, q.aile, false);
+  if (E.ailes && look.tenue.startsWith('cape')) aile(g, epaule, q, q.aile, false);
   tenueCou(g, look.tenue, q);
-  tete(g, q.tete[0], q.tete[1], regard, q.vent, q.tic, q.penaud, look.chapeau);
+  const penche = q.bascule + q.roulis;
+  const laTete = (h: Grille) => tete(h, q.tete[0], q.tete[1], regard, q.vent, q.tic, q.penaud, look.chapeau);
+  if (Math.abs(penche) < 0.72) biais(q.tete, Math.abs(penche) < 0.02 ? 0 : penche, () => laTete(g));
+  else {
+    // très penchée, ce sont ses pixels qui tournent, yeux compris
+    const h = new Grille();
+    laTete(h);
+    g.tourne(h, q.tete[0], q.tete[1], penche);
+  }
+  // une main levée passe devant le visage
+  if (q.bras > 0.5) devant();
   sousSol(g);
+  follets(g, q, true);
+  souffles(g, q, E);
   return g;
 }
 
@@ -257,7 +307,7 @@ export function mannequin(tenue: Look['tenue']): Grille {
 
 /* ---------- Poses ---------- */
 
-const TOUR = Math.PI * 2;
+export const TOUR = Math.PI * 2;
 /** Où est un pied dans sa foulée : [avance, hauteur]. Il se pose à `pose`, recule au
  *  sol pendant `appui`, puis revient devant en l'air. */
 function foulee(phase: number, pose: number, appui: number, ar: number, av: number, haut: number): Pt {
@@ -269,7 +319,7 @@ function foulee(phase: number, pose: number, appui: number, ar: number, av: numb
 
 /** Debout sur ses quatre pattes, de la hanche `h` à l'épaule `e` ; `dos` > 0 : il
  *  s'arrondit */
-function tronc([hx, hy]: Pt, [ex, ey]: Pt, dos: number): Pick<Squelette, 'tronc' | 'plastron'> {
+export function tronc([hx, hy]: Pt, [ex, ey]: Pt, dos: number): Pick<Squelette, 'tronc' | 'plastron'> {
   // croupe, rein qui ploie, encolure, poitrail bombé, ventre
   const mx = (hx + ex) / 2, my = (hy + ey) / 2;
   return {
@@ -279,31 +329,48 @@ function tronc([hx, hy]: Pt, [ex, ey]: Pt, dos: number): Pick<Squelette, 'tronc'
 }
 
 /** L'écharpe au vent : quatre points sur une ondulation */
-const flotte = (x: number, y: number, long: number, chute: number, w: number): Pt[] => [0, 1, 2, 3].map((k) => [x - (long * k) / 3, y + (chute * k) / 3 + Math.sin(w + k * 1.53) * 1.07 * k]);
+export const flotte = (x: number, y: number, long: number, chute: number, w: number): Pt[] => [0, 1, 2, 3].map((k) => [x - (long * k) / 3, y + (chute * k) / 3 + Math.sin(w + k * 1.53) * 1.07 * k]);
 /** L'écharpe qui pend, `dx` : son bout balancé */
-const pend = (x: number, y: number, long: number, dx: number): Pt[] => [0, 1, 2, 3].map((k) => [x + (dx * k * k) / 9, y + (long * k) / 3]);
+export const pend = (x: number, y: number, long: number, dx: number): Pt[] => [0, 1, 2, 3].map((k) => [x + (dx * k * k) / 9, y + (long * k) / 3]);
+
+/** Ce qui distingue deux galops : l'ampleur de la foulée, la hauteur des envols, le
+ *  tangage, le jeu de l'échine, son arrondi, la part de la foulée passée au sol, et de
+ *  combien descendent croupe, épaules et tête */
+export interface Maniere {
+  ample: number;
+  envol: number;
+  tangage: number;
+  echine: number;
+  voute: number;
+  appui: number;
+  croupe: number;
+  epaule: number;
+  tete: Pt;
+}
+const MANIERE: Maniere = { ample: 1, envol: 1, tangage: 1, echine: 1, voute: 0, appui: 0.27, croupe: 0, epaule: 0, tete: [0, 0] };
 
 /** Plus l'allure baisse, plus la foulée raccourcit, rase le sol et se redresse : à 0,
  *  il est debout, immobile, prêt à s'asseoir. */
-function galop(f: number, a: number): Squelette {
+export function galop(f: number, a: number, m0: Partial<Maniere> = {}): Squelette {
+  const M = { ...MANIERE, ...m0 };
   const u = f / FOULEE, w = u * TOUR;
   const lent = 1 - a;
   // +1 : bondissant, tout allongé ; -1 : ramassé, pattes croisées sous lui
   const s = Math.cos(w) * a;
   // deux envols par foulée : en extension, puis ramassé
-  const vol = (1.2 + 2.6 * (1 + Math.cos(2 * w))) * a;
+  const vol = (1.2 + 2.6 * (1 + Math.cos(2 * w))) * a * M.envol;
   // il pique du nez quand l'avant reçoit, se cabre quand l'arrière pousse
-  const tangage = Math.sin(w) * 2.2 * a;
-  const hx = 34.6 - lent * 2 - s * 1.7, hy = 42 - lent * 2 - vol - tangage;
-  const ex = 54.4 - lent * 2 + s * 1.7, ey = 41 - lent * 2 - vol + tangage;
-  const dos = -s * 2.6;
+  const tangage = Math.sin(w) * 2.2 * a * M.tangage;
+  const hx = 34.6 - lent * 2 - s * 1.7 * M.echine, hy = 42 - lent * 2 - vol - tangage + M.croupe * a;
+  const ex = 54.4 - lent * 2 + s * 1.7 * M.echine, ey = 41 - lent * 2 - vol + tangage + M.epaule * a;
+  const dos = -s * 2.6 * M.echine + M.voute * a;
   const m = (vite: number, arret: number) => vite * a + arret * lent;
 
   const jambe = (avant: boolean, fond: boolean) => {
     const de: Pt = avant ? [ex - 1 + (fond ? 2 : 0), ey + 4] : [hx + 1 + (fond ? 2 : 0), hy + 3];
-    const [dx, haut] = avant ? foulee(u, fond ? 0.08 : 0.17, 0.27, -15, 18, 9) : foulee(u, fond ? 0.56 : 0.65, 0.27, -19, 13, 8);
+    const [dx, haut] = avant ? foulee(u, fond ? 0.08 : 0.17, M.appui, -15, 18, 9) : foulee(u, fond ? 0.56 : 0.65, M.appui, -19, 13, 8);
     const x0 = (avant ? 53.5 : 34.5) - lent * 2 + (fond ? lent * (avant ? 4 : 5) : 0);
-    return plie(de, [x0 + dx * a, SOL - 2.4 - haut * a], avant ? 1 : -1, avant ? 3.4 : 5);
+    return plie(de, [x0 + dx * a * M.ample, SOL - 2.4 - haut * a], avant ? 1 : -1, avant ? 3.4 : 5);
   };
   const laine = (vent: Pt[]): Pt[] => pend(ex - 2, ey - 3, 11, -1).map((p, i) => [m(vent[i][0], p[0]), m(vent[i][1], p[1])]);
   return {
@@ -316,7 +383,7 @@ function galop(f: number, a: number): Squelette {
     queue: [[hx - 3.6, hy - 2 + lent], [hx - 13, m(hy - 7 + Math.sin(w - 0.6) * 4, hy + 3)], [m(11 - s, 11), m(hy - 2 - Math.sin(w - 1.7) * 6, 56)]],
     devant: 0,
     // la tête reste presque immobile : elle vise l'horizon, le corps travaille dessous
-    tete: [ex + 10 - lent * 3, 24 - lent * 2.5 - vol * 0.7 + tangage * 0.5],
+    tete: [ex + 10 - lent * 3 + M.tete[0] * a, 24 - lent * 2.5 - vol * 0.7 + tangage * 0.5 + M.tete[1] * a],
     vent: (6 + Math.sin(w - 0.8) * 1.6) * a,
     tic: 0,
     penaud: 0,
@@ -325,12 +392,13 @@ function galop(f: number, a: number): Squelette {
     panFond: laine(flotte(ex - 2, ey - 5, 19, -1 - s, -w * 2 + 1.4)),
     larg: m(2.3, 2.7),
     aile: m(0.6 + Math.sin(w * 2 - 0.6) * 0.4, 0.15),
+    ...CALME,
   };
 }
 
 /** Au repos : la même anatomie va de couché, museau sur les pattes, à assis, en
  *  passant par couché tête haute. */
-function repos({ tete: h, queue: bat, souffle: b, penaud = 0, tic = 0 }: { tete: number; queue: number; souffle: number; penaud?: number; tic?: number }): Squelette {
+export function repos({ tete: h, queue: bat, souffle: b, penaud = 0, tic = 0 }: { tete: number; queue: number; souffle: number; penaud?: number; tic?: number }): Squelette {
   const w = (bat / BATTEMENT) * TOUR;
   // d'une posture à l'autre : endormi, couché tête haute, assis
   const m = (d: number, c: number, a: number) => (h < 1 ? d + (c - d) * h : c + (a - c) * (h - 1));
@@ -371,12 +439,12 @@ function repos({ tete: h, queue: bat, souffle: b, penaud = 0, tic = 0 }: { tete:
     panFond: laine.map(([a, c]): Pt => [a + 0.6, c - 0.6]),
     larg: 2.7,
     aile: 0.12 + b * 0.05,
+    ...CALME,
   };
 }
 
 /** Il s'ébroue : la secousse part du museau et descend jusqu'au bout de la queue. */
-function ebroue(f: number): Squelette {
-  const q = repos({ tete: 1.75, queue: 6, souffle: 0 });
+export function ebroue(f: number, q = repos({ tete: 1.75, queue: 6, souffle: 0 })): Squelette {
   const w = (f / EBROUE) * TOUR;
   const onde = (retard: number, force: number) => Math.sin(w - retard) * force;
   const pousse = (p: Pt[], retard: number, force: number) => p.map(([x, y]): Pt => [x + onde(retard, force), y]);
@@ -468,7 +536,7 @@ export function toupie(f: number, espece: Espece, look: Look): Grille {
     const dos = f === TOUPIE / 4, face = f === (TOUPIE * 3) / 4;
     // vu de dos, l'écharpe passe derrière la nuque, donc devant nous
     tenueRonde(g, look.tenue, long, [nx, ny - 19.6 - saut], corps, dos);
-    if (E.ailes && !face) aile(g, long(8, 5), 0.35, false);
+    if (E.ailes && !face) aile(g, long(8, 5), repos({ tete: 2, queue: 0, souffle: 0 }), 0.35, false);
     if (dos || face) teteFace(g, x, cy, dos, look.chapeau);
     else {
       const gauche = f > TOUPIE / 4 && f < (TOUPIE * 3) / 4;
@@ -489,7 +557,7 @@ export function toupie(f: number, espece: Espece, look: Look): Grille {
 }
 
 /** Valeur de chaque colonne à l'instant `t`, sans à-coup d'un temps fort au suivant */
-function entreTemps(table: number[][], t: number): number[] {
+export function entreTemps(table: number[][], t: number): number[] {
   const n = table.length;
   let i = 0;
   while (i < n - 2 && table[i + 1][0] <= t) i++;
@@ -524,7 +592,7 @@ const VERS_ARRET: number[][] = [
   [1, 32.6, 40, 52.4, 39, 59.4, 21.5, 32.5, 0, 37.5, 0, 51.5, 0, 55.5, 0, 19.6, 43, 11, 56, 0, -3, 8, 0],
 ];
 
-function derape(f: number): Squelette {
+export function derape(f: number): Squelette {
   // le temps `ARRET` tombe sur l'instant où il cesse de glisser
   const t = f <= ARRET ? (f / ARRET) * 0.54 : 0.54 + ((f - ARRET) / (DERAPE - 1 - ARRET)) * 0.46;
   const [, hx, hy, ex, ey, tx, ty, px, ph, fx, fh, nx, nh, ax, ah, q1x, q1y, q2x, q2y, vent, lx, ly, dos] = entreTemps(VERS_ARRET, t);
@@ -555,20 +623,20 @@ function derape(f: number): Squelette {
     larg: 2.7 - claque * 0.4,
     // il déploie tout pour freiner
     aile: 0.15 + claque * 0.85,
+    ...CALME,
   };
 }
 
 /** Il s'assied : la croupe descend pendant que l'arrière rejoint les pattes avant, un
  *  pied après l'autre, puis elle s'enfonce un peu trop et remonte. */
-function assoit(f: number): Squelette {
+export function assoit(f: number, debout = galop(0, 0), coucher = repos): Squelette {
   const t = f / (ASSISE - 1);
   const lisse = (a: number, b: number) => {
     const u = Math.min(1, Math.max(0, (t - a) / (b - a)));
     return u * u * (3 - 2 * u);
   };
-  const debout = galop(0, 0);
   // au bout, il est dans la pose de repos, au nombre près
-  const bas = repos({ tete: 2 - 0.22 * Math.sin(lisse(0.55, 1) * Math.PI), queue: 6, souffle: 0 });
+  const bas = coucher({ tete: 2 - 0.22 * Math.sin(lisse(0.55, 1) * Math.PI), queue: 6, souffle: 0 });
   const q = entre(debout, bas, lisse(0, 0.72));
   // chaque pied fait son pas à son tour, levé en chemin
   const pas = (cle: 'arriere' | 'arriereFond', a: number, b: number) => {
@@ -587,7 +655,7 @@ function assoit(f: number): Squelette {
 }
 
 /** Ramassé, l'arrière déjà chargé, l'œil sur sa queue */
-function ramasse(): Squelette {
+export function ramasse(): Squelette {
   const [h, e]: [Pt, Pt] = [[32, 46.4], [49.6, 45.4]];
   return {
     ...galop(0, 0),
@@ -611,42 +679,4 @@ function ramasse(): Squelette {
 function sousSol(g: Grille) {
   g.t.fill(null, (SEMELLE + 1) * LARGEUR);
   for (let i = SEMELLE * LARGEUR; i < (SEMELLE + 1) * LARGEUR; i++) if (g.t[i]) g.t[i] = E.poil.trait;
-}
-
-/** Les nombres derrière une pose. La toupie, vue de tous côtés, est la seule à n'en
- *  pas avoir. */
-export function squelette(p: Pose): Squelette | null {
-  switch (p.type) {
-    case 'court':
-      return galop(p.f, p.a);
-    case 'pose':
-      return repos({ ...p, penaud: p.regard === 'pleure' ? 1 : 0, tic: p.oreille ? 1 : 0 });
-    case 'derape':
-      return derape(p.f);
-    case 'assoit':
-      return assoit(p.f);
-    case 'ramasse':
-      return ramasse();
-    case 'ebroue':
-      return ebroue(p.f);
-    case 'toupie':
-      return null;
-  }
-}
-
-export function regardDe(p: Pose): Regard {
-  switch (p.type) {
-    case 'pose':
-    case 'assoit':
-      return p.regard;
-    case 'derape':
-      return p.f < DERAPE * 0.86 ? 'serre' : 'ouvert';
-    case 'ebroue':
-      return 'ferme';
-    case 'ramasse':
-    case 'toupie':
-      return 'rit';
-    case 'court':
-      return 'ouvert';
-  }
 }
