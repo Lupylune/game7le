@@ -7,7 +7,7 @@ import { LOOK_DEFAUT, planche } from '../../lib/compagnon';
 import { AXE, SEMELLE, type Pose } from '../../lib/grille';
 import { ENCRE } from '../../lib/matiere';
 import type { RNG } from '../../lib/rng';
-import { HP, LP, SOLP } from './decors';
+import { SOLP } from './decors';
 
 export const [L, H] = [160, 110];
 export type Ctx = CanvasRenderingContext2D;
@@ -33,13 +33,9 @@ export interface Micro {
   continu?(t: number): [BruitJeu, number] | null;
   /** On guette : la musique se retire */
   calme?: boolean;
-  /** Le renard joue déjà dans la scène : il ne vient pas saluer au verdict */
-  renard?: boolean;
-  /** Abscisse (pixels) de ce que le verdict montre : le renard se met de l'autre côté */
-  vedette?(): number;
-  /** Le chemin à suivre du doigt, d'un trait, quand il y en a un (même usage) */
+  /** Le chemin à suivre du doigt, d'un trait, quand il y en a un (`scripts/rafale-solution.mjs`) */
   guide?(): [number, number][];
-  /** Étapes franchies, quand il y en a (`scripts/rafale-solution.mjs`) */
+  /** Étapes franchies, quand il y en a (même usage) */
   etape?(): number;
 }
 
@@ -107,20 +103,6 @@ export function poussiere(c: Ctx, x: number, y: number, u: number, l = 26, teint
 export const secoue = (u: number) => (u < 0 || u > 300 ? 0 : Math.round(Math.sin(u / 16) * 5 * (1 - u / 300)));
 /** Retombée élastique : dépasse un peu, puis se cale (de 0 à 1) */
 export const rebond = (v: number) => (v >= 1 ? 1 : v <= 0 ? 0 : 1 + 2.7 * (v - 1) ** 3 + 1.7 * (v - 1) ** 2);
-/** Le renard vient voir ce qu'on a fait, au coin de la scène. */
-export function salut(c: Ctx, u: number, issue: Issue, ailleurs?: number) {
-  const v = rebond(u / 190);
-  const saute = issue === 'gagne' ? Math.abs(Math.sin(u / 95)) * 5 : 0;
-  const p: Pose = { type: 'couche', tete: 1, regard: issue === 'gagne' ? 'rit' : 'pleure', queue: Math.floor(u / 60) % 12, souffle: 0, oreille: issue === 'perdu' };
-  const y = Math.round(HP - 76 * v - saute);
-  if (ailleurs === undefined || ailleurs < 190) return c.drawImage(planche(p, LOOK_DEFAUT), LP - 84, y);
-  // ce qu'il faut voir est à droite : il vient par la gauche
-  c.save();
-  c.translate(84, y);
-  c.scale(-1, 1);
-  c.drawImage(planche(p, LOOK_DEFAUT), 0, 0);
-  c.restore();
-}
 /** Le renard, pattes posées en (x, y) */
 export function renard(c: Ctx, p: Pose, x: number, y: number, saut = 0) {
   ombreSol(c, x, y, saut ? 20 : 26, saut ? 0.25 : 0.4);

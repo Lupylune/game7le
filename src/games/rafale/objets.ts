@@ -92,6 +92,7 @@ export const corde = () =>
     }
   });
 
+/** Une météorite */
 export const rocher = (n = 0) =>
   dessin(`rocher${n}`, 60, 50, (p) => {
     const [cx, cy] = [30, 25];
@@ -106,8 +107,13 @@ export const rocher = (n = 0) =>
       const fente = Math.abs(bruit(x * 0.09 + 3, y * 0.09 + n) - 0.5) < 0.018;
       return fente ? 0.02 : lum + 0.12;
     }, T.pierre);
-    // la mousse sur le dessus
-    p.peint((x, y) => (p.t[Math.floor(y) * 60 + Math.floor(x)] && y < 11 + bruit(x * 0.25 + n, 2) * 8 ? 0.75 - y * 0.02 + (bruit(x * 0.8, y * 0.8) - 0.5) * 0.6 : null), T.vert.slice(1));
+    // il traverse le ciel : le dessus et les fentes rougeoient
+    const FEU = ['#a82c35', '#c0402a', '#ff8a2a', '#ffd86a', '#fff3b4'];
+    p.peint((x, y) => {
+      if (!p.t[Math.floor(y) * 60 + Math.floor(x)]) return null;
+      if (Math.abs(bruit(x * 0.09 + 3, y * 0.09 + n) - 0.5) < 0.022) return 0.75 - y * 0.012;
+      return y < 12 + bruit(x * 0.25 + n, 2) * 9 ? 1.05 - y * 0.045 + (bruit(x * 0.5, y * 0.5) - 0.5) * 0.5 : null;
+    }, FEU);
     p.cerne();
   });
 
@@ -222,12 +228,20 @@ export const pompe = () =>
     p.cerne();
   });
 export const poignee = () =>
-  dessin('poignee', 56, 48, (p) => {
-    p.tube(25, 8, 6, 40, T.fer);
+  // la tige est longue : même relevée, elle plonge encore dans le corps de la pompe
+  dessin('poignee', 56, 84, (p) => {
+    p.tube(25, 8, 6, 74, T.fer);
     p.cerne();
-    const b = new Pate(56, 48);
+    const b = new Pate(56, 84);
     b.tube(3, 2, 50, 9, T.bois, true, veines).cerne();
     p.pose(b);
+  });
+
+/** L'embout de laiton où s'enfile le col du ballon */
+export const embout = () =>
+  dessin('embout', 40, 36, (p) => {
+    p.tube(16, 3, 8, 22, T.or).tube(13, 13, 14, 5, T.cuivre).tube(6, 24, 28, 9, T.fer);
+    p.cerne();
   });
 
 export const prise = () =>
@@ -776,14 +790,14 @@ export const poids = (v: number, choix: Etat = 'neutre') =>
   });
 
 export const anneauFil = (avant: boolean) =>
-  dessin(`anneauL${avant}`, 44, 74, (p) => {
+  dessin(`anneauL${avant}`, 44, 94, (p) => {
     // un anneau vu de biais : la moitié arrière passe derrière le fil
     p.peint((x, y) => {
-      const d = Math.hypot((x - 22) / 12, (y - 26) / 22);
-      if (d > 1 || d < 0.68 || avant !== x > 22) return null;
-      return 0.72 - (x - 14) * 0.014 - (y - 12) * 0.012;
+      const d = Math.hypot((x - 22) / 12, (y - 34) / 31);
+      if (d > 1 || d < 0.77 || avant !== x > 22) return null;
+      return 0.72 - (x - 14) * 0.014 - (y - 12) * 0.009;
     }, T.or);
-    if (avant) p.tube(18, 47, 9, 25, T.rouge).tube(16, 46, 13, 5, T.fer);
+    if (avant) p.tube(18, 65, 9, 25, T.rouge).tube(16, 64, 13, 5, T.fer);
     p.cerne();
   });
 

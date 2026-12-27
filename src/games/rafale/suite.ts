@@ -98,7 +98,6 @@ const balance: Fabrique = (rng, _d, dur) => {
   return {
     mot: sens ? (sens > 0 ? dit('Plus lourd à droite !', 'Heavier on the right!') : dit('Plus léger à droite !', 'Lighter on the right!')) : dit('Équilibrez !', 'Balance it!'),
     fin: 'perdu',
-    vedette: () => col[bon],
     geste(g, x, y) {
       if (g !== 'bas' || y < 68) return;
       choisi = borne(Math.floor((x / L) * 3), 0, 2);
@@ -135,41 +134,36 @@ const balance: Fabrique = (rng, _d, dur) => {
 };
 
 const anneau: Fabrique = (rng, _d, dur) => {
-  const TOL = dur ? 11 : 14;
+  // l'écart où le cuivre touche le bord de l'anneau, tel qu'il est dessiné
+  const TOL = 9.5;
   const FIN = 144;
   const X = [14, 47, 80, 113, 146];
   const sens = rng() < 0.5 ? 1 : -1;
-  const Y = X.map((_, i) => 50 + sens * (i % 2 ? 1 : -1) * entre(rng, 7, dur ? 23 : 18));
+  const Y = X.map((_, i) => 50 + sens * (i % 2 ? 1 : -1) * entre(rng, 6, dur ? 17 : 12));
   /** Hauteur du fil : il ondule en douceur d'un point à l'autre */
   const fil = (x: number) => {
     const k = borne(Math.floor((x - 14) / 33), 0, 3);
     return Y[k] + (Y[k + 1] - Y[k]) * doux((x - X[k]) / 33);
   };
-  const ecart = (x: number, y: number) => {
-    let m = Infinity;
-    for (let a = Math.max(10, x - 24); a <= Math.min(150, x + 24); a += 1.5) m = Math.min(m, Math.hypot(x - a, y - fil(a)));
-    return m;
-  };
   let [x, y] = [14, Y[0]];
-  let tenu = false;
+  let tenu: [number, number] | null = null; // d'où on le tient, par l'anneau ou par le manche
   let dernierSon = 14;
   return {
     mot: dit('Sans toucher le fil !', 'Don’t touch the wire!'),
     fin: 'perdu',
-    vedette: () => 300,
     guide: () => Array.from({ length: 23 }, (_, i): [number, number] => [14 + i * 6, fil(14 + i * 6)]),
     geste(g, a, b) {
-      if (g === 'haut') return void (tenu = false);
-      if (g === 'bas') tenu = pres(a, b, x, y, 20);
+      if (g === 'haut') return void (tenu = null);
+      if (g === 'bas') tenu = pres(a, b, x, y, 18) || pres(a, b, x, y + 20, 14) ? [a - x, b - y] : null;
       if (!tenu) return;
       const [x0, y0] = [x, y];
-      [x, y] = [borne(a, 10, 150), b];
+      [x, y] = [borne(a - tenu[0], 10, 150), b - tenu[1]];
       // tout le trajet compte, pas seulement son arrivée
-      const n = Math.ceil(Math.hypot(x - x0, y - y0) / 4);
+      const n = Math.ceil(Math.hypot(x - x0, y - y0) / 2);
       for (let k = 1; k <= n; k++) {
         const [p, q] = [x0 + ((x - x0) * k) / n, y0 + ((y - y0) * k) / n];
-        if (ecart(p, q) > TOL) {
-          [x, y] = [p, q];
+        if (Math.abs(q - fil(p)) > TOL) {
+          [x, y] = [p, fil(p) + Math.sign(q - fil(p)) * TOL]; // arrêté net, au contact
           return 'perdu';
         }
         if (p >= FIN) {
@@ -187,7 +181,7 @@ const anneau: Fabrique = (rng, _d, dur) => {
       poseDecor(c, 'machine', amb);
       const zap = issue === 'perdu' && u < 260 && Math.floor(u / 30) % 2 === 0;
       const [a, b] = [x * 2, y * 2 + (issue === 'perdu' ? secoue(u) : 0)];
-      pose(c, O.anneauFil(false), a, b + 11);
+      pose(c, O.anneauFil(false), a, b + 12);
       // le fil de cuivre
       for (const [e, teinte] of [[11, ENCRE], [9, '#6b2c26'], [7, zap ? '#7fe8e0' : '#cf7540'], [3, zap ? '#ffffff' : '#ffe0a8']] as const)
         for (let p = 8; p <= 312; p++) px(c, teinte, p, fil(p / 2) * 2 - e / 2 - (e === 3 ? 1 : 0), 1, e);
@@ -197,11 +191,11 @@ const anneau: Fabrique = (rng, _d, dur) => {
         boule(c, R, p, yy, 10);
         boule(c, '#ffffff66', p - 3, yy - 4, 3);
       }
-      pose(c, O.anneauFil(true), a, b + 11);
+      pose(c, O.anneauFil(true), a, b + 12);
       if (!tenu && !issue && x < 20) for (let k = 0; k < 3; k++) { const v = a + 30 + k * 12 + ((amb / 40) % 12); for (const m of [-1, 1]) for (let e = 0; e < 6; e++) px(c, '#fff8e0', v - e, b + m * e, 2, 2); }
       if (zap)
         for (let k = 0; k < 7; k++) {
-          let [p, q] = [a, b];
+          let [p, q] = [a, fil(x) * 2];
           for (let j = 0; j < 5; j++) {
             p += Math.cos(k * 0.9) * 9 + Math.sin(j * 7 + k * 3 + u) * 5;
             q += Math.sin(k * 0.9) * 9 + Math.cos(j * 5 + k * 2 + u) * 5;
@@ -280,7 +274,6 @@ const puzzle: Fabrique = (rng, _d, dur) => {
   return {
     mot: dit('Complétez !', 'Complete it!'),
     fin: 'perdu',
-    vedette: () => tx * 2,
     guide: () => [[x0, y0], [tx, ty]],
     geste(g, a, b) {
       if (g === 'haut') return void (prise = null);
@@ -339,7 +332,6 @@ const quiEst: Fabrique = (rng, _d, dur) => {
   return {
     mot: dit(`Trouvez ${betes[bon][1]} !`, `Find ${betes[bon][1]}!`),
     fin: 'perdu',
-    renard: true, // il est peut-être de la partie
     geste(g, x, y) {
       if (g !== 'bas') return;
       choisi = borne(Math.floor((x / L) * cols), 0, cols - 1) + (y > H / 2 ? cols : 0);

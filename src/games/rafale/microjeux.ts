@@ -24,7 +24,7 @@ import * as O from './objets';
 import { SUITE } from './suite';
 import { APLATI, PIED, amb, assis, borne, boule, court, doux, emet, entre, gerbe, ombreSol, pose, poussiere, pres, px, rebond, renard, secoue, L, H, type Fabrique, type Micro } from './outils';
 
-export { brancheBruits, H, L, regleAmbiance, salut, type Geste, type Issue } from './outils';
+export { brancheBruits, H, L, regleAmbiance, type Geste, type Issue } from './outils';
 
 /* ===== Les micro-jeux ===== */
 
@@ -151,6 +151,11 @@ const corde: Fabrique = (rng) => {
   };
 };
 
+/** Les braises d'une traînée : âge, côté et allant de chacune, au hasard mais toujours les mêmes */
+const BRAISES = Array.from({ length: 46 }, (_, j) => {
+  const h = (k: number) => Math.abs(Math.sin(j * 127.1 + k * 311.7) * 43758.5453) % 1;
+  return [h(1), h(2) * 2 - 1, h(3)];
+});
 const esquive: Fabrique = (rng, d) => {
   const col = [27, 80, 133];
   let place = 1;
@@ -165,7 +170,6 @@ const esquive: Fabrique = (rng, d) => {
   return {
     mot: dit('Esquivez !', 'Dodge!'),
     fin: 'gagne',
-    renard: true,
     sons: [[vagues[0].t - 420, 'siffle'], [vagues[0].t, 'fracas'], [vagues[1].t - 420, 'siffle']],
     echo: () => [[0, 'fracas']],
     geste(g, x, _y, t) {
@@ -196,9 +200,21 @@ const esquive: Fabrique = (rng, d) => {
           if (f > 1.15) continue;
           if (f > 0) {
             ombreSol(c, a * 2, PIED, 28 * (1 - f * 0.7), 0.5 * (1 - f * 0.6));
-            const y = PIED - 22 - f * 200;
-            for (let j = 1; j < 9; j++) px(c, ['#ffd86a', '#ff8a2a', '#c0402a'][Math.floor(j / 3)] ?? '#c0402a', a * 2 - 14 + ((j * 13) % 28), y - 18 - j * 7, 5 - j / 3, 6);
-            pose(c, O.rocher((i * 3 + k) % 3), a * 2, y);
+            const y0 = PIED - 22 - f * 200;
+            // la traînée : des braises naissent au ras du rocher, montent, rougissent et s'éteignent
+            for (const passe of [0, 1])
+              for (let j = 0; j < 46; j++) {
+                const vie = amb / 420 + BRAISES[j][0];
+                const age = vie % 1;
+                // les vieilles derrière, rouges et rares ; les jeunes devant, vives et serrées
+                if (age > 0.4 === (passe === 1)) continue;
+                const teinte = age < 0.14 ? '#fff3b4' : age < 0.32 ? '#ffd86a' : age < 0.58 ? '#ff8a2a' : age < 0.8 ? '#c0402a' : '#6b2c26';
+                const ecart = BRAISES[(j + Math.floor(vie) * 7) % 46][1] * 19 * (1 - age * 0.8);
+                const [x, y] = [a * 2 + ecart + Math.sin(amb / 90 + j) * 5 * age, y0 - 6 - age * (50 + BRAISES[j][2] * 46)];
+                if (age < 0.62) boule(c, teinte, x, y, Math.round(8 * (1 - age) ** 1.2));
+                else px(c, teinte, x, y, 3 - age * 1.5, 3 - age * 1.5);
+              }
+            pose(c, O.rocher((i * 3 + k) % 3), a * 2, y0);
           } else if (tt < v.t + 260) {
             const w = tt - v.t;
             for (let j = 0; j < 9; j++) px(c, T.pierre[2 + (j % 4)], a * 2 - 26 + j * 6.5 + (j - 4) * (w / 30), PIED - 10 - Math.sin((w / 260) * 3.1) * (12 + ((j * 7) % 14)), 7, 6);
@@ -218,7 +234,6 @@ const saut: Fabrique = (rng, d, dur) => {
   return {
     mot: dit('Sautez !', 'Jump!'),
     fin: 'gagne',
-    renard: true,
     echo: (v) => (v === 'perdu' ? [[0, 'coffre']] : []),
     continu: (t) => (t - depart > EN_AIR ? ['pas', 1] : null),
     geste(g, _x, _y, t) {
@@ -298,6 +313,7 @@ const curseur: Fabrique = (rng, d, dur) => {
 
 const ballon: Fabrique = (_rng, _d, dur) => {
   const n = dur ? 8 : 7;
+  const XB = 218; // le ballon, sur son embout
   let coups = 0;
   let dernier = -999;
   return {
@@ -318,18 +334,23 @@ const ballon: Fabrique = (_rng, _d, dur) => {
       const r = Math.round(11 + (Math.max(0, plein) / n) * 33);
       poseDecor(c, 'moulins/jour', amb);
       ombreSol(c, 78, PIED + 4, 32);
-      // le tuyau, de la pompe au ballon
-      for (const [e, teinte] of [[7, ENCRE], [5, '#33394e'], [2, '#7c8a9e']] as const)
-        for (let k = 0; k <= 60; k++) {
-          const v = k / 60;
-          px(c, teinte, 96 + v * 118 - e / 2, PIED - 4 + Math.sin(v * Math.PI) * 14 - v * v * 14 - e / 2, e, e);
+      ombreSol(c, XB, PIED + 6, 18);
+      // le tuyau, du pied de la pompe à l'embout du ballon ; chaque coup y pousse une bosse d'air
+      const air = p / 150;
+      for (const [e, teinte] of [[8, ENCRE], [6, '#33394e'], [2, '#7c8a9e']] as const)
+        for (let k = 0; k <= 90; k++) {
+          const v = k / 90;
+          const bosse = coups && air < 1.1 ? Math.max(0, 1 - Math.abs(v - air) * 7) * 5 : 0;
+          px(c, teinte, 94 + v * (XB - 94) - (e + bosse) / 2, PIED - 8 + Math.sin(v * Math.PI) * 9 + v * 8 - (e + bosse) / 2, e + bosse, e + bosse);
         }
       c.drawImage(O.poignee(), 50, Math.round(70 + bas));
       c.drawImage(O.pompe(), 50, PIED - 74);
       const s = O.ballon(r);
       const vole = issue === 'gagne' ? (u / 14) ** 1.25 : 0;
-      c.drawImage(s, Math.round(214 - s.width / 2 + (issue === 'perdu' ? Math.sin(u / 34) * 26 * Math.min(1, u / 200) : Math.sin((amb + u) / 300) * 2)), Math.round(PIED - 20 - s.height - vole - (issue === 'perdu' ? Math.abs(Math.sin(u / 70)) * 40 : 0)));
-      gerbe(c, 214, 120, issue === 'gagne' ? u : -1);
+      // son col est enfilé sur l'embout ; il ne le quitte qu'à la fin
+      c.drawImage(s, Math.round(XB - s.width / 2 + (issue === 'perdu' ? Math.sin(u / 34) * 26 * Math.min(1, u / 200) : issue ? Math.sin(u / 120) * 5 : 0)), Math.round(PIED - 20 - s.height - vole - (issue === 'perdu' ? Math.abs(Math.sin(u / 70)) * 40 : 0)));
+      pose(c, O.embout(), XB, PIED - 11);
+      gerbe(c, XB, 120, issue === 'gagne' ? u : -1);
     },
   };
 };
@@ -346,7 +367,6 @@ const plusGrand: Fabrique = (rng, _d, dur) => {
   return {
     mot: petit ? dit('Le plus petit !', 'The smallest!') : dit('Le plus grand !', 'The biggest!'),
     fin: 'perdu',
-    vedette: () => ((tailles.indexOf(BON) + 0.5) * LP) / n,
     geste(g, x) {
       if (g !== 'bas') return;
       choisi = borne(Math.floor((x / L) * n), 0, n - 1);
@@ -382,7 +402,6 @@ const intrus: Fabrique = (rng, _d, dur) => {
   return {
     mot: dit('L’intrus !', 'Odd one out!'),
     fin: 'perdu',
-    vedette: () => place(seul)[0] * 2,
     geste(g, x, y) {
       if (g !== 'bas') return;
       choisi = borne(Math.floor((x / L) * cols), 0, cols - 1) + cols * borne(Math.floor(((y - 5) / 100) * ligs), 0, ligs - 1);
@@ -413,7 +432,6 @@ const pomme: Fabrique = (rng, d, dur) => {
   return {
     mot: dit('Rattrapez !', 'Catch the apple!'),
     fin: 'perdu',
-    vedette: () => ou(chute) * 2,
     sons: [[60, 'pas'], [chute - 430, 'siffle']],
     echo: (v) => [[0, v === 'gagne' ? 'croque' : 'rate']],
     geste(g, x) {
@@ -503,7 +521,6 @@ const combien: Fabrique = (rng, _d, dur) => {
   return {
     mot: [dit('Combien ?', 'How many?'), dit('Combien de bleues ?', 'How many blue?'), dit('Combien de roses ?', 'How many pink?'), dit('Combien de vertes ?', 'How many green?')][teinte + 1],
     fin: 'perdu',
-    vedette: () => bx[choix.indexOf(n)] * 2,
     geste(g, x, y) {
       if (g !== 'bas' || y < 64) return;
       choisi = borne(Math.floor((x - 14) / 44), 0, 2);
@@ -540,7 +557,6 @@ const ordre: Fabrique = (rng, _d, dur) => {
   return {
     mot: rebours ? dit('À rebours !', 'Count down!') : dit('Dans l’ordre !', 'In order!'),
     fin: 'perdu',
-    vedette: () => p[n - 1][0] * 2,
     etape: () => fait,
     geste(g, x, y, t) {
       if (g !== 'bas') return;
@@ -576,7 +592,6 @@ const cles: Fabrique = (rng) => {
   return {
     mot: dit('La bonne clé !', 'The right key!'),
     fin: 'perdu',
-    vedette: () => 54 + bonne * 106,
     echo: (v) => (v === 'gagne' ? [[110, 'serrure']] : []),
     geste(g, x, y) {
       if (g !== 'bas' || y < 60) return;
@@ -614,7 +629,6 @@ const buee: Fabrique = (rng, _d, dur) => {
   return {
     mot: dit('Essuyez !', 'Wipe it!'),
     fin: 'perdu',
-    renard: true,
     geste(g, x, y) {
       if (g === 'haut') return void (avant = null);
       const [a, b] = avant ?? [x, y];
@@ -770,7 +784,6 @@ const the: Fabrique = (rng, d) => {
   return {
     mot: dit('Maintenez pour remplir !', 'Hold to fill!'),
     fin: 'perdu',
-    vedette: () => 224,
     // le verre qui se remplit chante de plus en plus haut
     continu: (t) => (verse >= 0 ? ['verse', 1 + niveau(t) * 1.1] : null),
     echo: (v) => (v === 'gagne' ? [[0, 'tinte']] : [[0, 'plouf']]),
@@ -937,7 +950,6 @@ const gobelets: Fabrique = (rng, d, dur) => {
   return {
     mot: dit('Où est la gemme ?', 'Find the gem!'),
     fin: 'perdu',
-    vedette: () => col[bon],
     sons: [[t0 * 0.8, 'cran'], ...echanges.map((_, k): [number, BruitJeu] => [t0 + k * pas1, 'gobelet'])],
     echo: (v) => (v === 'gagne' ? [[60, 'tinte']] : []),
     geste(g, x, _y, t) {
@@ -1043,7 +1055,6 @@ const tente: Fabrique = (rng, _d, dur) => {
   return {
     mot: ferme ? dit('Fermez !', 'Zip it up!') : dit('Ouvrez !', 'Unzip it!'),
     fin: 'perdu',
-    renard: !ferme, // la tente fermée, il est dehors
     geste(g, a, b) {
       if (g === 'haut') return void (tenue = false);
       if (g === 'bas') tenue = pres(a, b, 80, y + 6, 24);
@@ -1149,7 +1160,6 @@ const ombres: Fabrique = (rng) => {
   return {
     mot: dit('Son ombre !', 'Its shadow!'),
     fin: 'perdu',
-    vedette: () => 54 + bon * 106,
     geste(g, x, y) {
       if (g !== 'bas' || y < 52) return;
       choisi = borne(Math.floor((x / L) * 3), 0, 2);

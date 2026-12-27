@@ -5,7 +5,7 @@ import { ENCRE } from '../lib/matiere';
 import { airEpreuve, joueEpreuve } from '../lib/son';
 import { finale, lancement, phrase, verdict as jingle } from './rafale/air';
 import { HP, LP } from './rafale/decors';
-import { brancheBruits, genRafale, H, L, LANCEMENT_C, regleAmbiance, salut, VERDICT_C, type Geste, type Issue } from './rafale/microjeux';
+import { brancheBruits, genRafale, H, L, LANCEMENT_C, regleAmbiance, VERDICT_C, type Geste, type Issue } from './rafale/microjeux';
 import type { GameProps } from './types';
 
 /**
@@ -81,7 +81,6 @@ export default function Rafale({ rng, difficile, onAdjust, onDone }: GameProps) 
       const fini = phase === 'verdict' || phase === 'fin';
       regleAmbiance(performance.now() - naissance);
       micro.dessine(c, t, fini ? ecoule : -1, issue);
-      if (fini && !micro.renard) salut(c, ecoule, issue!, micro.vedette?.());
       if (phase === 'consigne') iris(c, ecoule / IRIS_MS);
       if (phase === 'verdict') iris(c, (croche * VERDICT_C - ecoule) / IRIS_MS);
       // les bruits prévus à cette heure, puis ce qui bruit sans cesse
