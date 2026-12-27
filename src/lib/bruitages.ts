@@ -206,6 +206,17 @@ export const BRUITS_JEU = {
     sonne(c, s, { onde: 'carree', f: 150 * v, vers: 330 * v, t, duree: 0.13, vol: 0.026, fin: 0.01 });
     sonne(c, s, { onde: 'sine', f: 170, vers: 80, t: t + 0.15, duree: 0.035, vol: 0.11, attaque: 0.002, fin: 0.015 });
   },
+
+  /* Rafale : un gong bref à chaque mot d'ordre, un claquement à chaque geste */
+  gong: (c, s, t) => {
+    choc(c, s, t, 392, 1.5, 0.07, 0.05);
+    choc(c, s, t + 0.09, 587, 1.5, 0.055, 0.05);
+  },
+  tape: (c, s, t) => {
+    const v = varie(0.06);
+    choc(c, s, t, 640 * v, 2.2, 0.055, 0.012);
+    frappe(c, s, t, { type: 'bandpass', f: 1800 * v, duree: 0.016, vol: 0.06 });
+  },
 } satisfies Record<string, Recette>;
 
 export type BruitJeu = keyof typeof BRUITS_JEU;
@@ -277,6 +288,8 @@ export function duGeste(jeu: string, geste: 'presse' | 'lache', el: Element, e: 
       return el.closest('.tempo-scene') ? 'tambour' : null;
     case 'ricochet':
       return el.closest('.ric-coup') ? 'file' : el.closest('.ric-robot') ? 'robot' : null;
+    case 'rafale':
+      return el.closest('.raf-scene') ? 'tape' : null;
     default:
       return null;
   }
@@ -305,6 +318,8 @@ export function duTexte(jeu: string, touche: string): Son {
       return valide ? 'fiche' : touche.length === 1 || efface ? 'bip' : null;
     case 'tempo':
       return touche === ' ' ? 'tambour' : null;
+    case 'rafale':
+      return touche === ' ' ? 'tape' : null;
     case 'ricochet':
       return FLECHES[touche] && document.querySelector(`.ric-coup[aria-label$="${FLECHES[touche]}"]`) ? 'file' : null;
     default:

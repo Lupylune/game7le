@@ -112,6 +112,7 @@ const jeux = [
   ['pokedle', '.pokedle-board'],
   ['tempo', '.tempo-scene'],
   ['ricochet', '.ric-plateau'],
+  ['rafale', '.raf-scene'],
 ];
 for (const [id, sel] of jeux) await check(`/entrainement/${id}`, sel, `Jeu : ${id}`);
 
@@ -120,7 +121,7 @@ for (const [id, sel] of jeux) await check(`/entrainement/${id}`, sel, `Jeu : ${i
 // semaine), et ce sont elles qui changent grille, taille et barème.
 const DURS = new Set([
   'lemot', 'croises', 'sudoku', 'reines', 'demineur', 'nonogramme',
-  'melimelo', 'chromal', 'dactylo', 'echecs', 'pokedle', 'tempo', 'ricochet',
+  'melimelo', 'chromal', 'dactylo', 'echecs', 'pokedle', 'tempo', 'ricochet', 'rafale',
 ]);
 for (const [id, sel] of jeux.filter(([id]) => DURS.has(id)))
   await check(`/entrainement/${id}?mode=difficile`, sel, `Jeu difficile : ${id}`);

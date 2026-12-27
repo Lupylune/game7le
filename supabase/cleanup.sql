@@ -34,12 +34,12 @@ where jsonb_typeof(r.lines) <> 'array'
      where l->>'id' = any (case when r.defi
        then array[
          'lemot', 'croises', 'sudoku', 'reines', 'demineur', 'nonogramme',
-         'melimelo', 'chromal', 'dactylo', 'echecs', 'pokedle', 'tempo', 'ricochet'
+         'melimelo', 'chromal', 'dactylo', 'echecs', 'pokedle', 'tempo', 'ricochet', 'rafale'
        ]
        else array[
          'lemot', 'croises', 'paire', 'sudoku', 'reines', 'demineur',
          'nonogramme', 'ratiole', 'melimelo', 'chromal', 'trace', 'dactylo',
-         'echecs', 'pokedle', 'atlas', 'tempo', 'ricochet'
+         'echecs', 'pokedle', 'atlas', 'tempo', 'ricochet', 'rafale'
        ] end)
    ) <> 7
    or exists (

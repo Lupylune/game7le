@@ -5,7 +5,7 @@ import IconePixel from './IconePixel';
 import { dit, EN } from '../lib/langue';
 
 /** Jeux où l'on lit des mots : filmés dans les deux langues. */
-const AVEC_TEXTE = new Set(['lemot', 'croises', 'melimelo', 'chromal', 'dactylo', 'pokedle', 'ratiole', 'atlas']);
+const AVEC_TEXTE = new Set(['lemot', 'croises', 'melimelo', 'chromal', 'dactylo', 'pokedle', 'ratiole', 'atlas', 'rafale']);
 const film = (id: string) => (EN && AVEC_TEXTE.has(id) ? `${id}-en` : id);
 
 const image = (nom: string) => `${import.meta.env.BASE_URL}apercus/${nom}.webp`;

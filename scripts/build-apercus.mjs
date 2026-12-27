@@ -23,6 +23,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import { build } from 'rolldown';
+import { resout } from './rafale-solution.mjs';
 
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const SORTIE = join(RACINE, 'public/apercus');
@@ -30,7 +31,7 @@ const SITE = 'http://localhost:4183';
 const [L, H] = [480, 360]; // l'image fixe, dans la page
 const NET = 2; // le film s'ouvre en grand : deux fois plus de points
 const LANGUE = process.env.LANGUE === 'en' ? 'en' : 'fr';
-const AVEC_TEXTE = ['lemot', 'croises', 'melimelo', 'chromal', 'dactylo', 'pokedle', 'ratiole', 'atlas'];
+const AVEC_TEXTE = ['lemot', 'croises', 'melimelo', 'chromal', 'dactylo', 'pokedle', 'ratiole', 'atlas', 'rafale'];
 const FOND = '#15222d';
 const TENUE_S = 1.8; // dernière image, avant de reprendre au début
 const tmp = mkdtempSync(join(tmpdir(), 'apercus-'));
@@ -56,6 +57,7 @@ export { generate as genSudoku } from ${de('games/Sudoku.tsx')};
 export { generate as genReines } from ${de('games/Reines.tsx')};
 export { generate as genNono } from ${de('games/Nonogramme.tsx')};
 export { genRicochet } from ${de('lib/ricochet.ts')};
+export { genRafale } from ${de('games/microjeux.tsx')};
 export { PUZZLES } from ${de('data/echecs.ts')};
 export { pokemons } from ${de('lib/pokemons.ts')};
 export * from ${de('games/Demineur.tsx')};
@@ -81,7 +83,7 @@ await build({
   ],
   output: { file: paquet, codeSplitting: false },
 });
-globalThis.window ??= globalThis;
+globalThis.window ??= Object.assign(new EventTarget(), { location: new URL('http://localhost/') });
 globalThis.document ??= {};
 globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 const S = await import(pathToFileURL(paquet));
@@ -426,6 +428,38 @@ const JEUX = {
         await va([b.x + b.width / 2, b.y + b.height / 2], 300);
         await page.mouse.click(...ici);
         await dort(480);
+      }
+    },
+  },
+  rafale: {
+    cadre: '.raf-scene',
+    fixe: 0.42,
+    // les plus parlants d'abord : la graine dont les premiers gestes sont variés
+    graine: () => {
+      const gen = (n) => () => S.genRafale(S.seededRng(`entrainement:rafale:${n}`));
+      for (let n = 1; ; n++) {
+        const mots = gen(n)().map((m) => m.micro.mot);
+        if (mots[0] !== 'Sautez !' || mots[1] !== 'Coupez !' || !mots.slice(2, 5).includes('Esquivez !')) continue;
+        return [n, gen(n)().map((_, i) => resout(gen(n), i, 700))];
+      }
+    },
+    async joue(parties) {
+      for (const [i, gestes] of parties.entries()) {
+        await page.waitForFunction(
+          (n) => document.querySelector('.raf-scene.jeu') && document.querySelector('.raf-compte').textContent.startsWith(`${n} `),
+          i + 1,
+        );
+        const t0 = performance.now();
+        const b = await page.locator('.raf-scene svg').boundingBox();
+        for (const [g, x, y, t] of gestes) {
+          const ou = [b.x + (x * b.width) / 160, b.y + (y * b.height) / 110];
+          const reste = () => t - (performance.now() - t0);
+          if (g === 'bas') await va(ou, Math.max(0, Math.min(300, reste() - 60)));
+          await dort(Math.max(0, reste()));
+          if (g === 'bas') await page.mouse.down();
+          else if (g === 'haut') await page.mouse.up();
+          else await page.mouse.move(...(ici = ou));
+        }
       }
     },
   },

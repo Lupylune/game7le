@@ -17,7 +17,7 @@ variantes corsées, identiques pour tout le monde du lundi au dimanche.
 
 1. [Le run quotidien](#le-run-quotidien)
 2. [Le défi difficile hebdomadaire](#le-défi-difficile-hebdomadaire)
-3. [Les 17 mini-jeux](#les-17-mini-jeux)
+3. [Les 18 mini-jeux](#les-18-mini-jeux)
 4. [Déterminisme du tirage](#déterminisme-du-tirage)
 5. [Pages](#pages)
 6. [Progression : profil, badges, statistiques](#progression--profil-badges-statistiques)
@@ -65,7 +65,7 @@ Exemples de variantes : Le Mot et Mélimélo en 8 lettres, Sudoku 9×9 à 28 ind
 Nonogramme 15×15, Croisés en vocabulaire rare, Dactylo sur 24 mots, Échecs en mats plus cotés,
 Pokédle toutes générations en 12 essais, Ricochet en solutions de 8 à 9 coups.
 
-## Les 17 mini-jeux
+## Les 18 mini-jeux
 
 | # | Jeu | Type | Génération / source | Défi difficile |
 |---|-----|------|---------------------|----------------|
@@ -86,6 +86,7 @@ Pokédle toutes générations en 12 essais, Ricochet en solutions de 8 à 9 coup
 | 15 | Atlas | panorama 360° + carte, à la GeoGuessr | pool de grandes villes + Mapillary, cibles pré-résolues au build, repli en photo fixe (seule épreuve à exiger le réseau) | — |
 | 16 | Tempo | reproduire 5 durées de mémoire | durées tirées au sort, restitution par appui maintenu | sorti du pool le 2026-09-14 |
 | 17 | Ricochet | Ricochet Robots 16×16 | plateau physique transcrit (12 quadrants), BFS complet, solution optimale de 6 à 8 coups | 8 à 9 coups |
+| 18 | Rafale | dix micro-jeux de 3 s à la chaîne, quatre vies | 17 micro-jeux maison (attraper, couper, sauter…), dix tirés par jour, rythme qui monte | 15 micro-jeux, plus rapides |
 
 Les jeux à solution cachée proposent un bouton **« Vérifier »** (les cases fausses clignotent en
 rouge ~2 s, +5 s) plutôt qu'un bouton qui révèle la réponse — Sudoku, Paire, Nonogramme, Croisés,

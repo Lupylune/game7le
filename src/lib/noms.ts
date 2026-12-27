@@ -24,6 +24,7 @@ const JEUX: Record<string, [fr: string, en: string]> = {
   atlas: ['Atlas', 'Atlas'],
   tempo: ['Tempo', 'Tempo'],
   ricochet: ['Ricochet', 'Ricochet'],
+  rafale: ['Rafale', 'Rapid Fire'],
 };
 export const nomJeu = (id: string, secours = id): string => JEUX[id]?.[EN ? 1 : 0] ?? secours;
 
@@ -66,6 +67,8 @@ const REGLES: [RegExp, (...m: string[]) => string][] = [
   [/^mat trouvé$/, () => 'checkmate found'],
   [/^(\d+) coupes · écart moyen ([\d.,]+) pts$/, (n, p) => `${n} cuts · average gap ${p} pts`],
   [/^précision ([\d.,]+) %$/, (p) => `${p}% accuracy`],
+  [/^(\d+) micro-jeux réussis sur (\d+)$/, (n, t) => `${n} of ${t} micro-games cleared`],
+  [/^éliminé au micro-jeu (\d+)$/, (n) => `out at micro-game ${n}`],
   [/^carte indisponible$/, () => 'map unavailable'],
   [/^(.+) \((.+)\) — à (.+)$/, (v, p, km) => `${nomLieu(v)} (${nomLieu(p)}) — ${km.replace(/(\d)\s(?=\d{3})/g, '$1,')} away`],
   [/^(.+) à l’optimum, avec de l’aide$/, (q) => `${quoi(q)} in the fewest moves, with help`],

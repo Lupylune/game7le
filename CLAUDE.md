@@ -5,13 +5,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project
 
 Game7le — an unofficial French adaptation of [gauntle.com](https://gauntle.com): a daily challenge
-of **7 mini-games drawn at random each day out of a pool of 16**, chained under a single stopwatch.
+of **7 mini-games drawn at random each day out of a pool of 17**, chained under a single stopwatch.
 The draw and puzzles are identical for every player on a given day (seeded PRNG, no required
 backend). Bonuses reduce total time, penalties add to it; the goal is to finish the run as fast as
 possible.
 
 There is also a **weekly hard challenge** (`/defi`, « défi difficile ») : 7 games drawn from a
-dated pool (`poolDefi()`, 11 games — Paire, Ratiole, Trace, Chromal and Atlas have no `defi`
+dated pool (`poolDefi()`, 12 games from 2027-01-04 — Paire, Ratiole, Trace, Chromal and Atlas have no `defi`
 window; Tempo was in it from Monday 2026-08-10 to Monday 2026-09-14 exclusive, where Ricochet
 replaces it — and left the daily draw too on 2026-09-16), played in harder variants
 via the `difficile` game prop. It is identified by the **Monday of the
@@ -440,7 +440,7 @@ and rejects malformed or implausible payloads with an exception (swallowed by th
 fields (strings only: the site renders them), a total no shorter than its lines add up to, per-game
 floor and maximum bonus (`v_bornes`: update it whenever a game's bonus grows, or its best runs are lost),
 and `flawless` recomputed server-side from the lines (the client flag can only remove it).
-The 17 game ids — and the 12 ever eligible to the hard pool when `p_defi` — are hardcoded in the
+The 18 game ids — and the 13 ever eligible to the hard pool when `p_defi` — are hardcoded in the
 function; they are the whole catalogue, not a dated pool ; the day's draw itself is recomputed in SQL (`tirage()`, a port of `rng.ts` with its own copy of `JEUX`'s ids and
 windows) and a run of other games is refused: **any change to `JEUX` means rerunning `schema.sql` before the change
 takes effect, or every run is lost** — `node scripts/tirage.mjs` compares the two), so keep them in sync with `src/games/index.ts` `JEUX` (adding every
@@ -592,6 +592,17 @@ five-move batch on the challenge against 30 s and three daily, so a surplus spre
 doesn't make the reward unreachable by the second one. « Recommencer » restores the start of the
 **current leg**, never the épreuve's — won targets are not replayed — and the surplus still survives
 it.
+
+### Rafale (`src/games/Rafale.tsx`, `microjeux.tsx`)
+
+WarioWare's gameplay with our own art: ten micro-games in a row (fifteen on the challenge), each one order and at most
+three seconds (3 / 2.6 / 2.2 s, then 2.7 / 2.2 / 1.8), four lives, +5 s per miss, −20 s (−30) for reaching the end, +30 s
+when out. Daily from 2026-12-29, weekly from Monday 2027-01-04. `genRafale()` shuffles `TOUS` and builds each micro-game before play: **adding,
+removing or reordering one rewrites past draws**. A `Micro` is a small state machine in a 160×110 scene: `geste()` gets
+every gesture in scene coordinates (drawings take no pointer events, the recorder always sees the same target), `pas(t)`
+returns what time alone decides *with the exact instant it happened*, never the frame that noticed it. That, chaining
+phases on planned instants, reading drags at the recorder's pace and positions to the thousandth, is what makes a replay
+end the same. `scripts/rafale-solution.mjs` finds winning gestures for any draw by trial (used to film the preview).
 
 ### Atlas and the third-party imagery (`src/lib/geo.ts`)
 

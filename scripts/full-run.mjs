@@ -100,6 +100,8 @@ const actions = {
   Atlas: () => skip(60),
   Tempo: tempo,
   Ricochet: () => skip(60),
+  // sans rien faire : éliminé au quatrième raté
+  Rafale: () => forward(50_000),
 };
 
 for (let step = 0; step < 7; step++) {

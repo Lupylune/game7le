@@ -27,7 +27,7 @@ import { dit } from '../lib/langue';
  */
 
 /** Jeux sans solution affichable (voir ci-dessus) — en phase avec `solutionDe`. */
-const SANS_SOLUTION = new Set(['chromal', 'trace', 'ratiole', 'dactylo', 'tempo', 'demineur']);
+const SANS_SOLUTION = new Set(['chromal', 'trace', 'ratiole', 'dactylo', 'tempo', 'demineur', 'rafale']);
 
 const norm = (w: string) => w.split('').sort().join('');
 

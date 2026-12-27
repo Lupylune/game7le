@@ -405,7 +405,8 @@ declare
     ["pokedle", "2026-07-01", null, "2026-07-13", null],
     ["atlas", "2026-07-01", null, null, null],
     ["tempo", "2026-08-04", "2026-09-16", "2026-08-10", "2026-09-14"],
-    ["ricochet", "2026-09-10", null, "2026-09-14", null]
+    ["ricochet", "2026-09-10", null, "2026-09-14", null],
+    ["rafale", "2026-12-29", null, "2027-01-04", null]
   ]';
   v_graine text := 'game7le:' || case when p_defi then 'defi:' else '' end
     || to_char(p_date, 'YYYY-MM-DD') || ':selection';
@@ -467,17 +468,17 @@ set search_path = public
 as $$
 declare
   v_aujourdhui date := (now() at time zone 'Europe/Paris')::date;
-  -- Les 17 ids du pool de jeux (src/games/index.ts) — à tenir en phase.
+  -- Les 18 ids du pool de jeux (src/games/index.ts) — à tenir en phase.
   v_ids constant text[] := array[
     'lemot', 'croises', 'paire', 'sudoku', 'reines', 'demineur', 'nonogramme',
     'ratiole', 'melimelo', 'chromal', 'trace', 'dactylo', 'echecs', 'pokedle', 'atlas',
-    'tempo', 'ricochet'
+    'tempo', 'ricochet', 'rafale'
   ];
   -- Pool du défi hebdomadaire difficile : sans paire, ratiole, trace, chromal ni atlas
   -- (src/games/index.ts, JEUX_DEFI) — à tenir en phase.
   v_ids_defi constant text[] := array[
     'lemot', 'croises', 'sudoku', 'reines', 'demineur', 'nonogramme',
-    'melimelo', 'dactylo', 'echecs', 'pokedle', 'tempo', 'ricochet'
+    'melimelo', 'dactylo', 'echecs', 'pokedle', 'tempo', 'ricochet', 'rafale'
   ];
   v_pool text[];
   v_ligne jsonb;
@@ -493,7 +494,8 @@ declare
     "reines": [1, 5], "demineur": [12, 30], "nonogramme": [8, 10],
     "ratiole": [3, 21], "melimelo": [2, 8], "chromal": [2, 15],
     "trace": [1, 40], "dactylo": [3, 15], "echecs": [1, 29],
-    "pokedle": [1, 15], "atlas": [2, 35], "tempo": [8, 30], "ricochet": [3, 50]
+    "pokedle": [1, 15], "atlas": [2, 35], "tempo": [8, 30], "ricochet": [3, 50],
+    "rafale": [7, 30]
   }';
   v_somme_adj numeric := 0;
   v_joues text[];

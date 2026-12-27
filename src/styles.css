@@ -6966,3 +6966,136 @@ body:has(.run-header) .version-perimee {
     display: none;
   }
 }
+
+/* ===== Rafale : une scène de 160×110 pixels, sa mèche et ses vies ===== */
+.raf {
+  --raf-l: max(280px, min(var(--jeu-l), 760px, (var(--jeu-h) - 92px) * 1.4545));
+  gap: 14px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.raf-tete {
+  width: var(--raf-l);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-plateau);
+  font-size: 0.85rem;
+  text-shadow: 0 2px 0 var(--encre);
+}
+.raf-vies {
+  display: flex;
+  gap: 4px;
+  font-size: 1.7rem;
+  line-height: 0;
+}
+.raf-vies .eteinte {
+  filter: grayscale(1) brightness(0.45);
+}
+.raf-scene {
+  position: relative;
+  width: var(--raf-l);
+  outline: 3px solid var(--encre);
+  outline-offset: -3px;
+  box-shadow: var(--cadre);
+  overflow: clip;
+  overflow-clip-margin: 14px;
+}
+.raf-scene svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+  cursor: pointer;
+}
+.raf-scene svg > g {
+  pointer-events: none;
+}
+.raf-mot,
+.raf-verdict {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  pointer-events: none;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+  color: #fffbe8;
+  text-shadow: 3px 3px 0 var(--encre), -2px 0 0 var(--encre), 0 -2px 0 var(--encre), 2px 0 0 var(--encre), 0 2px 0 var(--encre);
+}
+.raf-mot {
+  background: #0c121a99;
+}
+.raf-mot strong {
+  font-size: calc(var(--raf-l) * 0.115);
+  animation: raf-frappe 0.18s steps(4) both;
+}
+.raf-mot small {
+  font-size: calc(var(--raf-l) * 0.05);
+  color: #ffd166;
+}
+.raf-verdict {
+  font-size: calc(var(--raf-l) * 0.1);
+  animation: raf-frappe 0.14s steps(3) both;
+}
+.raf-scene.gagne .raf-verdict {
+  color: #b9ee94;
+}
+.raf-scene.perdu .raf-verdict {
+  color: #ff9d8f;
+}
+.raf-scene.perdu.verdict svg {
+  animation: raf-secousse 0.24s steps(4);
+}
+@keyframes raf-frappe {
+  from {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+@keyframes raf-secousse {
+  25% {
+    transform: translateX(-1.5%);
+  }
+  75% {
+    transform: translateX(1.5%);
+  }
+}
+/* La mèche se consume vers la gauche, l'étincelle au bout */
+.raf-meche {
+  width: var(--raf-l);
+  height: 12px;
+  background: var(--creux);
+  outline: 3px solid var(--encre);
+  margin-top: var(--c);
+}
+.raf-meche span {
+  position: relative;
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, #e0bd80 0 8px, #b98d52 8px 12px);
+}
+.raf-meche span::after {
+  content: '';
+  position: absolute;
+  right: -7px;
+  top: -3px;
+  width: 14px;
+  height: 18px;
+  background: #ffd166;
+  box-shadow: inset 0 0 0 4px #e8703a;
+}
+.raf-meche.presse span {
+  background: repeating-linear-gradient(90deg, #ee7a5a 0 8px, #c04a3c 8px 12px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .raf-mot strong,
+  .raf-verdict,
+  .raf-scene.perdu.verdict svg {
+    animation: none;
+  }
+}

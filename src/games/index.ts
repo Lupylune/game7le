@@ -18,6 +18,7 @@ import Pokedle from './Pokedle';
 import Atlas from './Atlas';
 import Tempo from './Tempo';
 import Ricochet from './Ricochet';
+import Rafale from './Rafale';
 import { dit } from '../lib/langue';
 
 /**
@@ -399,6 +400,31 @@ export const JEUX: GameDef[] = [
     tirage: { depuis: '2026-09-10' },
     defi: { depuis: '2026-09-14' },
     Component: Ricochet,
+  },
+  {
+    id: 'rafale',
+    nom: nomJeu('rafale'),
+    regles:
+      dit('Dix micro-jeux à la chaîne, trois secondes au plus pour chacun : lisez le mot d’ordre, agissez. Quatre ratés et c’est fini.', 'Ten micro-games in a row, three seconds at most for each: read the order, act. Four misses and you are out.'),
+    reglesDifficile:
+      dit('Quinze micro-jeux à la chaîne, plus rapides et plus durs : lisez le mot d’ordre, agissez. Quatre ratés et c’est fini.', 'Fifteen micro-games in a row, faster and harder: read the order, act. Four misses and you are out.'),
+    aide: [
+      dit('Tout se joue au clic ou au doigt : toucher, glisser, frotter.', 'Everything is played by click or touch: tap, drag, rub.'),
+      dit('La mèche montre le temps qu’il reste ; elle brûle de plus en plus vite.', 'The fuse shows the time left; it burns faster and faster.'),
+      dit('Un micro-jeu réussi enchaîne aussitôt sur le suivant.', 'Clearing a micro-game moves straight on to the next.'),
+      dit('Quand il n’y a qu’à taper, la barre d’espace marche aussi.', 'When a simple tap is enough, the space bar works too.'),
+    ],
+    enBref: [dit('10 micro-jeux', '10 micro-games'), dit('15, plus rapides', '15, faster')],
+    scoring: [
+      [dit('Arrivé au bout', 'Made it to the end'), -20, dit('−30 s au défi', '−30 s in the challenge')],
+      [dit('Micro-jeu raté', 'Missed micro-game'), 5],
+      [dit('Éliminé au 4e raté', 'Out on the 4th miss'), 30],
+    ],
+    skip: null, // se termine tout seul, en moins d'une minute
+    tirage: { depuis: '2026-12-29' },
+    defi: { depuis: '2027-01-04' },
+    tempsReel: true,
+    Component: Rafale,
   },
 ];
 

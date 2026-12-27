@@ -13,7 +13,7 @@ import { dit } from '../lib/langue';
  * marque la version comme vue (mémorisée en localStorage). Bumper `VERSION`
  * réaffiche la pastille après l'ajout d'autres nouveautés.
  */
-const VERSION = 'champion-atlas-badges-pokedle-stats-ricochet-vestiaire-salon-direct-illimite-anglais';
+const VERSION = 'champion-atlas-badges-pokedle-stats-ricochet-vestiaire-salon-direct-illimite-anglais-rafale';
 const CLE = 'game7le:nouveautes-vues';
 
 function dejaVu(): boolean {
@@ -83,6 +83,17 @@ export default function Nouveautes() {
               </button>
             </div>
             <div className="nouveautes-liste">
+              <Link to="/entrainement/rafale" className="nouveaute-item" onClick={() => setOuvert(false)}>
+                <span className="nouveaute-ico">
+                  <GameIcon id="rafale" size={26} />
+                </span>
+                <span className="nouveaute-txt">
+                  <strong>{dit('Rafale', 'Rapid Fire')}</strong>
+                  <span className="muted">
+                    {dit('Un nouveau mini-jeu : des micro-jeux à la chaîne, trois secondes au plus pour chacun, et ça accélère.', 'A new mini-game: micro-games in a row, three seconds at most for each, and it keeps speeding up.')}
+                  </span>
+                </span>
+              </Link>
               <Link to="/parametres" className="nouveaute-item" onClick={() => setOuvert(false)}>
                 <span className="nouveaute-ico" style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem' }} aria-hidden>
                   EN
