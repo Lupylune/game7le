@@ -4,7 +4,7 @@
  */
 import type { BruitJeu } from '../../lib/bruitages';
 import { LOOK_DEFAUT, planche } from '../../lib/compagnon';
-import { AXE, SEMELLE, type Pose } from '../../lib/grille';
+import { AXE, BATTEMENT, FOULEE, RECUL, SEMELLE, type Pose } from '../../lib/grille';
 import { ENCRE } from '../../lib/matiere';
 import type { RNG } from '../../lib/rng';
 import { SOLP } from './decors';
@@ -106,11 +106,11 @@ export const rebond = (v: number) => (v >= 1 ? 1 : v <= 0 ? 0 : 1 + 2.7 * (v - 1
 /** Le renard, pattes posées en (x, y) */
 export function renard(c: Ctx, p: Pose, x: number, y: number, saut = 0) {
   ombreSol(c, x, y, saut ? 20 : 26, saut ? 0.25 : 0.4);
-  c.drawImage(planche(p, LOOK_DEFAUT), Math.round(x - AXE), Math.round(y - SEMELLE - saut));
+  c.drawImage(planche(p, LOOK_DEFAUT), Math.round(x - AXE - RECUL), Math.round(y - SEMELLE - saut));
 }
-export const court = (t: number): Pose => ({ type: 'court', f: Math.floor(t / 70) % 8 });
-export const APLATI: Pose = { type: 'aplati', f: 0 };
-export const assis = (regard: 'ouvert' | 'rit' | 'surpris', t = 0): Pose => ({ type: 'couche', tete: 1, regard, queue: Math.floor(t / 160) % 12, souffle: Math.floor(t / 500) % 2, oreille: false });
+export const court = (t: number): Pose => ({ type: 'court', f: Math.floor(t / 42) % FOULEE, a: 1 });
+export const APLATI: Pose = { type: 'pose', tete: 0, regard: 'pleure', queue: 6, souffle: 0, oreille: false };
+export const assis = (regard: 'ouvert' | 'rit', t = 0): Pose => ({ type: 'pose', tete: 1, regard, queue: Math.floor(t / 80) % BATTEMENT, souffle: Math.round((1 - Math.cos(t / 400)) * 2) / 4, oreille: false });
 /** La chaussée, où passent les pattes */
 export const PIED = SOLP + 9;
 

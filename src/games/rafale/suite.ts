@@ -2,6 +2,7 @@
 import type { BruitJeu } from '../../lib/bruitages';
 import { LOOK_DEFAUT, planche, type Look } from '../../lib/compagnon';
 import { dit } from '../../lib/langue';
+import { AXE, BATTEMENT, RECUL } from '../../lib/grille';
 import { ENCRE } from '../../lib/matiere';
 import { pick, shuffle } from '../../lib/rng';
 import { decor, HP, LP, lueur, poseDecor } from './decors';
@@ -350,10 +351,10 @@ const quiEst: Fabrique = (rng, _d, dur) => {
         px(c, juste ? '#519a4c' : i === choisi ? '#a82c35' : '#965730', x - 45, y - 2, 90, 10);
         px(c, juste ? '#c8e68a' : i === choisi ? '#f17c5c' : '#dea763', x - 45, y - 2, 90, 2);
         const saute = juste ? Math.abs(Math.sin(u / 90)) * 11 : 0;
-        const regard = juste ? 'rit' : i === choisi ? 'surpris' : Math.floor(amb / 160 + i * 7) % 19 === 0 ? 'ferme' : 'ouvert';
-        const s = planche({ type: 'couche', tete: 1, regard, queue: Math.floor(amb / 170 + i * 3) % 12, souffle: Math.floor(amb / 480 + i) % 2, oreille: Math.floor(amb / 140 + i * 5) % 23 < 2 }, { ...LOOK_DEFAUT, compagnon: nom, tenue: 'aucune' });
+        const regard = juste ? 'rit' : i === choisi ? 'serre' : Math.floor(amb / 160 + i * 7) % 19 === 0 ? 'ferme' : 'ouvert';
+        const s = planche({ type: 'pose', tete: 1, regard, queue: Math.floor(amb / 85 + i * 5) % BATTEMENT, souffle: Math.round((1 - Math.cos(amb / 400 + i)) * 2) / 4, oreille: Math.floor(amb / 140 + i * 5) % 23 < 2 }, { ...LOOK_DEFAUT, compagnon: nom, tenue: 'aucune' });
         ombreSol(c, x, y, 28, 0.4);
-        c.drawImage(s, Math.round(x - 44 + (i === choisi && !juste ? secoue(u) : 0)), Math.round(y - 79 - saute));
+        c.drawImage(s, Math.round(x - AXE - RECUL + (i === choisi && !juste ? secoue(u) : 0)), Math.round(y - 79 - saute));
       }
       if (issue === 'gagne') gerbe(c, place(bon)[0], place(bon)[1] - 40, u);
     },

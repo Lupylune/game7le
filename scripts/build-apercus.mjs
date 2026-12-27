@@ -85,7 +85,7 @@ await build({
 });
 globalThis.window ??= Object.assign(new EventTarget(), { location: new URL('http://localhost/') });
 globalThis.document ??= {};
-globalThis.localStorage ??= { getItem: () => null, setItem() {} };
+globalThis.localStorage ??= { getItem: (k) => (k === 'game7le:langue' ? 'fr' : null), setItem() {} }; // consignes de Rafale : lues en français
 const S = await import(pathToFileURL(paquet));
 await S.chargeMots(LANGUE);
 const M = { ...S.mots(LANGUE), POKEMONS: S.pokemons(false, LANGUE) };

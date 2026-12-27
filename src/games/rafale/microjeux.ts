@@ -192,7 +192,7 @@ const esquive: Fabrique = (rng, d) => {
       const x = 2 * (col[bouge.de] + (col[place] - col[bouge.de]) * e);
       const tt = t + Math.max(0, u);
       poseDecor(c, 'braise/nuit', amb);
-      renard(c, issue === 'perdu' ? APLATI : e < 1 ? court(t) : assis(u >= 0 ? 'rit' : 'surpris', amb), x, PIED, u >= 0 && issue === 'gagne' ? Math.abs(Math.sin(u / 95)) * 10 : 0);
+      renard(c, issue === 'perdu' ? APLATI : e < 1 ? court(t) : assis(u >= 0 ? 'rit' : 'ouvert', amb), x, PIED, u >= 0 && issue === 'gagne' ? Math.abs(Math.sin(u / 95)) * 10 : 0);
       for (const [i, v] of vagues.entries())
         for (const [k, a] of col.entries()) {
           if (k === v.sur) continue;
@@ -266,7 +266,7 @@ const saut: Fabrique = (rng, d, dur) => {
         ombreSol(c, x, PIED + 2, 18);
         pose(c, O.buche(((Math.floor((k - tt) / 45) % 12) + 12) % 12), x, PIED - 16);
       }
-      renard(c, issue === 'perdu' ? APLATI : court(haut ? 140 : amb), X, PIED, issue === 'perdu' ? 0 : haut);
+      renard(c, issue === 'perdu' ? APLATI : court(haut ? 0 : amb), X, PIED, issue === 'perdu' ? 0 : haut);
       poussiere(c, X - 8, PIED + 1, haut || issue === 'perdu' ? -1 : tt - depart - EN_AIR, 24, '#fff4f8');
       if (issue === 'perdu') poussiere(c, X + 20, PIED, u, 34, '#fff4f8');
       if (!haut && issue !== 'perdu') for (let i = 0; i < 4; i++) px(c, '#fff4f8', X - 34 - i * 7 - ((amb / 14 + i * 5) % 9), PIED - 1 - ((i * 3) % 5), 4 - i / 2, 3);
@@ -645,7 +645,7 @@ const buee: Fabrique = (rng, _d, dur) => {
     },
     dessine(c, _t, u, issue) {
       poseDecor(c, 'givre/jour', amb);
-      renard(c, assis(issue === 'gagne' ? 'rit' : 'surpris', amb), x0, PIED, issue === 'gagne' ? Math.abs(Math.sin(u / 95)) * 10 : 0);
+      renard(c, assis(issue === 'gagne' ? 'rit' : 'ouvert', amb), x0, PIED, issue === 'gagne' ? Math.abs(Math.sin(u / 95)) * 10 : 0);
       if (!voile) {
         voile = document.createElement('canvas');
         [voile.width, voile.height] = [LP, HP];
