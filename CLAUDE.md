@@ -377,12 +377,15 @@ Place backgrounds can be very bright: text over them needs a panel (`.run-header
 buttons, mono for reading. Pixelify Sans' own digits are ambiguous (5/S, 2/8), so `--font-display`
 takes its digits from Silkscreen, loaded with `text=0123456789`.
 
-### Sound (`src/lib/son.ts`, `bruitages.ts`, `synthe.ts`)
+### Sound (`src/lib/son.ts`, `orchestre.ts`, `bruitages.ts`, `synthe.ts`)
 
 Music and effects are synthesized with Web Audio — no audio files, everything original. `MORCEAUX`
 holds one tune per place, in journey order, as text (one token per eighth note; the bar length is
 `arpege.length`, and `basse`, `rythme` and every bar of `chant` must match it), scheduled 350 ms
-ahead. `ambianceLieu(place, jeu)` picks the tune, lowers it during an épreuve, and silences it for
+ahead. An entry can also be an `Arrangement` (`orchestre.ts`, so far the lake): sections with several voices
+written `note:sixteenths`, chords, bass and drums derived from the `grille`, its own instruments and reverb. Keep
+an eye on its cost (some 10 % of a core) and on the lead staying above the bass: measure, don't guess.
+`ambianceLieu(place, jeu)` picks the tune, lowers it during an épreuve, and silences it for
 Tempo, where a beat would give durations away. Each game has its own
 material (`bruitages.ts`: earth, wood, chalk, glass…): `duGeste()` / `duTexte()` map a pointer
 gesture or a key to a sound from the DOM *before* the game handles it, so a new game needs a recipe

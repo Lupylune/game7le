@@ -10,6 +10,7 @@
  * n'est créé qu'à ce moment-là (`brancheSon`, appelé par le Layout).
  */
 import { BRUITS_JEU, duGeste, duTexte, grainDuTrait, type BruitJeu } from './bruitages';
+import { dirige, LAC, monteSalle, type Arrangement } from './orchestre';
 import { EV_SETTINGS, loadSettings } from './storage';
 import { frappe, frequence, sonne } from './synthe';
 
@@ -39,22 +40,9 @@ interface Morceau {
 }
 
 /** Un air par lieu, dans l'ordre du voyage. */
-export const MORCEAUX: Morceau[] = [
-  // Le lac du départ : une ballade au bord de l'eau, en fa majeur
-  {
-    bpm: 88,
-    accords: ['F3 A3 C4 E4', 'D3 A3 C4 F4', 'Bb2 F3 A3 D4', 'C3 G3 Bb3 E4', 'F3 A3 C4 E4', 'A2 G3 C4 E4', 'Bb2 F3 A3 D4', 'C3 G3 C4 E4', 'D3 A3 C4 F4', 'A2 G3 C4 E4', 'Bb2 F3 A3 D4', 'F3 A3 C4 F4', 'G2 F3 Bb3 D4', 'A2 G3 C4 E4', 'Bb2 F3 A3 D4', 'C3 G3 Bb3 E4'],
-    arpege: '0123.321',
-    basse: '1...5...',
-    chant: `
-      A4 - C5 - F5 - E5 C5 | D5 - - - A4 - . . | Bb4 - D5 - F5 - D5 - | E5 - - C5 G4 - . . |
-      A4 - C5 - F5 - G5 E5 | C5 - - - G4 - A4 - | Bb4 - A4 - F4 - D4 - | G4 - - - - . . . |
-      F5 - - E5 D5 - C5 - | E5 - - D5 C5 - G4 - | D5 - - C5 Bb4 - A4 - | C5 - - - A4 - . . |
-      Bb4 - C5 - D5 - F5 - | E5 - D5 - C5 - A4 - | Bb4 - - A4 F4 - G4 - | E4 - G4 - C5 - . .`,
-    rythme: 'h...h...',
-    volArpege: 0.05,
-    volChant: 0.085,
-  },
+export const MORCEAUX: (Morceau | Arrangement)[] = [
+  // Le lac du départ : arrangé pour un petit orchestre (`orchestre.ts`)
+  LAC,
   // La forêt aux lucioles : flûte et sous-bois, mode de mi dorien
   {
     bpm: 80,
@@ -265,6 +253,9 @@ interface Console {
   general: GainNode;
   bruits: GainNode;
   musique: GainNode;
+  /** Les airs arrangés, chacun dans sa salle, sans passer par le filtre et l'écho des autres */
+  orchestre: GainNode;
+  salles: Map<Arrangement, GainNode>;
 }
 let consoleSon: Console | null = null;
 
@@ -304,15 +295,16 @@ function avance() {
   // onglet resté en veille : on repart d'ici au lieu de rattraper le retard
   if (piste.prochain < ctx.currentTime) piste.prochain = ctx.currentTime + 0.05;
   while (piste.prochain < ctx.currentTime + AVANCE_S) {
-    programme(ctx, piste.gain, m, piste.pas++, piste.prochain);
-    piste.prochain += 30 / m.bpm;
+    if ('parties' in m) dirige(ctx, piste.gain, m, piste.pas++, piste.prochain);
+    else programme(ctx, piste.gain, m, piste.pas++, piste.prochain);
+    piste.prochain += ('parties' in m ? 15 : 30) / m.bpm;
   }
 }
 
 /** Accorde ce qui joue au lieu, à l'épreuve et aux réglages, en fondu enchaîné. */
 function accorde() {
   if (!consoleSon) return;
-  const { ctx, general, bruits, musique } = consoleSon;
+  const { ctx, general, bruits, musique, orchestre, salles } = consoleSon;
   const s = loadSettings();
   const t = ctx.currentTime;
   // au carré : l'oreille entend le volume en logarithme
@@ -320,7 +312,7 @@ function accorde() {
   bruits.gain.setTargetAtTime(s.son && s.bruitages ? 1 : 0, t, 0.02);
   const nom = s.son && s.musique ? lieu : -1;
   // pendant une épreuve l'air passe au second plan : on réfléchit par-dessus
-  musique.gain.setTargetAtTime(epreuve ? 0.6 : 1, t, 0.4);
+  for (const m of [musique, orchestre]) m.gain.setTargetAtTime(epreuve ? 0.6 : 1, t, 0.4);
   if (piste?.nom === nom) return;
   if (piste) {
     const ancien = piste.gain;
@@ -330,7 +322,11 @@ function accorde() {
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0, t);
   gain.gain.setTargetAtTime(1, t, FONDU_S / 3);
-  gain.connect(musique);
+  const m = MORCEAUX[nom];
+  if (m && 'parties' in m) {
+    if (!salles.has(m)) salles.set(m, monteSalle(ctx, orchestre, m.bpm));
+    gain.connect(salles.get(m)!);
+  } else gain.connect(musique);
   piste = { nom, gain, pas: 0, prochain: t + 0.1 };
 }
 
@@ -356,7 +352,9 @@ function demarre() {
     general.connect(limite).connect(ctx.destination);
     const bruits = ctx.createGain();
     bruits.connect(general);
-    consoleSon = { ctx, general, bruits, musique: monteSortie(ctx, general) };
+    const orchestre = ctx.createGain();
+    orchestre.connect(general);
+    consoleSon = { ctx, general, bruits, musique: monteSortie(ctx, general), orchestre, salles: new Map() };
     void ctx.resume().catch(() => {});
     accorde();
     surveille();
