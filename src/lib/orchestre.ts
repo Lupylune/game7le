@@ -7,7 +7,9 @@
  */
 import { frappe, frequence, sonne } from './synthe';
 
-type Instrument = 'pulsar' | 'flute' | 'boite' | 'piano' | 'nappe' | 'basse';
+export type Instrument =
+  | 'pulsar' | 'flute' | 'boite' | 'piano' | 'nappe' | 'basse' | 'luth' | 'cloche' | 'marimba' | 'orgue'
+  | 'cuivre' | 'choeur' | 'archet' | 'musette';
 
 interface Voix {
   par: Instrument;
@@ -20,14 +22,17 @@ export interface Partie {
   /** Un accord ou deux par mesure (`,`) : `basse/les autres notes` */
   grille: string;
   voix: Voix[];
-  /** Ce que jouent les accords : une nappe tenue, un piano syncopé, une boîte à musique égrenée */
-  accords: Partial<Record<'nappe' | 'piano' | 'boite', number>>;
-  basse: 'posee' | 'dansante';
+  /** Qui joue les accords, et son volume ; `instrument:façon` pour une autre que la sienne */
+  accords: Record<string, number>;
+  basse: keyof typeof BASSES;
+  volBasse?: number;
   /** Une mesure de batterie par lettre de `BATTERIES`, reprise en boucle */
   batterie: string;
 }
 export interface Arrangement {
   bpm: number;
+  /** Doubles croches par mesure : 16, ou 12 pour une valse */
+  mesure?: number;
   /** Retard des doubles croches faibles, en part de double croche */
   swing: number;
   parties: Partie[];
@@ -133,6 +138,70 @@ const JEU: Record<Instrument, Joue> = {
       o.stop(t + duree + 0.85);
     }
   },
+  // une corde pincée : tout est dans l'attaque, puis l'aigu s'étouffe
+  luth: (c, s, t, duree, f, vol) => {
+    const o = c.createOscillator();
+    o.setPeriodicWave(onde(c, 'luth', (k) => Math.sin(k * Math.PI * 0.17) / k ** 0.8));
+    o.frequency.setValueAtTime(f * 1.012, t);
+    o.frequency.setTargetAtTime(f, t, 0.02);
+    const [filtre, g] = [c.createBiquadFilter(), c.createGain()];
+    filtre.type = 'lowpass';
+    filtre.frequency.setValueAtTime(5200, t);
+    filtre.frequency.setTargetAtTime(900, t, 0.07);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.003);
+    g.gain.setTargetAtTime(0, t + 0.003, Math.min(0.34, 0.12 + duree * 0.35));
+    o.connect(filtre).connect(g).connect(s);
+    o.start(t);
+    o.stop(t + Math.min(1.9, 0.75 + duree * 2));
+  },
+  // une cloche : des partiels qui ne s'accordent pas tout à fait
+  cloche: (c, s, t, _d, f, vol) => {
+    for (const [k, v, fin] of [[1, 1, 0.75], [2.76, 0.34, 0.3], [5.4, 0.12, 0.1]] as const) if (f * k < 15000) lame(c, s, t, f * k, vol * v, fin);
+  },
+  marimba: (c, s, t, _d, f, vol) => {
+    lame(c, s, t, f, vol, 0.13);
+    lame(c, s, t, f * 3.93, vol * 0.3, 0.025);
+  },
+  orgue: tenue((c) => onde(c, 'orgue', (k) => [0, 1, 0.75, 0.4, 0.5, 0.1, 0.3, 0.05, 0.3][k] ?? 0, 9), { attaque: 0.014, chute: 0.95, coupe: 4200, vibrato: 5, fin: 0.07 }),
+  musette: tenue((c) => onde(c, 'musette', (k) => (k % 2 ? 1 : 0.55) / k ** 0.9, 16), { attaque: 0.03, chute: 0.88, coupe: 2700, vibrato: 14, fin: 0.06 }),
+  // la bouche s'ouvre lentement sur un « a »
+  choeur: tenue((c) => onde(c, 'choeur', (k) => formant(k, 2, 4), 10), { attaque: 0.13, chute: 0.95, coupe: 2300, vibrato: 18, fin: 0.2 }),
+  // le timbre s'éclaire pendant qu'on souffle
+  cuivre: (c, s, t, duree, f, vol) => {
+    const o = c.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f * 0.985, t);
+    o.frequency.setTargetAtTime(f, t, 0.025);
+    const [filtre, g] = [c.createBiquadFilter(), c.createGain()];
+    filtre.type = 'lowpass';
+    filtre.Q.value = 0.8;
+    filtre.frequency.setValueAtTime(f * 1.2, t);
+    filtre.frequency.linearRampToValueAtTime(Math.min(5200, f * 6), t + 0.09);
+    filtre.frequency.setTargetAtTime(f * 3.2, t + 0.1, 0.25);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.035);
+    g.gain.setTargetAtTime(vol * 0.75, t + 0.05, 0.2);
+    g.gain.setTargetAtTime(0, t + duree, 0.05);
+    o.connect(filtre).connect(g).connect(s);
+    o.start(t);
+    o.stop(t + duree + 0.35);
+  },
+  // un coup d'archet bref
+  archet: (c, s, t, duree, f, vol) => {
+    const o = c.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.value = f;
+    const [filtre, g] = [c.createBiquadFilter(), c.createGain()];
+    filtre.type = 'lowpass';
+    filtre.frequency.value = 2100;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.018);
+    g.gain.setTargetAtTime(0, t + duree * 0.7, 0.05);
+    o.connect(filtre).connect(g).connect(s);
+    o.start(t);
+    o.stop(t + duree + 0.3);
+  },
   // ronde, avec assez d'harmoniques pour s'entendre sur un téléphone
   basse: (c, s, t, duree, f, vol) => {
     const o = c.createOscillator();
@@ -153,6 +222,12 @@ const JEU: Record<Instrument, Joue> = {
     o.stop(t + duree + 0.3);
   },
 };
+const formant = (k: number, a: number, b: number) => (0.9 / k) * (0.25 + Math.exp(-(((k - a) / 1.3) ** 2)) + 0.5 * Math.exp(-(((k - b) / 1.6) ** 2)));
+/** À volume écrit égal, chacun s'entend autant que l'impulsion (mesuré, en LUFS) */
+const NIVEAU: Partial<Record<Instrument, number>> = { luth: 1.66, cloche: 0.51, orgue: 0.5, musette: 0.53, choeur: 0.47, cuivre: 0.62, archet: 0.62 };
+/** Une note d'un instrument, à son niveau */
+export const joueNote = (c: BaseAudioContext, s: AudioNode, par: Instrument, t: number, duree: number, f: number, vol: number) => JEU[par](c, s, t, duree, f, vol * (NIVEAU[par] ?? 1));
+
 function lame(c: BaseAudioContext, s: AudioNode, t: number, f: number, vol: number, fin: number) {
   const [o, g] = [c.createOscillator(), c.createGain()];
   o.frequency.value = f;
@@ -164,8 +239,9 @@ function lame(c: BaseAudioContext, s: AudioNode, t: number, f: number, vol: numb
   o.stop(t + fin * 6);
 }
 
-/** `k` grosse caisse, `s` balais, `t` bord du tambour, `h` charleston, `o` ouvert, `c` maracas ; majuscule : appuyé */
-function tape(c: BaseAudioContext, s: AudioNode, t: number, quoi: string) {
+/** `k` grosse caisse, `s` balais, `t` bord du tambour, `h` charleston, `o` ouvert, `c` maracas, `d` `q` darbouka
+ *  (creux, sec), `g` `m` toms, `i` triangle, `z` cymbale ; majuscule : appuyé */
+export function tape(c: BaseAudioContext, s: AudioNode, t: number, quoi: string) {
   const v = quoi === quoi.toUpperCase() ? 1.35 : 1;
   switch (quoi.toLowerCase()) {
     case 'k':
@@ -176,6 +252,20 @@ function tape(c: BaseAudioContext, s: AudioNode, t: number, quoi: string) {
     case 't':
       sonne(c, s, { onde: 'triangle', f: 820, vers: 640, t, duree: 0.02, vol: 0.09 * v, attaque: 0.001, fin: 0.012 });
       return frappe(c, s, t, { type: 'bandpass', f: 3200, q: 2, duree: 0.03, vol: 0.05 * v });
+    case 'd':
+      return sonne(c, s, { onde: 'sine', f: 165, vers: 82, t, duree: 0.13, vol: 0.145 * v, attaque: 0.003, fin: 0.05 });
+    case 'q':
+      sonne(c, s, { onde: 'triangle', f: 520, vers: 430, t, duree: 0.03, vol: 0.06 * v, attaque: 0.001, fin: 0.02 });
+      return frappe(c, s, t, { type: 'bandpass', f: 3800, q: 1.4, duree: 0.05, vol: 0.075 * v });
+    case 'g':
+      return sonne(c, s, { onde: 'sine', f: 128, vers: 74, t, duree: 0.16, vol: 0.115 * v, attaque: 0.003, fin: 0.05 });
+    case 'm':
+      return sonne(c, s, { onde: 'sine', f: 196, vers: 118, t, duree: 0.13, vol: 0.1 * v, attaque: 0.003, fin: 0.045 });
+    case 'i':
+      lame(c, s, t, 4180, 0.016 * v, 0.28);
+      return lame(c, s, t, 6830, 0.009 * v, 0.18);
+    case 'z':
+      return frappe(c, s, t, { type: 'highpass', f: 5200, duree: 0.9, vol: 0.055 * v });
     case 'h':
       return frappe(c, s, t, { type: 'highpass', f: 8000, duree: 0.04, vol: 0.036 * v });
     case 'o':
@@ -191,6 +281,22 @@ const BATTERIES: Record<string, string> = {
   c: 'KH . h . sH . h k H . kh . sH . ho .',
   d: 'kC . . . c . . . C . . . c . . .',
   e: 'KH . h . sH . h . s . s . sH s S S',
+  // la forêt, les moulins (à trois temps), le désert
+  f: 'k . c . t . C . . k c . t . C c',
+  v: 'k . . . h . . . h . . .',
+  w: 'k . c . t . c . t . C .',
+  g: 'D . c q . . D . C . q . D . q q',
+  G: 'D . C . q . . q D . D . q . q .',
+  // les îles, le givre
+  i: 'i . . . . . . . c . . . c . . .',
+  n: 'k . . . . . . . ti . . . . . . .',
+  // la braise, la citadelle
+  r: 'KH . h k SH . h . kH . Kh . SH . h s',
+  R: 'KZ . h k SH . h . kH . Kh . SH . h .',
+  T: 'Kg . . g . . m . Kg . g . m . M .',
+  U: 'Kg . g . m . m g Kg . g g m m S S',
+  p: 'K . . . s . . . K . k . s . . .',
+  P: 'KZ . . . s . . . K . k . s . s s',
 };
 
 /* ---------- Partition ---------- */
@@ -205,6 +311,41 @@ interface Evenement {
   quoi?: string;
 }
 
+/** Un motif et sa moitié, pour les mesures à deux accords. `*` l'accord, un chiffre l'une de
+ *  ses notes, `L` la plus haute, `'` une octave dessus ; `!` appuyé, `~` en retrait. */
+const FACONS: Record<string, [string, string?]> = {
+  tenue: ['='],
+  syncope: ['*:3 r:3 *~:2 r:2 *:5 r:1', '*:3 r:3 *~:2'],
+  vague: ["0':2 1'~:2 2':2 1'~:2 L':2 1'~:2 2':2 0'~:2", "0':2 1'~:2 2':2 1'~:2"],
+  ronde: ["0':2 1'~:2 2':2 L'~:2 2':2 1'~:2"],
+  valse: ['r:4 *:3 r:1 *~:3 r:1'],
+  galop: ['*:1 r:2 *~:1 r:2 *:1 r:3 *~:1 r:2 *:1 r:2', '*:1 r:2 *~:1 r:2 *:1 r:1'],
+  contre: ['r:2 *:1 r:3 *:1 r:3 *:1 r:3 *:1 r:1', 'r:2 *:1 r:3 *:1 r:1'],
+  pince: ['0:2 2~:2 1:2 L~:2 2:2 1~:2 L:2 1~:2', '0:2 2~:2 1:2 L~:2'],
+  goutte: ["0':2 r:4 2'~:2 r:2 1':2 r:4", "0':2 r:2 2'~:2 r:2"],
+  toccata: ["0':1 1'~:1 L':1 1'~:1 2':1 1'~:1 L':1 1'~:1 0':1 1'~:1 L':1 1'~:1 2':1 1'~:1 L':1 1'~:1", "0':1 1'~:1 L':1 1'~:1 2':1 1'~:1 L':1 1'~:1"],
+};
+const SIENNE: Partial<Record<Instrument, string>> = { nappe: 'tenue', piano: 'syncope', boite: 'vague' };
+/** `R` la fondamentale, `O` son octave (dessous, si elle est déjà haute), `Q` la quinte au-dessus, `q` la quarte au-dessous, `>` un pas vers la suivante */
+const BASSES = {
+  posee: ['R:7 r:3 R~:5 r:1', 'R:6 r:2'],
+  dansante: ['R!:3 r:3 O~:2 R:3 q~:1 r:2 >~:2', 'R!:3 r:1 O~:2 >~:2'],
+  valse: ['R:5 r:7'],
+  galop: ['R!:2 R~:1 O~:1 R:2 R~:1 O~:1 R!:2 R~:1 Q~:1 O~:2 >~:2', 'R!:2 R~:1 O~:1 R:2 >~:2'],
+  bourdon: ['R:10 r:2 Q~:2 R~:2', 'R:8'],
+  marche: ['R!:3 r:1 Q~:3 r:1 R:3 r:1 q~:2 >~:2', 'R!:3 r:1 Q~:2 >~:2'],
+} satisfies Record<string, [string, string?]>;
+const force = (j: string) => (j.includes('!') ? 1.1 : j.includes('~') ? 0.66 : 1);
+/** Lit `quoi:durée …` : chaque jeton et l'instant où il tombe */
+function lis(ligne: string): { quoi: string; i: number; d: number }[] {
+  let i = 0;
+  return ligne.split(/[\s|]+/).filter(Boolean).map((j) => {
+    const [quoi, d] = j.split(':');
+    i += +d;
+    return { quoi, i: i - +d, d: +d };
+  });
+}
+
 const demi = (f: number, n: number) => f * 2 ** (n / 12);
 
 /** Toute la partition à plat : ce qui part à chaque double croche. */
@@ -212,54 +353,47 @@ export function deplie(a: Arrangement): Evenement[][] {
   const pas: Evenement[][] = [];
   const pose = (i: number, e: Evenement) => (pas[i] ??= []).push(e);
   let debut = 0;
+  const mesure = a.mesure ?? 16;
   const grilles = a.parties.map((p) => p.grille.split('|').map((m) => m.trim().split(/\s*,\s*/).map((x) => x.split('/').map((n) => n.trim().split(/\s+/)))));
   for (const [np, p] of a.parties.entries()) {
     const mesures = grilles[np];
     for (const v of p.voix) {
-      let i = debut;
-      for (const j of v.notes.split(/[\s|]+/).filter(Boolean)) {
-        const [n, d] = j.split(':');
-        if (n !== 'r') pose(i, { par: v.par, duree: +d, f: frequence(n), vol: v.vol, cote: v.cote ?? 0 });
-        i += +d;
-      }
-      if (i !== debut + mesures.length * 16) throw new Error(`voix ${v.par} de la partie ${np} : ${i - debut} pas pour ${mesures.length * 16}`);
+      const l = lis(v.notes);
+      const fin = l[l.length - 1].i + l[l.length - 1].d;
+      if (fin !== mesures.length * mesure) throw new Error(`voix ${v.par} de la partie ${np} : ${fin} pas pour ${mesures.length * mesure}`);
+      for (const { quoi, i, d } of l) if (quoi !== 'r') pose(debut + i, { par: v.par, duree: d, f: frequence(quoi), vol: v.vol, cote: v.cote ?? 0 });
     }
     for (const [m, accords] of mesures.entries()) {
-      const la = debut + m * 16;
-      const long = 16 / accords.length;
+      const la = debut + m * mesure;
+      const long = mesure / accords.length;
       for (const [k, [[bas], notes]] of accords.entries()) {
         const ici = la + k * long;
         const fs = notes.map(frequence);
         const eventail = (n: number) => (n / (fs.length - 1) - 0.5) * 0.9;
-        if (p.accords.nappe) fs.forEach((f, n) => pose(ici, { par: 'nappe', duree: long, f, vol: p.accords.nappe!, cote: eventail(n) }));
-        if (p.accords.piano)
-          for (const [q, d, v] of long === 16 ? [[0, 3, 1], [6, 2, 0.7], [10, 5, 0.85]] : [[0, 3, 1], [6, 2, 0.75]])
-            fs.forEach((f, n) => pose(ici + q, { par: 'piano', duree: d, f, vol: p.accords.piano! * v, cote: -0.25 + eventail(n) * 0.4 }));
-        // égrenés une octave plus haut, en vague
-        if (p.accords.boite) for (let q = 0; q < long; q += 2) pose(ici + q, { par: 'boite', duree: 2, f: fs[[0, 1, 2, 1, fs.length - 1, 1, 2, 0][q / 2 % 8] % fs.length] * 2, vol: p.accords.boite * (q % 4 ? 0.75 : 1), cote: q % 4 ? 0.45 : 0.2 });
-        // la basse : fondamentale, octave, quinte, et un pas vers la suivante
+        for (const [qui, vol] of Object.entries(p.accords)) {
+          const [par, facon = SIENNE[qui as Instrument]!] = qui.split(':') as [Instrument, string?];
+          const [plein, demie] = FACONS[facon];
+          if (plein === '=') {
+            fs.forEach((f, n) => pose(ici, { par, duree: long, f, vol, cote: eventail(n) }));
+            continue;
+          }
+          for (const { quoi, i, d } of lis(k || accords.length > 1 ? demie! : plein)) {
+            if (quoi[0] === 'r') continue;
+            const v = vol * force(quoi);
+            if (quoi[0] === '*') fs.forEach((f, n) => pose(ici + i, { par, duree: d, f, vol: v, cote: -0.25 + eventail(n) * 0.4 }));
+            else pose(ici + i, { par, duree: d, f: fs[quoi[0] === 'L' ? fs.length - 1 : Math.min(+quoi[0], fs.length - 1)] * (quoi.includes("'") ? 2 : 1), vol: v, cote: i % 4 ? 0.45 : 0.2 });
+          }
+        }
         const f = frequence(bas);
         const suivants = k + 1 < accords.length ? accords[k + 1] : (mesures[m + 1] ?? grilles[(np + 1) % grilles.length][0])[0];
         const vers = frequence(suivants[0][0]);
-        const approche = demi(vers, vers <= f ? 2 : -1);
-        const b = (q: number, d: number, g: number, v = 1) => pose(ici + q, { par: 'basse', duree: d, f: g, vol: 0.145 * v, cote: 0 });
-        if (p.basse === 'posee') {
-          b(0, long === 16 ? 7 : 6, f);
-          if (long === 16) b(10, 5, f, 0.7);
-        } else if (long === 16) {
-          b(0, 3, f, 1.1);
-          b(6, 1.6, demi(f, 12), 0.6);
-          b(8, 3, f, 0.9);
-          b(11, 1, demi(f, -5), 0.6);
-          b(14, 1.7, approche, 0.75);
-        } else {
-          b(0, 3, f, 1.1);
-          b(4, 1.5, demi(f, 12), 0.55);
-          b(6, 1.7, approche, 0.75);
-        }
+        const notesBasse: Record<string, number> = { R: f, O: demi(f, f > 125 ? -12 : 12), Q: demi(f, 7), q: demi(f, -5), '>': demi(vers, vers <= f ? 2 : -1) };
+        const [plein, demie] = BASSES[p.basse] as [string, string?];
+        for (const { quoi, i, d } of lis(accords.length > 1 ? demie! : plein))
+          if (quoi[0] !== 'r') pose(ici + i, { par: 'basse', duree: d, f: notesBasse[quoi[0]], vol: (p.volBasse ?? 0.145) * force(quoi), cote: 0 });
       }
       BATTERIES[p.batterie[m % p.batterie.length]]?.split(' ').forEach((x, q) => {
-        for (const quoi of x) if (quoi !== '.') pose(la + q, { par: 'tambour', duree: 1, f: 0, vol: 1, cote: /[hoc]/i.test(quoi) ? 0.3 : 0, quoi });
+        for (const quoi of x) if (quoi !== '.') pose(la + q, { par: 'tambour', duree: 1, f: 0, vol: 1, cote: /[hocqi]/i.test(quoi) ? 0.3 : 0, quoi });
       });
     }
     debut += mesures.length * 16;
@@ -292,12 +426,14 @@ export function dirige(c: BaseAudioContext, sortie: AudioNode, a: Arrangement, p
     const quand = t + (e.par === 'tambour' || e.par === 'basse' ? 0 : Math.random() * 0.008);
     const vol = e.vol * (0.92 + Math.random() * 0.16);
     if (e.quoi) tape(c, s, quand, e.quoi);
-    else JEU[e.par as Instrument](c, s, quand, e.duree * double * 0.95, e.f, vol);
+    else joueNote(c, s, e.par as Instrument, quand, e.duree * double * 0.95, e.f, vol);
   }
 }
 
 /** La salle : un écho calé sur la croche pointée de l'air, et une réverbération légère. */
-export function monteSalle(c: BaseAudioContext, vers: AudioNode, bpm: number): GainNode {
+export function monteSalle(c: BaseAudioContext, dehors: AudioNode, bpm: number): { entree: GainNode; sortie: GainNode } {
+  const vers = c.createGain();
+  vers.connect(dehors);
   const entree = c.createGain();
   entree.gain.value = 0.9;
   const doux = c.createBiquadFilter();
@@ -332,59 +468,5 @@ export function monteSalle(c: BaseAudioContext, vers: AudioNode, bpm: number): G
   const part = c.createGain();
   part.gain.value = 0.3;
   passe.connect(salle).connect(part).connect(vers);
-  return entree;
+  return { entree, sortie: vers };
 }
-
-/* ---------- Partitions ---------- */
-
-/** Le chant du lac, et sa seconde voix quand il revient au complet */
-const REFRAIN = 'A4:3 E5:3 C5:2 F5:3 G5:1 E5:4 | G4:3 D5:3 C5:2 E5:6 r:2 | F4:3 C5:3 A4:2 D5:3 E5:1 C5:4 | Bb4:3 C5:1 Eb5:4 D5:2 C5:2 A4:4';
-const DESCENTE = 'F3/A3 C4 E4 G4 | E3/G3 C4 D4 G4 | D3/F3 A3 C4 | C3/G3 Bb3 Eb4, F3/A3 Eb4 G4';
-
-/** Le lac du départ : un même motif (une quinte qui monte, un pas en arrière, un élan)
- *  qu'on promène sur une basse qui descend, qui s'éloigne, puis qui rentre au complet. */
-export const LAC: Arrangement = {
-  bpm: 92,
-  swing: 0.14,
-  parties: [
-    {
-      grille: `${DESCENTE} | Bb2/F3 A3 D4 | A2/G3 C4 E4, D3/F#3 C4 E4 | G2/F3 Bb3 D4 | C3/F3 Bb3 D4, C3/E3 Bb3 D4`,
-      voix: [{ par: 'pulsar', vol: 0.2, cote: -0.08, notes: `${REFRAIN} | D5:3 A5:3 F5:2 G5:3 A5:1 F5:4 | E5:3 C5:3 A4:2 F#5:4 E5:2 D5:2 | Bb4:3 F5:3 D5:2 G5:3 F5:1 D5:4 | C5:6 D5:2 E5:4 r:4` }],
-      accords: { piano: 0.072 },
-      basse: 'posee',
-      batterie: 'a',
-    },
-    {
-      grille: `${DESCENTE} | Bb2/F3 A3 D4 | Bb2/G3 Db4 F4 | A2/G3 C4 E4, D3/F#3 C4 D4 | G2/F3 Bb3 D4, C3/E3 Bb3 D4`,
-      voix: [
-        { par: 'pulsar', vol: 0.2, cote: -0.08, notes: 'A4:3 E5:3 C5:2 F5:2 G5:1 A5:1 G5:4 | E5:3 D5:3 C5:2 G5:6 r:2 | F4:3 C5:3 A4:2 D5:3 E5:1 F5:4 | Eb5:3 D5:1 C5:4 Eb5:2 F5:2 A5:4 | A5:6 F5:2 D5:4 F5:4 | G5:6 F5:2 Db5:4 F5:4 | E5:3 C5:3 A4:2 C5:2 Eb5:2 D5:4 | Bb4:3 D5:3 G4:2 E5:3 D5:1 C5:4' },
-        // répond dans les trous du chant
-        { par: 'flute', vol: 0.05, cote: 0.35, notes: 'r:16 | r:10 C5:2 D5:2 E5:2 | r:16 | r:16 | r:8 A4:4 C5:4 | Bb4:8 G4:8 | r:16 | r:16' },
-      ],
-      accords: { piano: 0.065, boite: 0.039 },
-      basse: 'dansante',
-      batterie: 'bbbc',
-    },
-    {
-      grille: 'Bb2/F3 A3 D4 | C3/G3 A3 E4 | A2/G3 C4 E4 | D3/F3 A3 C4 E4 | G2/F3 Bb3 D4 | A2/G3 C4 E4 | Bb2/F3 A3 D4 | Eb3/G3 Bb3 D4, C3/E3 Bb3 D4',
-      voix: [
-        { par: 'flute', vol: 0.095, notes: 'F5:8 A5:4 C6:4 | A5:2 G5:10 E5:4 | E5:6 G5:2 C6:6 A5:2 | A5:12 F5:2 E5:2 | D5:6 F5:2 Bb5:4 A5:4 | G5:6 E5:2 C5:8 | D5:4 F5:4 A5:4 C6:4 | Bb5:6 G5:2 E5:4 G5:4' },
-        { par: 'pulsar', vol: 0.06, cote: -0.4, notes: 'r:8 D5:3 A4:3 F4:2 | r:8 E5:3 C5:3 G4:2 | r:8 G5:3 E5:3 C5:2 | r:8 C5:3 F5:3 A4:2 | r:8 F5:3 D5:3 Bb4:2 | r:8 E5:3 C5:3 G4:2 | r:16 | r:16' },
-      ],
-      accords: { nappe: 0.028, boite: 0.048 },
-      basse: 'posee',
-      batterie: 'dddddbbe',
-    },
-    {
-      grille: `${DESCENTE} | Bb2/F3 A3 D4 | Bb2/G3 Db4 F4 | G2/F3 Bb3 D4, C3/E3 Bb3 D4 | F3/A3 C4 G4`,
-      voix: [
-        { par: 'pulsar', vol: 0.2, cote: -0.08, notes: `${REFRAIN} | A5:6 F5:2 D5:4 F5:4 | G5:6 F5:2 Db5:4 F5:4 | D5:3 F5:3 Bb5:2 A5:3 G5:1 E5:4 | F5:10 r:6` },
-        { par: 'flute', vol: 0.055, cote: 0.3, notes: 'E4:3 C5:3 A4:2 C5:4 A4:4 | E4:3 G4:3 E4:2 C5:6 r:2 | C4:3 A4:3 F4:2 A4:4 F4:4 | G4:4 C5:4 A4:4 Eb4:4 | D5:6 D5:2 A4:4 D5:4 | Db5:6 Db5:2 Bb4:4 Db5:4 | Bb4:3 D5:3 F5:2 C5:4 Bb4:4 | A4:10 r:6' },
-        { par: 'boite', vol: 0.05, cote: 0.2, notes: 'r:112 r:4 C6:2 E6:2 G6:2 E6:2 C6:2 G5:2' },
-      ],
-      accords: { nappe: 0.022, piano: 0.061 },
-      basse: 'dansante',
-      batterie: 'cbcbcbca',
-    },
-  ],
-};

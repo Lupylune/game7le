@@ -336,7 +336,7 @@ a fox runs there during the transition that precedes it (and sleeps by the fire 
 - `paysage.ts` — each `Lieu` is a palette plus painters for transparent planes (`ciel`, `loin`,
   `milieu`, `sol`), repainted every five minutes. Planes overflow the screen (`Gabarit.M` / `MS`) and
   their reliefs sink or dissolve in that margin, which is what makes two places join seamlessly.
-  To add one: append to `CONTREES` **and** to `MORCEAUX` in `son.ts` (same order).
+  To add one: append to `CONTREES` **and** to `AIRS` in `son.ts` (same order).
 - `heure.ts` — there is no light/dark theme: `momentPresent()` turns the device's clock (and season,
   for a sun in the middle of France) into shares of `jour` / `couchant` / `nuit` plus the sun's or
   moon's progress along its arc. Each `Lieu` gives three skies (same number of colours) and is painted
@@ -377,14 +377,14 @@ Place backgrounds can be very bright: text over them needs a panel (`.run-header
 buttons, mono for reading. Pixelify Sans' own digits are ambiguous (5/S, 2/8), so `--font-display`
 takes its digits from Silkscreen, loaded with `text=0123456789`.
 
-### Sound (`src/lib/son.ts`, `orchestre.ts`, `bruitages.ts`, `synthe.ts`)
+### Sound (`src/lib/son.ts`, `orchestre.ts`, `partitions.ts`, `bruitages.ts`, `synthe.ts`)
 
-Music and effects are synthesized with Web Audio — no audio files, everything original. `MORCEAUX`
-holds one tune per place, in journey order, as text (one token per eighth note; the bar length is
-`arpege.length`, and `basse`, `rythme` and every bar of `chant` must match it), scheduled 350 ms
-ahead. An entry can also be an `Arrangement` (`orchestre.ts`, so far the lake): sections with several voices
-written `note:sixteenths`, chords, bass and drums derived from the `grille`, its own instruments and reverb. Keep
-an eye on its cost (some 10 % of a core) and on the lead staying above the bass: measure, don't guess.
+Music and effects are synthesized with Web Audio — no audio files, everything original. `AIRS` holds one tune per
+place, in journey order, scheduled 350 ms ahead. The scores are in `partitions.ts`, the players in `orchestre.ts`:
+sections with several voices written `note:sixteenths` (a voice that doesn't fill its bars throws), while chords
+(`FACONS`), bass (`BASSES`) and drums (`BATTERIES`) derive from the `grille`. Instruments are levelled (`NIVEAU`), so
+0.2 is a lead whoever plays it (0.095 for the flute). The lake's motif comes back in most places. When touching one,
+measure rather than guess: lead above bass, -24 to -27 LUFS, under some 8 % of a core (it plays next to timed games).
 `ambianceLieu(place, jeu)` picks the tune, lowers it during an épreuve, and silences it for
 Tempo, where a beat would give durations away. Each game has its own
 material (`bruitages.ts`: earth, wood, chalk, glass…): `duGeste()` / `duTexte()` map a pointer
@@ -610,7 +610,7 @@ That, chaining phases on planned instants, reading drags at the recorder's pace 
 makes a replay end the same. `scripts/rafale-solution.mjs` finds winning gestures for any draw by trial (used to film
 the preview); a micro-game it can't solve needs a new kind of attempt there, or a `guide()` (the path to draw).
 
-Everything is in time with the music (`air.ts`): 4 eighth notes of order, 16 of play, 3 of verdict, the eighth note
+Everything is in time with the music (`air.ts`, same orchestra): 4 eighth notes of order, 16 of play, 3 of verdict, the eighth note
 shrinking twice (`RYTHME`, daily 184 / 162 / 140 ms). The song has eight phrases, one per micro-game, a tone higher at
 each step; `airEpreuve()` (`son.ts`) cuts the phrase playing when the next one starts, and the place's own tune stays
 silent. `Micro.calme` strips it down for the games where one waits. Sounds: `emet()` from a gesture, `sons` planned

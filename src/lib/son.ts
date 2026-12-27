@@ -1,16 +1,17 @@
 /**
  * Musique et bruitages, entièrement synthétisés dans le navigateur (Web Audio) :
- * aucun fichier son à charger, aucun droit à demander — les neuf morceaux, un par
- * lieu du voyage (lib/paysage.ts), sont écrits ici, note à note, pour Game7le.
+ * aucun fichier son à charger, aucun droit à demander — les neuf airs, un par lieu
+ * du voyage (lib/paysage.ts), sont écrits note à note pour Game7le.
  *
- * Même langage que le décor : deux canaux carrés, un triangle pour la basse, du
- * bruit pour les percussions, comme une console 8 bits, avec un écho par-dessus.
+ * Les airs sont dans `partitions.ts`, joués par le petit orchestre d'`orchestre.ts` ;
+ * les bruits de l'interface, plus rudes, restent ceux d'une console 8 bits.
  *
  * Un navigateur refuse de sonner avant un premier geste : le contexte audio
  * n'est créé qu'à ce moment-là (`brancheSon`, appelé par le Layout).
  */
 import { BRUITS_JEU, duGeste, duTexte, grainDuTrait, type BruitJeu } from './bruitages';
-import { dirige, LAC, monteSalle, type Arrangement } from './orchestre';
+import { dirige, monteSalle, type Arrangement } from './orchestre';
+import { BRAISE, CITADELLE, DESERT, FORET, GIVRE, ILES, LAC, MOULINS, SANCTUAIRE } from './partitions';
 import { EV_SETTINGS, loadSettings } from './storage';
 import { frappe, frequence, sonne } from './synthe';
 
@@ -18,193 +19,8 @@ export type Bruit =
   | 'survol' | 'clic' | 'case' | 'decompte' | 'depart' | 'bonus' | 'malus'
   | 'victoire' | 'passe' | 'defaite' | 'fin' | 'sansfaute';
 
-/* ---------- Partitions ---------- */
-
-interface Morceau {
-  bpm: number;
-  /** Notes de l'accord, une mesure chacun, de la basse vers l'aigu */
-  accords: string[];
-  /** Ordre des notes de l'accord égrenées à chaque croche (`.` = silence). Sa
-   *  longueur fixe la mesure : 8 croches, ou 6 pour une valse. */
-  arpege: string;
-  /** Croches où la basse frappe : `1` fondamentale, `5` quinte */
-  basse: string;
-  /** Mélodie : une croche par jeton, `-` prolonge, `.` se tait ; `|` décore */
-  chant: string;
-  /** Voix du chant : carrée par défaut */
-  timbre?: OscillatorType;
-  /** `k` grosse caisse, `s` caisse claire, `h` charleston */
-  rythme: string;
-  volArpege: number;
-  volChant: number;
-}
-
 /** Un air par lieu, dans l'ordre du voyage. */
-export const MORCEAUX: (Morceau | Arrangement)[] = [
-  // Le lac du départ : arrangé pour un petit orchestre (`orchestre.ts`)
-  LAC,
-  // La forêt aux lucioles : flûte et sous-bois, mode de mi dorien
-  {
-    bpm: 80,
-    accords: ['E3 B3 D4 G4', 'A2 E3 A3 C#4', 'E3 B3 D4 G4', 'D3 A3 D4 F#4', 'C3 G3 B3 E4', 'G2 D3 B3 D4', 'A2 E3 A3 C#4', 'B2 F#3 A3 E4'],
-    arpege: '0.213.21',
-    basse: '1.......',
-    chant: `
-      E5 - - G5 F#5 - E5 - | C#5 - - - E5 - . . | B4 - D5 - G5 - F#5 - | D5 - - - A4 - . . |
-      E5 - G5 - B5 - - - | D5 - - B4 G4 - . . | A4 - C#5 - E5 - D5 - | B4 - - - - - . . |
-      . . B4 - E5 - F#5 - | E5 - C#5 - A4 - - - | . . G4 - B4 - E5 - | F#5 - - - D5 - . . |
-      G5 - F#5 - E5 - B4 - | D5 - - - B4 - . . | C#5 - - B4 A4 - E4 - | F#4 - - - - - . .`,
-    timbre: 'triangle',
-    rythme: '..h...h.',
-    volArpege: 0.04,
-    volChant: 0.15,
-  },
-  // La plaine des moulins : une valse, sol majeur
-  {
-    bpm: 132,
-    accords: ['G2 D3 B3 D4', 'C3 G3 C4 E4', 'D3 A3 D4 F#4', 'G2 D3 B3 D4', 'E3 B3 E4 G4', 'A2 E3 A3 C4', 'D3 A3 C4 F#4', 'G2 D3 B3 D4', 'C3 G3 C4 E4', 'B2 G3 B3 D4', 'A2 E3 A3 C4', 'E3 B3 E4 G4', 'C3 G3 C4 E4', 'D3 A3 C4 F#4', 'G2 D3 B3 D4', 'G2 D3 B3 D4'],
-    arpege: '..2.3.',
-    basse: '1.....',
-    chant: `
-      D5 - B4 - G4 - | E5 - - - C5 - | D5 - F#5 - A5 - | G5 - - - D5 - |
-      B5 - A5 - G5 - | E5 - - - C5 - | D5 - C5 - A4 - | B4 - - - . . |
-      C5 - E5 - G5 - | D5 - - - B4 - | C5 - B4 - A4 - | B4 - - - E4 - |
-      E5 - D5 - C5 - | A4 - D5 - F#5 - | G5 - - - - - | . . D5 - E5 - `,
-    rythme: 'k.h.h.',
-    volArpege: 0.06,
-    volChant: 0.075,
-  },
-  // Le désert des colosses : gamme hijaz sur la
-  {
-    bpm: 96,
-    accords: ['A2 E3 A3 C#4', 'Bb2 F3 Bb3 D4', 'A2 E3 A3 C#4', 'G2 D3 G3 Bb3', 'A2 E3 A3 C#4', 'Bb2 F3 Bb3 D4', 'G2 D3 G3 Bb3', 'A2 E3 A3 C#4'],
-    arpege: '0.1.2.1.',
-    basse: '1..1..5.',
-    chant: `
-      A4 - Bb4 C#5 D5 - C#5 Bb4 | D5 - - - F5 - E5 D5 | C#5 - Bb4 - A4 - - - | . . G4 A4 Bb4 - A4 G4 |
-      A4 - C#5 - E5 - F5 E5 | D5 - - C#5 Bb4 - D5 - | G5 - F5 D5 Bb4 - A4 G4 | A4 - - - - - . . |
-      E5 - - F5 E5 - C#5 - | D5 - Bb4 - F5 - - - | E5 - C#5 Bb4 A4 - - - | . . Bb4 - D5 - G5 - |
-      A5 - - G5 E5 - C#5 - | F5 - - E5 D5 - Bb4 - | Bb4 - A4 - G4 - Bb4 - | A4 - - - - - . .`,
-    rythme: 'k..hs.k.',
-    volArpege: 0.045,
-    volChant: 0.07,
-  },
-  // Les îles célestes : tout en suspension, ré lydien
-  {
-    bpm: 78,
-    accords: ['D3 A3 C#4 F#4', 'E3 B3 E4 G#4', 'D3 A3 C#4 F#4', 'A2 E3 C#4 E4', 'B2 F#3 D4 F#4', 'E3 B3 E4 G#4', 'A2 E3 C#4 E4', 'A2 E3 C#4 E4'],
-    arpege: '01232321',
-    basse: '1.......',
-    chant: `
-      F#5 - - - A5 - - - | G#5 - - E5 B4 - - - | C#5 - F#5 - E5 - D5 - | C#5 - - - - - . . |
-      D5 - F#5 - B5 - A5 - | G#5 - - - E5 - F#5 G#5 | A5 - - E5 C#5 - E5 - | A4 - - - . . . . |
-      A5 - - - F#5 - D5 - | E5 - - - G#5 - - - | F#5 - E5 - C#5 - A4 - | E5 - - - - - . . |
-      F#5 - - D5 B4 - D5 - | E5 - G#5 - B5 - - - | A5 - - - E5 - C#5 - | A4 - - - . . . .`,
-    timbre: 'sine',
-    rythme: '........',
-    volArpege: 0.045,
-    volChant: 0.17,
-  },
-  // Les cimes de givre : des clochettes dans le froid, si mineur
-  {
-    bpm: 68,
-    accords: ['B2 F#3 B3 D4', 'G2 D3 B3 D4', 'D3 A3 D4 F#4', 'F#2 C#3 A3 C#4', 'B2 F#3 B3 D4', 'E3 B3 E4 G4', 'F#2 C#3 A#3 C#4', 'B2 F#3 B3 D4'],
-    arpege: '3.2.1.2.',
-    basse: '1.......',
-    chant: `
-      F#6 - . . D6 - . . | B5 - - - A5 - G5 - | F#5 - . . A5 - . . | C#6 - - - - - . . |
-      D6 - . . F#6 - . . | G6 - - - E6 - B5 - | C#6 - A#5 - F#5 - E5 - | D5 - - - . . . . |
-      . . F#5 - B5 - D6 - | D6 - - - B5 - - - | A5 - F#5 - D5 - . . | A5 - - - C#6 - . . |
-      B5 - - - F#5 - . . | E5 - G5 - B5 - - - | A#5 - - - C#6 - - - | B5 - - - . . . .`,
-    timbre: 'triangle',
-    rythme: '........',
-    volArpege: 0.04,
-    volChant: 0.11,
-  },
-  // Les terres de braise : tambours et course, do mineur
-  {
-    bpm: 124,
-    accords: ['C3 G3 C4 Eb4', 'C3 G3 C4 Eb4', 'Ab2 Eb3 Ab3 C4', 'Bb2 F3 Bb3 D4', 'C3 G3 C4 Eb4', 'F2 C3 F3 Ab3', 'G2 D3 G3 B3', 'G2 D3 G3 B3'],
-    arpege: '02132312',
-    basse: '1.11.15.',
-    chant: `
-      . . C5 - Eb5 - D5 C5 | G4 - - - . . G4 - | C5 - Eb5 - Ab5 - G5 - | F5 - - D5 Bb4 - . . |
-      Eb5 - D5 C5 G5 - - - | Ab5 - G5 F5 C5 - F5 - | D5 - - - B4 - D5 - | G4 - - - . . . . |
-      G5 - - Eb5 C5 - Eb5 - | G5 - Ab5 G5 F5 - Eb5 - | C5 - - - Eb5 - C5 - | D5 - F5 - Bb5 - . . |
-      G5 - Eb5 - C5 - G4 - | Ab4 - C5 - F5 - - - | D5 - Eb5 D5 B4 - G4 - | B4 - - - D5 - . .`,
-    rythme: 'k.hhs.kh',
-    volArpege: 0.036,
-    volChant: 0.06,
-  },
-  // La citadelle du dragon : orgue et créneaux, fa mineur
-  {
-    bpm: 104,
-    accords: ['F2 C3 F3 Ab3', 'Db3 Ab3 Db4 F4', 'Bb2 F3 Bb3 Db4', 'C3 G3 C4 E4', 'F2 C3 F3 Ab3', 'Db3 Ab3 Db4 F4', 'C3 G3 Bb3 E4', 'C3 G3 C4 E4'],
-    arpege: '01230321',
-    basse: '1...1.5.',
-    chant: `
-      F5 - Ab5 G5 F5 - C5 - | Db5 - - F5 Ab4 - - - | Bb4 - Db5 - F5 - Eb5 Db5 | C5 - E5 - G4 - - - |
-      C5 - F5 - Ab5 - C6 - | Bb5 - Ab5 - F5 - Db5 - | E5 - F5 - G5 - Bb5 - | G5 - - - E5 - . . |
-      Ab5 - - G5 F5 - - - | F5 - Eb5 Db5 Ab4 - Db5 - | F5 - Db5 - Bb4 - - - | G4 - C5 - E5 - G5 - |
-      F5 - C5 - Ab4 - F4 - | Ab4 - Db5 - F5 - Ab5 - | G5 - - F5 E5 - C5 - | E5 - - - C5 - . .`,
-    rythme: 'k...s...',
-    volArpege: 0.042,
-    volChant: 0.065,
-  },
-  // Le sanctuaire de l'aube : on est arrivés, do majeur
-  {
-    bpm: 100,
-    accords: ['C3 G3 C4 E4', 'G2 D3 B3 D4', 'A2 E3 A3 C4', 'F2 C3 A3 C4', 'C3 G3 C4 E4', 'F2 C3 A3 C4', 'G2 D3 B3 F4', 'C3 G3 C4 E4'],
-    arpege: '01232123',
-    basse: '1...5...',
-    chant: `
-      G4 - C5 - E5 - D5 C5 | D5 - - B4 G4 - - - | C5 - E5 - A5 - G5 E5 | F5 - - - A4 - C5 - |
-      E5 - G5 - C6 - B5 G5 | A5 - - F5 C5 - F5 - | G5 - F5 - D5 - B4 - | C5 - - - - - . . |
-      E5 - - F5 G5 - E5 - | D5 - - E5 D5 - B4 - | C5 - - D5 E5 - A4 - | C5 - - - F5 - - - |
-      G5 - E5 - C5 - G4 - | A4 - C5 - F5 - A5 - | B5 - - A5 G5 - D5 - | E5 - - - C5 - . .`,
-    rythme: 'k.h.s.h.',
-    volArpege: 0.045,
-    volChant: 0.08,
-  },
-];
-
-/** Chant aplati : pour chaque croche, la note qui commence et sa durée en croches. */
-function lisChant(chant: string): ({ note: string; duree: number } | null)[] {
-  const jetons = chant.split(/[\s|]+/).filter(Boolean);
-  return jetons.map((j, i) => {
-    if (j === '-' || j === '.') return null;
-    let duree = 1;
-    while (jetons[i + duree] === '-') duree++;
-    return { note: j, duree };
-  });
-}
-
-/* ---------- Musique ---------- */
-
-const chants = new Map<Morceau, ReturnType<typeof lisChant>>();
-/** Programme la croche numéro `pas` du morceau à l'instant `t`. */
-export function programme(ctx: BaseAudioContext, sortie: AudioNode, m: Morceau, pas: number, t: number) {
-  const croche = 30 / m.bpm;
-  const mesure = m.arpege.length;
-  const i = pas % mesure;
-  const accord = m.accords[Math.floor(pas / mesure) % m.accords.length].split(' ');
-  if (m.arpege[i] !== '.') {
-    sonne(ctx, sortie, { onde: 'carree', f: frequence(accord[+m.arpege[i]]) * 2, t, duree: croche * 0.7, vol: m.volArpege });
-  }
-  if (m.basse[i] !== '.') {
-    const f = frequence(accord[0]) * (m.basse[i] === '5' ? 1.5 : 1);
-    const longueur = m.basse.slice(i + 1).search(/[15]/);
-    sonne(ctx, sortie, { onde: 'triangle', f, t, duree: croche * 0.9 * (longueur < 0 ? mesure - i : longueur + 1), vol: 0.17, attaque: 0.015 });
-  }
-  if (!chants.has(m)) chants.set(m, lisChant(m.chant));
-  const chant = chants.get(m)!;
-  const n = chant[pas % chant.length];
-  if (n) sonne(ctx, sortie, { onde: m.timbre ?? 'carree', f: frequence(n.note), t, duree: croche * n.duree * 0.92, vol: m.volChant, attaque: 0.02 });
-  const r = m.rythme[i];
-  if (r === 'k') sonne(ctx, sortie, { onde: 'triangle', f: 130, vers: 45, t, duree: 0.09, vol: 0.2 });
-  if (r === 's') frappe(ctx, sortie, t, { type: 'bandpass', f: 1800, duree: 0.09, vol: 0.05 });
-  if (r === 'h') frappe(ctx, sortie, t, { type: 'highpass', f: 7000, duree: 0.035, vol: 0.022 });
-}
+const AIRS: Arrangement[] = [LAC, FORET, MOULINS, DESERT, ILES, GIVRE, BRAISE, CITADELLE, SANCTUAIRE];
 
 /* ---------- Bruitages ---------- */
 
@@ -253,35 +69,14 @@ interface Console {
   general: GainNode;
   bruits: GainNode;
   musique: GainNode;
-  /** Les airs arrangés, chacun dans sa salle, sans passer par le filtre et l'écho des autres */
-  orchestre: GainNode;
-  salles: Map<Arrangement, GainNode>;
 }
 let consoleSon: Console | null = null;
-
-/** Un passe-bas adoucit les ondes carrées, un écho donne de l'espace. */
-export function monteSortie(ctx: BaseAudioContext, vers: AudioNode) {
-  const entree = ctx.createGain();
-  const doux = ctx.createBiquadFilter();
-  doux.type = 'lowpass';
-  doux.frequency.value = 3200;
-  const echo = ctx.createDelay(1);
-  echo.delayTime.value = 0.34;
-  const retour = ctx.createGain();
-  retour.gain.value = 0.32;
-  const envoi = ctx.createGain();
-  envoi.gain.value = 0.28;
-  entree.connect(doux).connect(vers);
-  doux.connect(envoi).connect(echo).connect(vers);
-  echo.connect(retour).connect(echo);
-  return entree;
-}
 
 /** Rang du lieu dont on joue l'air ; -1 : silence */
 let lieu = 0;
 /** Épreuve en cours ; nul hors du jeu, y compris pendant la relecture d'un run. */
 let epreuve: string | null = null;
-let piste: { nom: number; gain: GainNode; pas: number; prochain: number } | null = null;
+let piste: { nom: number; gain: GainNode; salle?: AudioNode; pas: number; prochain: number } | null = null;
 
 /** Croches programmées d'avance : assez pour survivre à un hoquet du rendu. */
 const AVANCE_S = 0.35;
@@ -291,20 +86,19 @@ function avance() {
   if (!consoleSon || !piste || piste.nom < 0) return;
   const { ctx } = consoleSon;
   if (ctx.state !== 'running') return;
-  const m = MORCEAUX[piste.nom];
+  const m = AIRS[piste.nom];
   // onglet resté en veille : on repart d'ici au lieu de rattraper le retard
   if (piste.prochain < ctx.currentTime) piste.prochain = ctx.currentTime + 0.05;
   while (piste.prochain < ctx.currentTime + AVANCE_S) {
-    if ('parties' in m) dirige(ctx, piste.gain, m, piste.pas++, piste.prochain);
-    else programme(ctx, piste.gain, m, piste.pas++, piste.prochain);
-    piste.prochain += ('parties' in m ? 15 : 30) / m.bpm;
+    dirige(ctx, piste.gain, m, piste.pas++, piste.prochain);
+    piste.prochain += 15 / m.bpm;
   }
 }
 
 /** Accorde ce qui joue au lieu, à l'épreuve et aux réglages, en fondu enchaîné. */
 function accorde() {
   if (!consoleSon) return;
-  const { ctx, general, bruits, musique, orchestre, salles } = consoleSon;
+  const { ctx, general, bruits, musique } = consoleSon;
   const s = loadSettings();
   const t = ctx.currentTime;
   // au carré : l'oreille entend le volume en logarithme
@@ -312,22 +106,23 @@ function accorde() {
   bruits.gain.setTargetAtTime(s.son && s.bruitages ? 1 : 0, t, 0.02);
   const nom = s.son && s.musique ? lieu : -1;
   // pendant une épreuve l'air passe au second plan : on réfléchit par-dessus
-  for (const m of [musique, orchestre]) m.gain.setTargetAtTime(epreuve ? 0.6 : 1, t, 0.4);
+  musique.gain.setTargetAtTime(epreuve ? 0.6 : 1, t, 0.4);
   if (piste?.nom === nom) return;
   if (piste) {
-    const ancien = piste.gain;
+    const { gain: ancien, salle } = piste;
     ancien.gain.setTargetAtTime(0, t, FONDU_S / 3);
-    window.setTimeout(() => ancien.disconnect(), 2500);
+    window.setTimeout(() => {
+      ancien.disconnect();
+      salle?.disconnect();
+    }, 3500);
   }
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0, t);
   gain.gain.setTargetAtTime(1, t, FONDU_S / 3);
-  const m = MORCEAUX[nom];
-  if (m && 'parties' in m) {
-    if (!salles.has(m)) salles.set(m, monteSalle(ctx, orchestre, m.bpm));
-    gain.connect(salles.get(m)!);
-  } else gain.connect(musique);
-  piste = { nom, gain, pas: 0, prochain: t + 0.1 };
+  // chaque air a sa salle, qu'on démonte avec lui
+  const salle = nom >= 0 ? monteSalle(ctx, musique, AIRS[nom].bpm) : null;
+  if (salle) gain.connect(salle.entree);
+  piste = { nom, gain, salle: salle?.sortie, pas: 0, prochain: t + 0.1 };
 }
 
 /**
@@ -352,9 +147,9 @@ function demarre() {
     general.connect(limite).connect(ctx.destination);
     const bruits = ctx.createGain();
     bruits.connect(general);
-    const orchestre = ctx.createGain();
-    orchestre.connect(general);
-    consoleSon = { ctx, general, bruits, musique: monteSortie(ctx, general), orchestre, salles: new Map() };
+    const musique = ctx.createGain();
+    musique.connect(general);
+    consoleSon = { ctx, general, bruits, musique };
     void ctx.resume().catch(() => {});
     accorde();
     surveille();
@@ -417,11 +212,11 @@ export function airEpreuve(id: string, ecrit: (c: BaseAudioContext, s: AudioNode
   const s = loadSettings();
   if (ctx.state !== 'running' || !s.son || !s.musique) return;
   air = ctx.createGain();
-  air.gain.value = 0.8;
-  // adoucie comme les airs du voyage, mais sans leur écho, qui brouillerait un tempo aussi vif
+  air.gain.value = 0.55; // les bruitages passent devant
+  // sans la salle des airs du voyage : elle brouillerait un tempo aussi vif
   const doux = ctx.createBiquadFilter();
   doux.type = 'lowpass';
-  doux.frequency.value = 3400;
+  doux.frequency.value = 7500;
   air.connect(doux).connect(general);
   ecrit(ctx, air, ctx.currentTime + 0.015);
 }
