@@ -598,7 +598,9 @@ it.
 WarioWare's gameplay with our own art: ten micro-games in a row (fifteen on the challenge) out of 35 (`microjeux.ts`, `suite.ts`), each one order and
 at most three seconds, four lives, +5 s per miss, −20 s (−30) for reaching the
 end, +30 s when out. Daily from 2026-12-29, weekly from Monday 2027-01-04. `genRafale()` shuffles `TOUS` and builds each
-micro-game before play: **adding, removing or reordering one rewrites past draws**. A `Micro` is a small state machine:
+micro-game before play: **adding, removing or reordering one rewrites past draws**. Eleven of them have variants
+(same scene, another order: put the candles out or light them, leave the button alone or press it exactly twice…),
+drawn in the factory: changing their odds rewrites past draws too. A `Micro` is a small state machine:
 `geste()` gets every gesture in 160×110 coordinates (one canvas is the only target, so the recorder always sees the same
 one), `pas(t)` returns what time alone decides *with the exact instant it happened*, never the frame that noticed it.
 That, chaining phases on planned instants, reading drags at the recorder's pace and positions to the thousandth, is what

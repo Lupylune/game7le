@@ -85,10 +85,12 @@ export function resout(gen, i, t0 = 350) {
       return [g[0], ['haut', 80, 55, (t + f) / 2]];
     }
   }
-  const cercle = trait(Array.from({ length: 26 }, (_, k) => [80 + Math.cos(k * 0.42) * 28, 55 + Math.sin(k * 0.42) * 28]), t0, 34);
-  if (bon(cercle)) return cercle;
-  const tire = trait([[80, 20], [80, 104]], t0);
-  if (bon(tire)) return tire;
+  for (const s of [1, -1]) {
+    const cercle = trait(Array.from({ length: 26 }, (_, k) => [80 + Math.cos(k * 0.42) * 28, 55 + s * Math.sin(k * 0.42) * 28]), t0, 34);
+    if (bon(cercle)) return cercle;
+    const tire = trait(s > 0 ? [[80, 20], [80, 104]] : [[80, 98], [80, 6]], t0);
+    if (bon(tire)) return tire;
+  }
   for (let t = t0; t < d; t += 60) {
     const la = grille.filter((p) => bon(T(...p, t)) && bon(T(...p, t + 60)));
     if (la.length) return T(...la[la.length >> 1], t + 30);

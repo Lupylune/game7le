@@ -9,6 +9,9 @@
  * - le dessin n'a pas de cible : les gestes arrivent en coordonnées de la scène
  *   (160×110). Lui se peint au double (320×220), objets de `objets.ts`, lieux de `decors.ts`.
  *
+ * Certains ont des variantes, tirées avec le reste : même scène, autre consigne
+ * (éteindre ou allumer, le bouton à ne pas toucher ou à presser deux fois…).
+ *
  * La liste est tirée au sort chaque jour : en ajouter, en ôter ou en déplacer un
  * change les Rafales passées.
  */
@@ -57,36 +60,38 @@ const etoileFilante: Fabrique = (rng, d, dur) => {
 
 const bougies: Fabrique = (rng, _d, dur) => {
   const n = dur ? 6 : 4;
+  const allume = rng() < 0.45; // ou l'inverse : tout est noir, on fait la lumière
   const b = Array.from({ length: n }, (_, i) => ({
-    x: Math.round(((i + 0.5) * L) / n), y: Math.round(entre(rng, 34, 64)), eteinte: -1,
+    x: Math.round(((i + 0.5) * L) / n), y: Math.round(entre(rng, 34, 64)), faite: -1,
   }));
   return {
-    mot: dit('Éteignez !', 'Put them out!'),
+    mot: allume ? dit('Allumez !', 'Light them up!') : dit('Éteignez !', 'Put them out!'),
     fin: 'perdu',
     geste(g, x, y, t) {
       if (g === 'haut') return;
-      for (const c of b) if (c.eteinte < 0 && Math.abs(x - c.x) < Math.min(15, L / n / 2) && Math.abs(y - c.y + 4) < 19) {
-        c.eteinte = t;
-        emet('pfff');
+      for (const c of b) if (c.faite < 0 && Math.abs(x - c.x) < Math.min(15, L / n / 2) && Math.abs(y - c.y + 4) < 19) {
+        c.faite = t;
+        emet(allume ? 'embrase' : 'pfff');
       }
-      if (b.every((c) => c.eteinte >= 0)) return 'gagne';
+      if (b.every((c) => c.faite >= 0)) return 'gagne';
     },
     dessine(c, t, u) {
       poseDecor(c, 'grotte', amb);
-      const allumees = b.filter((k) => k.eteinte < 0).length;
+      const brule = (k: (typeof b)[number]) => k.faite < 0 !== allume;
+      const allumees = b.filter(brule).length;
       px(c, `rgba(10,6,24,${0.46 * (1 - allumees / n)})`, 0, 0, LP, HP);
       for (const [i, k] of b.entries()) {
         const [x, y] = [k.x * 2, k.y * 2];
-        if (k.eteinte < 0) lueur(c, x, y - 8, 40 + (Math.floor(amb / 110 + i) % 3), '#ff9a4a', 0.46);
+        if (brule(k)) lueur(c, x, y - 8, 40 + (Math.floor(amb / 110 + i) % 3), '#ff9a4a', 0.46);
         const s = O.bougie(SOLP + 12 - y - 6);
         c.drawImage(s, x - 20, y + 4);
-        if (k.eteinte < 0) {
-          // raté : elles se redressent, moqueuses
-          const h = u >= 0 ? 36 + Math.round(16 * rebond(u / 200)) : 36;
+        const v = t + Math.max(0, u) - k.faite;
+        if (brule(k)) {
+          // raté : elles se redressent, moqueuses ; allumée, la flamme prend d'un coup
+          const h = allume ? Math.max(4, Math.round(36 * rebond(v / 150))) : u >= 0 ? 36 + Math.round(16 * rebond(u / 200)) : 36;
           c.drawImage(O.poseFlamme(amb, i), x - 13, y + 8 - h, 26, h);
         }
-        else {
-          const v = t + Math.max(0, u) - k.eteinte;
+        else if (!allume) {
           for (let j = 0; j < 7; j++) px(c, `rgba(214,208,226,${Math.max(0, 0.7 - j * 0.08 - v / 1400)})`, x + Math.sin(j * 0.9 + v / 120) * (2 + j), y - j * 5 - v / 40, 3, 4);
         }
       }
@@ -255,15 +260,19 @@ const saut: Fabrique = (rng, d, dur) => {
 };
 
 const curseur: Fabrique = (rng, d, dur) => {
-  const large = dur ? 24 : 32;
-  const zone = entre(rng, 42, 142 - large);
+  const large = dur ? 24 : 30;
+  const vert = rng() < 0.55;
+  // les deux zones sont toujours là : c'est la consigne qui dit laquelle
+  const paire = [entre(rng, 32, 82 - large), entre(rng, 88, 143 - large)];
+  const cote = rng() < 0.5 ? 0 : 1;
+  const [zone, leurre] = [paire[cote], paire[1 - cote]];
   const periode = d * (dur ? 0.62 : 0.72);
   const ou = (t: number) => {
     const p = (t / periode) % 1;
     return 15 + 130 * (p < 0.5 ? 2 * p : 2 - 2 * p);
   };
   return {
-    mot: dit('Dans le vert !', 'Stop on green!'),
+    mot: vert ? dit('Dans le vert !', 'Stop on green!') : dit('Dans le rouge !', 'Stop on red!'),
     fin: 'perdu',
     geste(g, _x, _y, t) {
       if (g !== 'bas') return;
@@ -277,7 +286,7 @@ const curseur: Fabrique = (rng, d, dur) => {
       if (issue === 'perdu') c.translate(secoue(u), 0);
       pose(c, O.cadreJauge(), 160, 108);
       for (let k = 0; k < 14; k++) px(c, k % 2 ? '#4a6072' : '#7c98a6', 30 + k * 20, 100, 1, 16);
-      c.drawImage(O.zoneVerte(large * 2), Math.round(zone * 2), 96);
+      for (const [z, v] of [[zone, vert], [leurre, !vert]] as const) c.drawImage(O.zoneJauge(large * 2, v), Math.round(z * 2), 96);
       if (issue) px(c, issue === 'gagne' ? '#eaffb088' : '#ff5a4a66', 28, 96, 264, 24);
       px(c, '#ffffff22', 28, 96, 264, 5);
       pose(c, O.aiguille(), ou(t) * 2, 108);
@@ -328,19 +337,21 @@ const ballon: Fabrique = (_rng, _d, dur) => {
 const TEINTES_CHAMP: [Rampe, string][] = [[T.rouge, 'r'], [T.violet, 'v'], [T.cuivre, 'c'], [T.bleu, 'b'], [T.rose, 'p']];
 const plusGrand: Fabrique = (rng, _d, dur) => {
   const n = dur ? 5 : 4;
-  const GRAND = dur ? 1.8 : 2.1;
-  const tailles = shuffle(rng, [GRAND, GRAND * 0.8, GRAND * 0.7, GRAND * 0.58, GRAND * 0.48].slice(0, n));
+  const petit = rng() < 0.5;
+  // la taille cherchée d'abord ; elle se détache toujours des autres
+  const BON = petit ? 0.9 : dur ? 1.8 : 2.1;
+  const tailles = shuffle(rng, (petit ? [1, 1.3, 1.5, 1.75, 2] : [1, 0.8, 0.7, 0.58, 0.48]).slice(0, n).map((k) => k * BON));
   const teintes = shuffle(rng, TEINTES_CHAMP);
   let choisi = -1;
   return {
-    mot: dit('Le plus grand !', 'The biggest!'),
+    mot: petit ? dit('Le plus petit !', 'The smallest!') : dit('Le plus grand !', 'The biggest!'),
     fin: 'perdu',
-    vedette: () => ((tailles.indexOf(GRAND) + 0.5) * LP) / n,
+    vedette: () => ((tailles.indexOf(BON) + 0.5) * LP) / n,
     geste(g, x) {
       if (g !== 'bas') return;
       choisi = borne(Math.floor((x / L) * n), 0, n - 1);
       emet('hop');
-      return tailles[choisi] === GRAND ? 'gagne' : 'perdu';
+      return tailles[choisi] === BON ? 'gagne' : 'perdu';
     },
     dessine(c, _t, u, issue) {
       poseDecor(c, 'citadelle/soir', amb);
@@ -349,7 +360,7 @@ const plusGrand: Fabrique = (rng, _d, dur) => {
         const x = ((i + 0.5) * LP) / n;
         ombreSol(c, x, PIED + 2, 12 * k);
         // réussi, il bondit ; raté, il se tasse et le vrai se montre
-        const saute = (issue === 'gagne' && i === choisi) || (issue === 'perdu' && k === GRAND) ? Math.abs(Math.sin(Math.min(1, u / 300) * Math.PI)) * 14 : 0;
+        const saute = (issue === 'gagne' && i === choisi) || (issue === 'perdu' && k === BON) ? Math.abs(Math.sin(Math.min(1, u / 300) * Math.PI)) * 14 : 0;
         const tasse = issue === 'perdu' && i === choisi ? 1 - 0.45 * rebond(u / 150) : 1 + Math.sin(amb / 260 + i * 2) * 0.015;
         const h = Math.round(s.height * tasse);
         c.drawImage(s, Math.round(x - s.width / 2), Math.round(PIED + 4 - h - saute), s.width, h);
@@ -479,15 +490,18 @@ const branche: Fabrique = (rng, _d, dur) => {
 };
 
 const combien: Fabrique = (rng, _d, dur) => {
-  const n = dur ? 5 + Math.floor(rng() * 4) : 3 + Math.floor(rng() * 4);
-  const debut = n - Math.floor(rng() * 3);
+  // une fois sur deux, on n'en compte qu'une couleur parmi trois
+  const teinte = rng() < 0.5 ? Math.floor(rng() * 3) : -1;
+  const n = teinte >= 0 ? 2 + Math.floor(rng() * (dur ? 4 : 3)) : dur ? 5 + Math.floor(rng() * 4) : 3 + Math.floor(rng() * 4);
+  const autres = teinte >= 0 ? 3 + Math.floor(rng() * (dur ? 4 : 3)) : 0;
+  const debut = Math.max(1, n - Math.floor(rng() * 3));
   const choix = [debut, debut + 1, debut + 2];
-  const cases = shuffle(rng, Array.from({ length: 12 }, (_, i) => i)).slice(0, n);
-  const p = cases.map((c) => [20 + (c % 6) * 24 + entre(rng, -4, 4), 18 + Math.floor(c / 6) * 28 + entre(rng, -5, 5), Math.floor(rng() * 4)] as const);
+  const cases = shuffle(rng, Array.from({ length: 12 }, (_, i) => i)).slice(0, n + autres);
+  const p = cases.map((c, i) => [20 + (c % 6) * 24 + entre(rng, -4, 4), 18 + Math.floor(c / 6) * 28 + entre(rng, -5, 5), teinte < 0 ? Math.floor(rng() * 4) : i < n ? teinte : (teinte + 1 + Math.floor(rng() * 2)) % 3] as const);
   const bx = [36, 80, 124];
   let choisi = -1;
   return {
-    mot: dit('Combien ?', 'How many?'),
+    mot: [dit('Combien ?', 'How many?'), dit('Combien de bleues ?', 'How many blue?'), dit('Combien de roses ?', 'How many pink?'), dit('Combien de vertes ?', 'How many green?')][teinte + 1],
     fin: 'perdu',
     vedette: () => bx[choix.indexOf(n)] * 2,
     geste(g, x, y) {
@@ -501,7 +515,7 @@ const combien: Fabrique = (rng, _d, dur) => {
       for (const [i, [x, y, k]] of p.entries()) {
         ombreSol(c, x * 2 + 3, y * 2 + 11, 11, 0.5);
         // la réponse donnée, on les recompte : elles sautillent l'une après l'autre
-        pose(c, O.gemme(k), x * 2, y * 2 - (u >= 0 ? Math.max(0, Math.sin((u - i * 38) / 40)) * (u - i * 38 < 126 && u > i * 38 ? 9 : 0) : 0));
+        pose(c, O.gemme(k), x * 2, y * 2 - (u >= 0 && i < n ? Math.max(0, Math.sin((u - i * 38) / 40)) * (u - i * 38 < 126 && u > i * 38 ? 9 : 0) : 0));
         if (Math.floor(amb / 90 + i * 5) % 14 === 0) { px(c, '#ffffff', x * 2 - 8, y * 2 - 9, 7, 1); px(c, '#ffffff', x * 2 - 5, y * 2 - 12, 1, 7); }
       }
       for (const [i, x] of bx.entries()) {
@@ -517,11 +531,14 @@ const ordre: Fabrique = (rng, _d, dur) => {
   const n = dur ? 5 : 4;
   const cases = shuffle(rng, [0, 1, 2, 3, 4, 5]).slice(0, n);
   const p = cases.map((c) => [28 + (c % 3) * 52 + entre(rng, -8, 8), 30 + Math.floor(c / 3) * 50 + entre(rng, -7, 7)] as const);
+  // à rebours, la première dalle à fouler porte le plus grand nombre
+  const rebours = rng() < 0.45;
+  const chiffre = (i: number) => (rebours ? n - i : i + 1);
   let fait = 0;
   let faux = -1;
   let dernier = -999;
   return {
-    mot: dit('Dans l’ordre !', 'In order!'),
+    mot: rebours ? dit('À rebours !', 'Count down!') : dit('Dans l’ordre !', 'In order!'),
     fin: 'perdu',
     vedette: () => p[n - 1][0] * 2,
     etape: () => fait,
@@ -534,7 +551,7 @@ const ordre: Fabrique = (rng, _d, dur) => {
         return 'perdu';
       }
       dernier = t;
-      emet('dalle', [1, 1.122, 1.26, 1.498, 2][fait]);
+      emet('dalle', [1, 1.122, 1.26, 1.498, 2][rebours ? n - 1 - fait : fait]);
       if (++fait === n) return 'gagne';
     },
     dessine(c, t, u, issue) {
@@ -543,7 +560,7 @@ const ordre: Fabrique = (rng, _d, dur) => {
         const bas = i < fait ? (i === fait - 1 ? Math.round(4 + 4 * Math.max(0, 1 - (t + Math.max(0, u) - dernier) / 110)) : 4) : 0;
         px(c, 'rgba(6,4,16,.55)', x * 2 - 26, y * 2 - 18, 58, 52);
         if (bas) lueur(c, x * 2, y * 2, 42, '#86c05a', 0.32);
-        pose(c, O.dalle(i + 1, i < fait), x * 2 + (i === faux ? secoue(u) : 0), y * 2 + bas);
+        pose(c, O.dalle(chiffre(i), i < fait), x * 2 + (i === faux ? secoue(u) : 0), y * 2 + bas);
         if (i === faux) lueur(c, x * 2, y * 2, 40, '#ff5a4a', 0.4);
       }
       if (issue === 'gagne') gerbe(c, p[n - 1][0] * 2, p[n - 1][1] * 2, u);
@@ -641,29 +658,51 @@ const buee: Fabrique = (rng, _d, dur) => {
   };
 };
 
-const interdit: Fabrique = (_rng, d) => {
-  let appui = false;
+const bouton: Fabrique = (rng, d) => {
+  // ne pas y toucher, ou appuyer juste ce qu'il faut : le même bouton, la consigne décide
+  const but = rng() < 0.34 ? 0 : 1 + Math.floor(rng() * 3);
+  const fini = d * (but ? 0.88 : 0.8);
+  let coups = 0;
+  let dernier = -999;
   return {
-    mot: dit('Ne touchez à rien !', 'Don’t touch!'),
-    fin: 'gagne',
+    mot: [
+      dit('Ne touchez à rien !', 'Don’t touch!'), dit('Appuyez une fois !', 'Press once!'),
+      dit('Appuyez deux fois !', 'Press twice!'), dit('Appuyez trois fois !', 'Press three times!'),
+    ][but],
+    fin: but ? 'perdu' : 'gagne',
     calme: true,
+    etape: () => coups,
     sons: [0, 360, 720, 1080, 1440, 1800, 2160].map((k): [number, BruitJeu] => [k + 20, 'alarme']),
-    echo: (v) => (v === 'perdu' ? [[60, 'boum']] : []),
-    geste(g) {
+    echo: (v) => (v === 'perdu' ? [[60, 'boum']] : but ? [[0, 'serrure']] : []),
+    geste(g, _x, _y, t) {
       if (g !== 'bas') return;
-      appui = true;
-      emet('cran');
-      return 'perdu';
+      dernier = t;
+      emet('cran', 1 + coups * 0.12);
+      if (++coups > but) return 'perdu';
     },
+    // le compte n'est bon qu'à la fin : un appui de trop est vite arrivé
     pas(t) {
-      if (t >= d * 0.8) return ['gagne', d * 0.8];
+      if (t >= fini) return [coups === but ? 'gagne' : 'perdu', fini];
     },
-    dessine(c, t, u) {
-      const vif = Math.floor(t / 180) % 2 === 0;
+    dessine(c, t, u, issue) {
+      const vif = issue !== 'gagne' && Math.floor(t / 180) % 2 === 0;
+      const boum = issue === 'perdu';
+      const appui = boum || t + Math.max(0, u) - dernier < 110;
       poseDecor(c, 'machine', amb);
-      if (vif || appui) lueur(c, 160, 110, 100, appui ? '#ff5a4a' : '#d94a42', appui ? 0.7 : 0.4);
+      if (issue === 'gagne') lueur(c, 160, 110, 100, '#86c05a', 0.5);
+      else if (vif || appui) lueur(c, 160, 110, 100, appui ? '#ff5a4a' : '#d94a42', appui ? 0.7 : 0.4);
       pose(c, O.pupitre(appui, vif), 160, 128);
-      if (appui && u > 60) {
+      // un voyant par appui demandé ; il s'allume quand c'est fait
+      for (let k = 0; k < but; k++) {
+        const x = 160 + (k - (but - 1) / 2) * 30;
+        px(c, ENCRE, x - 12, 24, 24, 24);
+        px(c, '#525c74', x - 10, 26, 20, 20);
+        boule(c, ENCRE, x, 36, 8);
+        boule(c, k < coups ? (boum ? '#d94a42' : '#86c05a') : '#33394e', x, 36, 6);
+        px(c, k < coups ? '#ffffff' : '#7c8a9e', x - 3, 32, 2, 2);
+      }
+      gerbe(c, 160, 90, issue === 'gagne' ? u : -1);
+      if (boum && u > 60) {
         // boule de feu, puis fumée
         const v = Math.min(1, (u - 60) / 420);
         for (let k = 0; k < 46; k++) {
@@ -681,10 +720,11 @@ const fleche: Fabrique = (rng, _d, dur) => {
   // au défi, deux flèches de suite
   const sens = Array.from({ length: dur ? 2 : 1 }, () => Math.floor(rng() * 4));
   if (dur && sens[1] === sens[0]) sens[1] = (sens[0] + 1) % 4;
+  const envers = rng() < 0.45;
   let k = 0;
   let depart: [number, number] | null = null;
   return {
-    mot: dit('Glissez !', 'Swipe!'),
+    mot: envers ? dit('Dans l’autre sens !', 'The other way!') : dit('Glissez !', 'Swipe!'),
     fin: 'perdu',
     etape: () => k,
     geste(g, x, y) {
@@ -696,23 +736,24 @@ const fleche: Fabrique = (rng, _d, dur) => {
       depart = null; // un glisser par flèche
       emet('lance');
       const s = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : dy > 0 ? 1 : 3;
-      if (s !== sens[k]) return 'perdu';
+      if (s !== (envers ? (sens[k] + 2) % 4 : sens[k])) return 'perdu';
       if (++k === sens.length) return 'gagne';
     },
     dessine(c, _t, u, issue) {
       const i = Math.min(k, sens.length - 1);
       const s = sens[i];
       // elle prend son élan avant de filer
-      const va = issue === 'gagne' ? (u / 26) ** 2 * 1.5 - Math.sin(Math.min(1, u / 80) * Math.PI) * 10 : issue ? 0 : Math.sin(amb / 110) * 7;
+      const va = issue === 'gagne' ? (envers ? -1 : 1) * (u / 26) ** 2 * 1.5 - Math.sin(Math.min(1, u / 80) * Math.PI) * 10 : issue ? 0 : Math.sin(amb / 110) * 7;
       const [a, b] = [[1, 0], [0, 1], [-1, 0], [0, -1]][s];
+      const dos = envers ? -1 : 1; // à l'envers, elle file à reculons
       poseDecor(c, 'desert/soir', amb);
       if (issue === 'gagne')
         for (let j = 0; j < 12; j++) {
           const k2 = (((j * 7) % 5) - 2) * 9;
-          px(c, j % 2 ? '#fff8e0' : '#f6d595', 160 + a * (va - 60 - j * 11) + b * k2, 108 + b * (va - 60 - j * 11) + a * k2, a ? 16 : 3, a ? 3 : 16);
+          px(c, j % 2 ? '#fff8e0' : '#f6d595', 160 + a * (va - dos * (60 + j * 11)) + b * k2, 108 + b * (va - dos * (60 + j * 11)) + a * k2, a ? 16 : 3, a ? 3 : 16);
         }
       const e = issue === 'perdu' ? secoue(u) : 0;
-      pose(c, O.fleche(s, i ? T.rouge : T.or, i ? 'r' : 'o'), 160 + a * va + e * Math.abs(b), 108 + b * va + e * Math.abs(a));
+      pose(c, envers ? O.fleche(s, i ? T.rose : T.violet, i ? 'p' : 'v') : O.fleche(s, i ? T.rouge : T.or, i ? 'r' : 'o'), 160 + a * va + e * Math.abs(b), 108 + b * va + e * Math.abs(a));
     },
   };
 };
@@ -941,12 +982,15 @@ const gobelets: Fabrique = (rng, d, dur) => {
 const vanne: Fabrique = (rng, _d, dur) => {
   const TOURS = dur ? 1.5 : 1.25;
   const a0 = rng() * 24;
+  // 0 : comme on veut ; sinon vers la droite (1) ou vers la gauche (−1), et l'autre sens rouvre
+  const sens = [0, 1, -1][Math.floor(rng() * 3)];
+  const fait = () => (sens ? Math.max(0, somme * sens) : Math.abs(somme));
   let avant: number | null = null;
   let somme = 0;
   return {
-    mot: dit('Tournez !', 'Turn it!'),
+    mot: sens ? (sens > 0 ? dit('Tournez à droite !', 'Turn it right!') : dit('Tournez à gauche !', 'Turn it left!')) : dit('Tournez !', 'Turn it!'),
     fin: 'perdu',
-    continu: () => ['vapeur', 1 - Math.min(1, Math.abs(somme) / (TOURS * 2 * Math.PI)) * 0.85],
+    continu: () => ['vapeur', 1 - Math.min(1, fait() / (TOURS * 2 * Math.PI)) * 0.85],
     echo: (v) => (v === 'gagne' ? [[0, 'serrure']] : [[0, 'pfff'], [90, 'pfff'], [180, 'pfff']]),
     geste(g, x, y) {
       if (g === 'haut') return void (avant = null);
@@ -958,14 +1002,15 @@ const vanne: Fabrique = (rng, _d, dur) => {
         if (e < -Math.PI) e += 2 * Math.PI;
         const avantCran = Math.floor(Math.abs(somme) / 0.55);
         somme += e;
+        if (sens && somme * sens < 0) somme = 0; // en butée
         if (Math.floor(Math.abs(somme) / 0.55) > avantCran) emet('grince', 1 + Math.abs(somme) * 0.06);
       }
       avant = a;
-      if (Math.abs(somme) >= TOURS * 2 * Math.PI) return 'gagne';
+      if (fait() >= TOURS * 2 * Math.PI) return 'gagne';
     },
     dessine(c, _t, u, issue) {
       poseDecor(c, 'machine', amb);
-      const p = Math.min(1, Math.abs(somme) / (TOURS * 2 * Math.PI));
+      const p = Math.min(1, fait() / (TOURS * 2 * Math.PI));
       // la fuite faiblit à mesure qu'on ferme
       const jets = issue === 'perdu' ? 34 + u / 5 : 34 * (1 - p);
       for (let k = 0; k < jets; k++) {
@@ -978,7 +1023,7 @@ const vanne: Fabrique = (rng, _d, dur) => {
       pose(c, O.volant(((crans % 24) + 24) % 24), 160, 110);
       // la progression, en crans autour du volant
       for (let k = 0; k < 24; k++) {
-        const a = (k / 24) * 6.283 - 1.57;
+        const a = (k / 24) * 6.283 * (sens || Math.sign(somme) || 1) - 1.57;
         px(c, ENCRE, 160 + Math.cos(a) * 76 - 3, 110 + Math.sin(a) * 76 - 3, 6, 6);
         px(c, k / 24 < p ? '#86c05a' : '#4a6072', 160 + Math.cos(a) * 76 - 2, 110 + Math.sin(a) * 76 - 2, 4, 4);
       }
@@ -990,28 +1035,30 @@ const vanne: Fabrique = (rng, _d, dur) => {
 const tente: Fabrique = (rng, _d, dur) => {
   const HAUT = 14;
   const BAS = dur ? 98 : 92;
-  let y = HAUT;
+  const ferme = rng() < 0.45;
+  const [depart, but] = ferme ? [BAS - 4, HAUT + 2] : [HAUT, BAS];
+  let y = depart;
   let tenue = false;
   const x0 = entre(rng, 150, 170);
   return {
-    mot: dit('Ouvrez !', 'Unzip it!'),
+    mot: ferme ? dit('Fermez !', 'Zip it up!') : dit('Ouvrez !', 'Unzip it!'),
     fin: 'perdu',
-    renard: true,
+    renard: !ferme, // la tente fermée, il est dehors
     geste(g, a, b) {
       if (g === 'haut') return void (tenue = false);
       if (g === 'bas') tenue = pres(a, b, 80, y + 6, 24);
       if (!tenue) return;
       const avant = y;
-      y = borne(b, y, BAS); // on ne referme pas
-      if (y > avant) emet('glissiere', 0.8 + (y / BAS) * 0.6);
-      if (y >= BAS) return 'gagne';
+      y = ferme ? borne(b, but, y) : borne(b, y, but); // la glissière ne revient pas
+      if (y !== avant) emet('glissiere', 0.8 + (Math.abs(y - depart) / BAS) * 0.6);
+      if (y === but) return 'gagne';
     },
     dessine(c, _t, u, issue) {
       poseDecor(c, 'lac/soir', amb);
-      renard(c, assis(issue === 'gagne' ? 'rit' : 'ouvert', amb), x0, PIED, issue === 'gagne' ? Math.abs(Math.sin(u / 95)) * 10 : 0);
+      if (!ferme) renard(c, assis(issue === 'gagne' ? 'rit' : 'ouvert', amb), x0, PIED, issue === 'gagne' ? Math.abs(Math.sin(u / 95)) * 10 : 0);
       const s = O.tente();
-      const yt = y * 2;
-      const large = issue === 'gagne' ? 1 + (u / 190) ** 2 * 2 : 1;
+      const yt = y * 2 - (ferme && issue === 'gagne' ? 40 * doux(u / 140) : 0);
+      const large = issue === 'gagne' && !ferme ? 1 + (u / 190) ** 2 * 2 : 1;
       for (let j = 0; j < HP; j += 2) {
         const ouvre = Math.round(Math.max(0, (yt - j) * 0.52 * large));
         const l = 160 - ouvre;
@@ -1026,7 +1073,8 @@ const tente: Fabrique = (rng, _d, dur) => {
         px(c, dent ? '#c47a1f' : '#fff3b4', LP - l, j, 3, 2);
       }
       pose(c, O.tirette(), 160 + (issue === 'perdu' ? secoue(u) : 0), yt + 16);
-      if (!tenue && !issue) for (let k = 0; k < 3; k++) { const v = yt + 52 + k * 13 + ((amb / 40) % 13); for (const m of [-1, 1]) for (let e = 0; e < 7; e++) px(c, '#fff8e0', 160 + m * e, v - e, 2, 2); }
+      if (!tenue && !issue) for (let k = 0; k < 3; k++) { const v = ferme ? yt - 24 - k * 13 - ((amb / 40) % 13) : yt + 52 + k * 13 + ((amb / 40) % 13); for (const m of [-1, 1]) for (let e = 0; e < 7; e++) px(c, '#fff8e0', 160 + m * e, ferme ? v + e : v - e, 2, 2); }
+      gerbe(c, 160, 90, ferme && issue === 'gagne' ? u : -1);
     },
   };
 };
@@ -1130,7 +1178,7 @@ const ombres: Fabrique = (rng) => {
 /** À ne jamais réordonner : voir plus haut. */
 const TOUS: Fabrique[] = [
   etoileFilante, bougies, corde, esquive, saut, curseur, ballon, plusGrand, intrus,
-  pomme, branche, combien, ordre, cles, buee, interdit, fleche,
+  pomme, branche, combien, ordre, cles, buee, bouton, fleche,
   the, taupe, peche, gobelets, vanne, tente, pile, ombres,
   ...SUITE,
 ];

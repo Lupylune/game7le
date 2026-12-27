@@ -411,6 +411,7 @@ export const JEUX: GameDef[] = [
     aide: [
       dit('Tout se joue au clic ou au doigt : toucher, glisser, frotter.', 'Everything is played by click or touch: tap, drag, rub.'),
       dit('La mèche montre le temps qu’il reste ; elle brûle de plus en plus vite.', 'The fuse shows the time left; it burns faster and faster.'),
+      dit('Lisez bien : la même scène peut demander autre chose, voire le contraire.', 'Read closely: the same scene may ask for something else, even the opposite.'),
       dit('Un micro-jeu réussi enchaîne aussitôt sur le suivant.', 'Clearing a micro-game moves straight on to the next.'),
       dit('Quand il n’y a qu’à taper, la barre d’espace marche aussi.', 'When a simple tap is enough, the space bar works too.'),
     ],

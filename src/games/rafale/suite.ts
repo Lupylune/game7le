@@ -89,12 +89,14 @@ const tirArc: Fabrique = (rng, d, dur) => {
 const balance: Fabrique = (rng, _d, dur) => {
   const [a, b] = [1 + Math.floor(rng() * (dur ? 5 : 4)), 1 + Math.floor(rng() * (dur ? 4 : 3))];
   const somme = a + b;
-  const choix = shuffle(rng, [somme, somme + 1, somme > 2 && rng() < 0.6 ? somme - 1 : somme + 2]);
-  const bon = choix.indexOf(somme);
+  // à l'équilibre (0), ou un plateau de droite plus lourd (1), plus léger (−1)
+  const sens = [0, 0, 1, -1][Math.floor(rng() * 4)];
+  const choix = shuffle(rng, [somme, somme + 1, sens || (somme > 2 && rng() < 0.6) ? somme - 1 : somme + 2]);
+  const bon = choix.indexOf(somme + sens);
   const col = [54, 160, 266];
   let choisi = -1;
   return {
-    mot: dit('Équilibrez !', 'Balance it!'),
+    mot: sens ? (sens > 0 ? dit('Plus lourd à droite !', 'Heavier on the right!') : dit('Plus léger à droite !', 'Lighter on the right!')) : dit('Équilibrez !', 'Balance it!'),
     fin: 'perdu',
     vedette: () => col[bon],
     geste(g, x, y) {
@@ -108,7 +110,7 @@ const balance: Fabrique = (rng, _d, dur) => {
       poseDecor(c, 'velours', amb);
       // le poids vole jusqu'au plateau, puis le fléau s'ajuste
       const vol = choisi >= 0 ? doux(u / 190) : 0;
-      const juste = issue === 'gagne' ? 0 : choisi >= 0 && choix[choisi] > somme ? -15 : 15;
+      const juste = choisi < 0 ? 15 : Math.sign(somme - choix[choisi]) * (issue === 'gagne' ? 10 : 15);
       const bascule = choisi >= 0 ? rebond((u - 190) / 190) : 0;
       const pente = Math.round(15 + (juste - 15) * bascule + (choisi < 0 ? Math.sin(amb / 300) * 1.4 : 0));
       ombreSol(c, 160, 132, 40, 0.5);
@@ -369,12 +371,13 @@ const quiEst: Fabrique = (rng, _d, dur) => {
 const fraises: Fabrique = (rng, _d, dur) => {
   const [n, mures] = dur ? [9, 4] : [7, 3];
   const cases = shuffle(rng, Array.from({ length: 10 }, (_, i) => i)).slice(0, n);
+  const rouges = rng() < 0.55;
   const f = cases.map((k, i) => ({
-    x: 17 + (k % 5) * 31.5 + entre(rng, -4, 4), y: 44 + Math.floor(k / 5) * 40 + entre(rng, -6, 6), mure: i < mures, prise: -1,
+    x: 17 + (k % 5) * 31.5 + entre(rng, -4, 4), y: 44 + Math.floor(k / 5) * 40 + entre(rng, -6, 6), mure: i < mures === rouges, prise: -1,
   }));
   let faux = -1;
   return {
-    mot: dit('Seulement les rouges !', 'Red ones only!'),
+    mot: rouges ? dit('Seulement les rouges !', 'Red ones only!') : dit('Seulement les vertes !', 'Green ones only!'),
     fin: 'perdu',
     etape: () => f.filter((k) => k.prise >= 0).length,
     geste(g, x, y, t) {
@@ -386,7 +389,7 @@ const fraises: Fabrique = (rng, _d, dur) => {
         if (k.prise < 0 && e < m) [i, m] = [j, e];
       });
       if (i < 0) return;
-      if (!f[i].mure) {
+      if (f[i].mure !== rouges) {
         faux = i;
         return 'perdu';
       }
@@ -408,7 +411,7 @@ const fraises: Fabrique = (rng, _d, dur) => {
           if (v > 0.7) continue;
           [x, y] = [x + (i % 2 ? 40 : -40) * v, y - 190 * v + 640 * v * v];
         } else px(c, 'rgba(6,22,24,.45)', x - 13, y - 8, 32, 28);
-        if (issue === 'perdu' && k.mure && k.prise < 0) lueur(c, x, y, 30, '#fff3b4', 0.6);
+        if (issue === 'perdu' && k.mure === rouges && k.prise < 0) lueur(c, x, y, 30, '#fff3b4', 0.6);
         pose(c, O.fraise(k.mure), x, y);
         if (i === faux) lueur(c, x, y, 28, '#ff5a4a', 0.5);
         if (k.prise >= 0 && tt - k.prise < 200) for (let j = 0; j < 6; j++) px(c, j % 2 ? '#86c05a' : '#2f7346', k.x * 2 + Math.cos(j) * (tt - k.prise) / 7, k.y * 2 + Math.sin(j) * (tt - k.prise) / 9, 4, 3);

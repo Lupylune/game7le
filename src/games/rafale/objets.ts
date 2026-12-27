@@ -565,7 +565,9 @@ export const cadreJauge = () =>
     p.r(14, 14, 264, 24, '#141a24');
     p.cerne();
   });
-export const zoneVerte = (l: number) => dessin(`zone${l}`, l, 24, (p) => void p.tube(0, 0, l, 24, T.vert, true, (x) => (Math.floor(x) % 8 === 0 ? -0.12 : 0.1)));
+/** Verte et cannelée, ou rouge et rayée : elles se distinguent aussi sans la couleur */
+export const zoneJauge = (l: number, verte: boolean) =>
+  dessin(`zone${l}${verte}`, l, 24, (p) => void p.tube(0, 0, l, 24, verte ? T.vert : T.rouge, true, (x, y) => (verte ? (Math.floor(x) % 8 === 0 ? -0.12 : 0.1) : Math.floor(x + y) % 10 < 4 ? -0.16 : 0.1)));
 export const aiguille = () =>
   dessin('aiguille', 20, 70, (p) => {
     p.poly([[2, 2], [18, 2], [13, 14], [13, 56], [18, 68], [2, 68], [7, 56], [7, 14]], T.cire, (x) => 1 - (x - 4) * 0.045);
