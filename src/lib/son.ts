@@ -10,8 +10,9 @@
  * n'est créé qu'à ce moment-là (`brancheSon`, appelé par le Layout).
  */
 import { BRUITS_JEU, duGeste, duTexte, grainDuTrait, type BruitJeu } from './bruitages';
-import { dirige, monteSalle, type Arrangement } from './orchestre';
+import { dirige, longueur, monteSalle, type Arrangement } from './orchestre';
 import { BRAISE, CITADELLE, DESERT, FORET, GIVRE, ILES, LAC, MOULINS, SANCTUAIRE } from './partitions';
+import { BAZAR, BERCEUSE, EPOPEE, THE } from './partitions-lac';
 import { EV_SETTINGS, loadSettings } from './storage';
 import { frappe, frequence, sonne } from './synthe';
 
@@ -21,6 +22,12 @@ export type Bruit =
 
 /** Un air par lieu, dans l'ordre du voyage. */
 const AIRS: Arrangement[] = [LAC, FORET, MOULINS, DESERT, ILES, GIVRE, BRAISE, CITADELLE, SANCTUAIRE];
+
+/** Au bord du lac, on reste : ses airs se suivent, chacun joué en entier. */
+const VEILLEE: Arrangement[] = [LAC, THE, EPOPEE, BERCEUSE, BAZAR];
+/** Celui par lequel commence la visite, puis le prochain */
+let tour = Math.floor(Math.random() * VEILLEE.length);
+const airDe = (rang: number) => (rang === 0 ? VEILLEE[tour++ % VEILLEE.length] : AIRS[rang]);
 
 /* ---------- Bruitages ---------- */
 
@@ -76,22 +83,23 @@ let consoleSon: Console | null = null;
 let lieu = 0;
 /** Épreuve en cours ; nul hors du jeu, y compris pendant la relecture d'un run. */
 let epreuve: string | null = null;
-let piste: { nom: number; gain: GainNode; salle?: AudioNode; pas: number; prochain: number } | null = null;
+let piste: { nom: number; air: Arrangement | null; gain: GainNode; salle?: AudioNode; pas: number; prochain: number } | null = null;
 
 /** Croches programmées d'avance : assez pour survivre à un hoquet du rendu. */
 const AVANCE_S = 0.35;
 const FONDU_S = 0.9;
 
 function avance() {
-  if (!consoleSon || !piste || piste.nom < 0) return;
+  if (!consoleSon || !piste?.air) return;
   const { ctx } = consoleSon;
   if (ctx.state !== 'running') return;
-  const m = AIRS[piste.nom];
   // onglet resté en veille : on repart d'ici au lieu de rattraper le retard
   if (piste.prochain < ctx.currentTime) piste.prochain = ctx.currentTime + 0.05;
   while (piste.prochain < ctx.currentTime + AVANCE_S) {
-    dirige(ctx, piste.gain, m, piste.pas++, piste.prochain);
-    piste.prochain += 15 / m.bpm;
+    // au lac, l'air fini laisse sonner sa dernière note, et le suivant s'installe
+    if (piste.nom === 0 && piste.pas === longueur(piste.air!)) return installe(0, piste.prochain + 1.2);
+    dirige(ctx, piste.gain, piste.air!, piste.pas++, piste.prochain);
+    piste.prochain += 15 / piste.air!.bpm;
   }
 }
 
@@ -108,21 +116,27 @@ function accorde() {
   // pendant une épreuve l'air passe au second plan : on réfléchit par-dessus
   musique.gain.setTargetAtTime(epreuve ? 0.6 : 1, t, 0.4);
   if (piste?.nom === nom) return;
+  piste?.gain.gain.setTargetAtTime(0, t, FONDU_S / 3);
+  installe(nom, t + 0.1);
+}
+
+/** Pose un nouvel air à la place du précédent, qu'on laisse s'éteindre ; chacun a sa salle, démontée avec lui. */
+function installe(nom: number, debut: number) {
+  const { ctx, musique } = consoleSon!;
   if (piste) {
     const { gain: ancien, salle } = piste;
-    ancien.gain.setTargetAtTime(0, t, FONDU_S / 3);
     window.setTimeout(() => {
       ancien.disconnect();
       salle?.disconnect();
     }, 3500);
   }
+  const air = nom >= 0 ? airDe(nom) : null;
   const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0, t);
-  gain.gain.setTargetAtTime(1, t, FONDU_S / 3);
-  // chaque air a sa salle, qu'on démonte avec lui
-  const salle = nom >= 0 ? monteSalle(ctx, musique, AIRS[nom].bpm) : null;
+  gain.gain.setValueAtTime(0, ctx.currentTime);
+  gain.gain.setTargetAtTime(1, debut - 0.1, air ? FONDU_S / 3 : 0.1);
+  const salle = air && monteSalle(ctx, musique, air.bpm);
   if (salle) gain.connect(salle.entree);
-  piste = { nom, gain, salle: salle?.sortie, pas: 0, prochain: t + 0.1 };
+  piste = { nom, air, gain, salle: salle?.sortie, pas: 0, prochain: debut };
 }
 
 /**

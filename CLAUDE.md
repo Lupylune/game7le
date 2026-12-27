@@ -384,7 +384,8 @@ takes its digits from Silkscreen, loaded with `text=0123456789`.
 ### Sound (`src/lib/son.ts`, `orchestre.ts`, `partitions.ts`, `bruitages.ts`, `synthe.ts`)
 
 Music and effects are synthesized with Web Audio — no audio files, everything original. `AIRS` holds one tune per
-place, in journey order, scheduled 350 ms ahead. The scores are in `partitions.ts`, the players in `orchestre.ts`:
+place, in journey order, scheduled 350 ms ahead; the home lake has five (`VEILLEE`, the other four in `partitions-lac.ts`), played
+in turn from a random one. The scores are in `partitions.ts`, the players in `orchestre.ts`:
 sections with several voices written `note:sixteenths` (a voice that doesn't fill its bars throws), while chords
 (`FACONS`), bass (`BASSES`) and drums (`BATTERIES`) derive from the `grille`. Instruments are levelled (`NIVEAU`), so
 0.2 is a lead whoever plays it (0.095 for the flute). The lake's motif comes back in most places. When touching one,

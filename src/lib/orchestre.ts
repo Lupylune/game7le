@@ -297,6 +297,13 @@ const BATTERIES: Record<string, string> = {
   U: 'Kg . g . m . m g Kg . g g m m S S',
   p: 'K . . . s . . . K . k . s . . .',
   P: 'KZ . . . s . . . K . k . s . s s',
+  // les autres airs du lac : le swing (deux mesures par ligne), la berceuse, le funk
+  x: 'kh . th h kh . th h kh . th h kh . th h',
+  X: 'k . H . . . H . k . H . . . H h',
+  y: 'kh . th h kh . th h kh . th k sh s sh S',
+  j: 'i . . . c . . . c . . .',
+  l: 'KH . h c SH . h k h c KH . SH . h c',
+  L: 'KH . h c SH . h k h c KH . SH s o s',
 };
 
 /* ---------- Partition ---------- */
@@ -322,6 +329,7 @@ const FACONS: Record<string, [string, string?]> = {
   galop: ['*:1 r:2 *~:1 r:2 *:1 r:3 *~:1 r:2 *:1 r:2', '*:1 r:2 *~:1 r:2 *:1 r:1'],
   contre: ['r:2 *:1 r:3 *:1 r:3 *:1 r:3 *:1 r:1', 'r:2 *:1 r:3 *:1 r:1'],
   pince: ['0:2 2~:2 1:2 L~:2 2:2 1~:2 L:2 1~:2', '0:2 2~:2 1:2 L~:2'],
+  charleston: ['*:2 r:1 *~:1 r:4 *:2 r:1 *~:1 r:4', '*:2 r:1 *~:1 r:4'],
   goutte: ["0':2 r:4 2'~:2 r:2 1':2 r:4", "0':2 r:2 2'~:2 r:2"],
   toccata: ["0':1 1'~:1 L':1 1'~:1 2':1 1'~:1 L':1 1'~:1 0':1 1'~:1 L':1 1'~:1 2':1 1'~:1 L':1 1'~:1", "0':1 1'~:1 L':1 1'~:1 2':1 1'~:1 L':1 1'~:1"],
 };
@@ -334,6 +342,8 @@ const BASSES = {
   galop: ['R!:2 R~:1 O~:1 R:2 R~:1 O~:1 R!:2 R~:1 Q~:1 O~:2 >~:2', 'R!:2 R~:1 O~:1 R:2 >~:2'],
   bourdon: ['R:10 r:2 Q~:2 R~:2', 'R:8'],
   marche: ['R!:3 r:1 Q~:3 r:1 R:3 r:1 q~:2 >~:2', 'R!:3 r:1 Q~:2 >~:2'],
+  marchante: ['R!:2 Q~:2 O:2 Q~:2 R:2 q~:2 Q~:2 >:2', 'R!:2 Q~:2 O:2 >:2'],
+  funk: ['R!:2 r:1 O~:1 r:2 R:2 r:2 Q:2 O~:1 r:1 >~:2', 'R!:2 r:1 O~:1 R:2 >~:2'],
 } satisfies Record<string, [string, string?]>;
 const force = (j: string) => (j.includes('!') ? 1.1 : j.includes('~') ? 0.66 : 1);
 /** Lit `quoi:durée …` : chaque jeton et l'instant où il tombe */
@@ -396,11 +406,14 @@ export function deplie(a: Arrangement): Evenement[][] {
         for (const quoi of x) if (quoi !== '.') pose(la + q, { par: 'tambour', duree: 1, f: 0, vol: 1, cote: /[hocqi]/i.test(quoi) ? 0.3 : 0, quoi });
       });
     }
-    debut += mesures.length * 16;
+    debut += mesures.length * mesure;
   }
   for (let i = 0; i < debut; i++) pas[i] ??= [];
   return pas;
 }
+
+/** Sa longueur, en doubles croches */
+export const longueur = (a: Arrangement) => a.parties.reduce((n, p) => n + p.grille.split('|').length, 0) * (a.mesure ?? 16);
 
 const scenes = new WeakMap<AudioNode, Map<number, AudioNode>>();
 const deplies = new Map<Arrangement, Evenement[][]>();
