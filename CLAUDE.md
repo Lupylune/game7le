@@ -596,7 +596,7 @@ it.
 ### Rafale (`src/games/Rafale.tsx`, `src/games/rafale/`)
 
 WarioWare's gameplay with our own art: ten micro-games in a row (fifteen on the challenge) out of 25, each one order and
-at most three seconds (3 / 2.6 / 2.2 s, then 2.7 / 2.2 / 1.8), four lives, +5 s per miss, −20 s (−30) for reaching the
+at most three seconds, four lives, +5 s per miss, −20 s (−30) for reaching the
 end, +30 s when out. Daily from 2026-12-29, weekly from Monday 2027-01-04. `genRafale()` shuffles `TOUS` and builds each
 micro-game before play: **adding, removing or reordering one rewrites past draws**. A `Micro` is a small state machine:
 `geste()` gets every gesture in 160×110 coordinates (one canvas is the only target, so the recorder always sees the same
@@ -604,6 +604,14 @@ one), `pas(t)` returns what time alone decides *with the exact instant it happen
 That, chaining phases on planned instants, reading drags at the recorder's pace and positions to the thousandth, is what
 makes a replay end the same. `scripts/rafale-solution.mjs` finds winning gestures for any draw by trial (used to film
 the preview); a micro-game it can't solve needs a new kind of attempt there.
+
+Everything is in time with the music (`air.ts`): 4 eighth notes of order, 16 of play, 3 of verdict, the eighth note
+shrinking twice (`RYTHME`, daily 184 / 162 / 140 ms). The song has eight phrases, one per micro-game, a tone higher at
+each step; `airEpreuve()` (`son.ts`) cuts the phrase playing when the next one starts, and the place's own tune stays
+silent. `Micro.calme` strips it down for the games where one waits. Sounds: `emet()` from a gesture, `sons` planned
+ahead, `echo` after the verdict, `continu` for what never stops (steam, tea); all go through `joueEpreuve()`, so replays
+stay mute. `amb` is the scenery's clock: it runs through orders and verdicts, use it for idle motion and `t` for what
+is played. In `dessine`, a loss by time out reaches `u >= 0` too: check `issue`, not `u`.
 
 Drawing is a 320×220 canvas, same pixel size as the site's scenery: `decors.ts` reuses the journey's places at frozen
 hours (negative `Moment.cle`) plus interiors, `objets.ts` the objects. Both are painted by `src/lib/matiere.ts`: a shape,

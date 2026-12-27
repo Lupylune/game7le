@@ -9,7 +9,7 @@
  */
 import { frappe, sonne } from './synthe';
 
-type Recette = (c: BaseAudioContext, s: AudioNode, t: number) => void;
+type Recette = (c: BaseAudioContext, s: AudioNode, t: number, k?: number) => void;
 
 const varie = (ampleur = 0.1) => 1 - ampleur + Math.random() * 2 * ampleur;
 
@@ -207,15 +207,130 @@ export const BRUITS_JEU = {
     sonne(c, s, { onde: 'sine', f: 170, vers: 80, t: t + 0.15, duree: 0.035, vol: 0.11, attaque: 0.002, fin: 0.015 });
   },
 
-  /* Rafale : un gong bref à chaque mot d'ordre, un claquement à chaque geste */
-  gong: (c, s, t) => {
-    choc(c, s, t, 392, 1.5, 0.07, 0.05);
-    choc(c, s, t + 0.09, 587, 1.5, 0.055, 0.05);
+  /* Rafale : chaque micro-jeu a ses objets. `k` : la hauteur, quand un même geste
+     se répète et monte (la pompe, la vanne, les dalles) */
+  rideau: (c, s, t) => frappe(c, s, t, { type: 'bandpass', f: 500, vers: 2600, q: 1.2, duree: 0.16, vol: 0.13, attaque: 0.05 }),
+  tic: (c, s, t) => choc(c, s, t, 1850, 1.5, 0.03, 0.008),
+  rate: (c, s, t) => {
+    choc(c, s, t, 165 * varie(0.05), 1.7, 0.13, 0.03);
+    frappe(c, s, t, { type: 'lowpass', f: 700, duree: 0.09, vol: 0.14 });
   },
-  tape: (c, s, t) => {
-    const v = varie(0.06);
-    choc(c, s, t, 640 * v, 2.2, 0.055, 0.012);
-    frappe(c, s, t, { type: 'bandpass', f: 1800 * v, duree: 0.016, vol: 0.06 });
+  tinte: (c, s, t, k = 1) => {
+    for (const [d, f] of [[0, 1319], [0.05, 1760], [0.1, 2637]]) choc(c, s, t + d, f * k, 2.01, 0.045, 0.09);
+  },
+  pfff: (c, s, t) => {
+    const v = varie();
+    frappe(c, s, t, { type: 'bandpass', f: 1500 * v, vers: 380 * v, q: 0.8, duree: 0.17, vol: 0.4, attaque: 0.02 });
+    grains(c, s, t + 0.1, 4, 0.16, 2600, 0.05);
+  },
+  tranche: (c, s, t) => {
+    frappe(c, s, t, { type: 'bandpass', f: 1800, vers: 7000, q: 1.6, duree: 0.09, vol: 0.32, attaque: 0.025 });
+    choc(c, s, t + 0.06, 2500, 1.47, 0.04, 0.07);
+  },
+  coffre: (c, s, t) => {
+    sonne(c, s, { onde: 'sine', f: 120, vers: 52, t, duree: 0.13, vol: 0.32, attaque: 0.002 });
+    choc(c, s, t, 330, 2.3, 0.1, 0.03);
+    grains(c, s, t + 0.04, 7, 0.16, 1900, 0.12);
+  },
+  siffle: (c, s, t) => sonne(c, s, { onde: 'triangle', f: 1250, vers: 330, t, duree: 0.42, vol: 0.06, attaque: 0.05 }),
+  fracas: (c, s, t) => {
+    sonne(c, s, { onde: 'sine', f: 105, vers: 38, t, duree: 0.2, vol: 0.34, attaque: 0.002 });
+    frappe(c, s, t, { type: 'lowpass', f: 1900, vers: 180, duree: 0.26, vol: 0.36 });
+    grains(c, s, t + 0.06, 10, 0.32, 820, 0.26);
+  },
+  pas: (c, s, t) => frappe(c, s, t, { type: 'bandpass', f: 620 * varie(0.15), duree: 0.028, vol: 0.09, attaque: 0.004 }),
+  bond: (c, s, t) => sonne(c, s, { onde: 'carree', f: 240, vers: 720, t, duree: 0.15, vol: 0.075, attaque: 0.01 }),
+  repose: (c, s, t) => {
+    sonne(c, s, { onde: 'sine', f: 170, vers: 80, t, duree: 0.05, vol: 0.17, attaque: 0.002 });
+    grains(c, s, t, 4, 0.07, 900, 0.1);
+  },
+  cran: (c, s, t) => {
+    choc(c, s, t, 1250, 1.8, 0.09, 0.02);
+    sonne(c, s, { onde: 'sine', f: 190, vers: 100, t, duree: 0.03, vol: 0.14, attaque: 0.001 });
+  },
+  pompe: (c, s, t, k = 1) => {
+    frappe(c, s, t, { type: 'bandpass', f: 480 * k, vers: 1150 * k, q: 2.4, duree: 0.09, vol: 0.32, attaque: 0.02 });
+    sonne(c, s, { onde: 'triangle', f: 210 * k, vers: 330 * k, t, duree: 0.08, vol: 0.13, attaque: 0.012 });
+  },
+  degonfle: (c, s, t) => {
+    for (let n = 0; n < 9; n++) sonne(c, s, { onde: 'carree', f: (430 - n * 30) * varie(0.12), t: t + n * 0.045, duree: 0.03, vol: 0.05 });
+    frappe(c, s, t, { type: 'bandpass', f: 1500, vers: 500, duree: 0.42, vol: 0.2, attaque: 0.02 });
+  },
+  envol: (c, s, t) => sonne(c, s, { onde: 'triangle', f: 330, vers: 1180, t, duree: 0.34, vol: 0.12, attaque: 0.02 }),
+  choisit: (c, s, t) => {
+    choc(c, s, t, 640, 2.2, 0.09, 0.016);
+    frappe(c, s, t, { type: 'bandpass', f: 1700, duree: 0.018, vol: 0.08 });
+  },
+  croque: (c, s, t) => {
+    choc(c, s, t, 260, 2.1, 0.12, 0.022);
+    for (const d of [0, 0.03, 0.055]) frappe(c, s, t + d, { type: 'bandpass', f: 1500 * varie(0.2), q: 2, duree: 0.03, vol: 0.13 });
+  },
+  prise: (c, s, t) => {
+    choc(c, s, t, 520, 2.6, 0.12, 0.014);
+    choc(c, s, t + 0.045, 760, 2.6, 0.09, 0.012);
+    for (let n = 0; n < 5; n++) frappe(c, s, t + 0.06 + n * 0.022, { type: 'highpass', f: 3500, duree: 0.012, vol: 0.09 });
+    sonne(c, s, { onde: 'sine', f: 100, t: t + 0.1, duree: 0.22, vol: 0.06, attaque: 0.05 });
+  },
+  dalle: (c, s, t, k = 1) => {
+    sonne(c, s, { onde: 'sine', f: 190, vers: 120, t, duree: 0.04, vol: 0.13, attaque: 0.002 });
+    choc(c, s, t, 523 * k, 2, 0.075, 0.07);
+  },
+  serrure: (c, s, t) => {
+    for (const d of [0, 0.05, 0.1]) choc(c, s, t + d, 1500 + d * 3000, 1.6, 0.05, 0.012);
+    choc(c, s, t + 0.17, 420, 2.7, 0.12, 0.05);
+  },
+  frotte: (c, s, t) => {
+    const v = varie(0.16);
+    frappe(c, s, t, { type: 'bandpass', f: 1250 * v, vers: 1750 * v, q: 3, duree: 0.09, vol: 0.2, attaque: 0.03 });
+  },
+  alarme: (c, s, t) => sonne(c, s, { onde: 'carree', f: 370, t, duree: 0.13, vol: 0.028, attaque: 0.02 }),
+  boum: (c, s, t) => {
+    sonne(c, s, { onde: 'sine', f: 140, vers: 32, t, duree: 0.45, vol: 0.36, attaque: 0.003, fin: 0.08 });
+    frappe(c, s, t, { type: 'lowpass', f: 2800, vers: 120, duree: 0.55, vol: 0.42 });
+  },
+  lance: (c, s, t) => {
+    frappe(c, s, t, { type: 'bandpass', f: 700, vers: 3200, q: 1.3, duree: 0.18, vol: 0.34, attaque: 0.04 });
+    choc(c, s, t, 420, 2.3, 0.06, 0.02);
+  },
+  verse: (c, s, t, k = 1) => {
+    const v = varie(0.12);
+    sonne(c, s, { onde: 'sine', f: 330 * k * v, vers: 520 * k * v, t, duree: 0.05, vol: 0.06, attaque: 0.01, fin: 0.015 });
+    frappe(c, s, t, { type: 'bandpass', f: 1100 * k, q: 1.4, duree: 0.11, vol: 0.1, attaque: 0.03 });
+  },
+  hop: (c, s, t) => {
+    sonne(c, s, { onde: 'sine', f: 260, vers: 620, t, duree: 0.07, vol: 0.14, attaque: 0.006 });
+    grains(c, s, t, 5, 0.1, 1000, 0.13);
+  },
+  marteau: (c, s, t) => {
+    choc(c, s, t, 390, 2.4, 0.16, 0.026);
+    sonne(c, s, { onde: 'sine', f: 180, vers: 70, t, duree: 0.07, vol: 0.26, attaque: 0.001 });
+    sonne(c, s, { onde: 'triangle', f: 900, vers: 420, t: t + 0.05, duree: 0.14, vol: 0.07 });
+  },
+  plouf: (c, s, t) => {
+    sonne(c, s, { onde: 'sine', f: 560, vers: 130, t, duree: 0.11, vol: 0.24, attaque: 0.004 });
+    frappe(c, s, t, { type: 'bandpass', f: 900, vers: 2400, duree: 0.2, vol: 0.28, attaque: 0.012 });
+    for (const d of [0.11, 0.17]) sonne(c, s, { onde: 'sine', f: 480 * varie(0.2), vers: 900, t: t + d, duree: 0.035, vol: 0.07, attaque: 0.004 });
+  },
+  mouline: (c, s, t) => {
+    for (let n = 0; n < 7; n++) choc(c, s, t + n * 0.034, 1500 + n * 70, 1.7, 0.034, 0.007);
+    frappe(c, s, t, { type: 'bandpass', f: 800, vers: 2600, duree: 0.2, vol: 0.18, attaque: 0.04 });
+  },
+  gobelet: (c, s, t) => {
+    frappe(c, s, t, { type: 'bandpass', f: 520 * varie(), vers: 880, q: 1.5, duree: 0.15, vol: 0.24, attaque: 0.05 });
+    choc(c, s, t + 0.14, 880 * varie(0.06), 1.52, 0.05, 0.04);
+  },
+  grince: (c, s, t, k = 1) => {
+    sonne(c, s, { onde: 'triangle', f: 420 * k * varie(0.05), vers: 560 * k, t, duree: 0.07, vol: 0.07, attaque: 0.02 });
+    choc(c, s, t, 1100, 1.6, 0.035, 0.01);
+  },
+  vapeur: (c, s, t, k = 1) => frappe(c, s, t, { type: 'highpass', f: 2600, duree: 0.13, vol: 0.075 * k, attaque: 0.04 }),
+  glissiere: (c, s, t, k = 1) => {
+    for (let n = 0; n < 3; n++) frappe(c, s, t + n * 0.016, { type: 'bandpass', f: (1900 + n * 160) * k, q: 3, duree: 0.014, vol: 0.22 });
+  },
+  caisse: (c, s, t) => {
+    sonne(c, s, { onde: 'sine', f: 150, vers: 62, t, duree: 0.09, vol: 0.3, attaque: 0.001 });
+    choc(c, s, t, 290, 2.5, 0.14, 0.024);
+    choc(c, s, t + 0.07, 340, 2.5, 0.05, 0.016);
   },
 } satisfies Record<string, Recette>;
 
@@ -288,8 +403,6 @@ export function duGeste(jeu: string, geste: 'presse' | 'lache', el: Element, e: 
       return el.closest('.tempo-scene') ? 'tambour' : null;
     case 'ricochet':
       return el.closest('.ric-coup') ? 'file' : el.closest('.ric-robot') ? 'robot' : null;
-    case 'rafale':
-      return el.closest('.raf-scene') ? 'tape' : null;
     default:
       return null;
   }
@@ -318,8 +431,7 @@ export function duTexte(jeu: string, touche: string): Son {
       return valide ? 'fiche' : touche.length === 1 || efface ? 'bip' : null;
     case 'tempo':
       return touche === ' ' ? 'tambour' : null;
-    case 'rafale':
-      return touche === ' ' ? 'tape' : null;
+
     case 'ricochet':
       return FLECHES[touche] && document.querySelector(`.ric-coup[aria-label$="${FLECHES[touche]}"]`) ? 'file' : null;
     default:

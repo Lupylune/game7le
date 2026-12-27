@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import Sprite from '../components/Sprite';
 import { dit } from '../lib/langue';
-import { joueEpreuve } from '../lib/son';
+import { ENCRE } from '../lib/matiere';
+import { airEpreuve, joueEpreuve } from '../lib/son';
+import { finale, lancement, phrase, verdict as jingle } from './rafale/air';
 import { HP, LP } from './rafale/decors';
-import { genRafale, H, L, type Geste, type Issue } from './rafale/microjeux';
+import { brancheBruits, genRafale, H, L, LANCEMENT_C, regleAmbiance, salut, VERDICT_C, type Geste, type Issue } from './rafale/microjeux';
 import type { GameProps } from './types';
 
 /**
@@ -15,9 +17,11 @@ import type { GameProps } from './types';
  * l'horloge est exacte, retrouve chaque micro-jeu à la même heure.
  */
 
-const CONSIGNE_MS = 650; // le mot d'ordre, scène visible mais immobile
-const VERDICT_MS = 450;
-const FIN_MS = 1100;
+const FIN_MS = 1300;
+/** L'iris qui ouvre et ferme chaque scène */
+const IRIS_MS = 170;
+/** Écart entre deux grains d'un bruit continu */
+const GRAIN_MS = 85;
 const VIES = 4;
 const RATE_MS = 5000;
 const PERDU_MS = 30_000;
@@ -27,6 +31,19 @@ const RETARD_MS = 400;
 const PAS_MS = 29;
 
 type Phase = 'consigne' | 'jeu' | 'verdict' | 'fin';
+
+/** Tout est noir hors d'un cercle, ouvert de 0 à 1, taillé en gros pixels. */
+function iris(c: CanvasRenderingContext2D, v: number) {
+  if (v >= 1) return;
+  const r = Math.max(0, v) * 200;
+  c.fillStyle = ENCRE;
+  for (let y = 0; y < HP; y += 4) {
+    const dy = y + 2 - HP / 2;
+    const l = r > Math.abs(dy) ? Math.round(Math.sqrt(r * r - dy * dy) / 4) * 4 : 0;
+    c.fillRect(0, y, LP / 2 - l, 4);
+    c.fillRect(LP / 2 + l, y, LP / 2 - l, 4);
+  }
+}
 
 export default function Rafale({ rng, difficile, onAdjust, onDone }: GameProps) {
   const manches = useMemo(() => genRafale(rng, difficile), [rng, difficile]);
@@ -48,6 +65,10 @@ export default function Rafale({ rng, difficile, onAdjust, onDone }: GameProps) 
     let raf = 0;
     let bougeA = -Infinity;
     let differe: [number, number, number] | null = null;
+    const naissance = debut;
+    let sonnes = 0; // bruits prévus déjà partis
+    let grainA = 0;
+    brancheBruits((b, k) => joueEpreuve('rafale', b, k));
 
     const temps = () => performance.now() - debut;
     const c = toileRef.current!.getContext('2d')!;
@@ -56,7 +77,23 @@ export default function Rafale({ rng, difficile, onAdjust, onDone }: GameProps) 
     const montre = () => {
       const ecoule = Math.max(0, temps());
       const t = phase === 'consigne' ? 0 : phase === 'jeu' ? ecoule : tVerdict;
-      manches[i].micro.dessine(c, t, phase === 'verdict' || phase === 'fin' ? ecoule : -1, issue);
+      const { micro, croche } = manches[i];
+      const fini = phase === 'verdict' || phase === 'fin';
+      regleAmbiance(performance.now() - naissance);
+      micro.dessine(c, t, fini ? ecoule : -1, issue);
+      if (fini && !micro.renard) salut(c, ecoule, issue!, micro.vedette?.());
+      if (phase === 'consigne') iris(c, ecoule / IRIS_MS);
+      if (phase === 'verdict') iris(c, (croche * VERDICT_C - ecoule) / IRIS_MS);
+      // les bruits prévus à cette heure, puis ce qui bruit sans cesse
+      const prevus = phase === 'jeu' ? micro.sons : fini ? micro.echo?.(issue!) : undefined;
+      while (prevus && sonnes < prevus.length && ecoule >= prevus[sonnes][0]) joueEpreuve('rafale', prevus[sonnes++][1]);
+      if (phase === 'jeu' && performance.now() - grainA > GRAIN_MS) {
+        const b = micro.continu?.(t);
+        if (b) {
+          grainA = performance.now();
+          joueEpreuve('rafale', ...b);
+        }
+      }
       const reste = Math.max(0, 1 - t / manches[i].d);
       mecheRef.current!.style.width = `${reste * 100}%`;
       mecheRef.current!.classList.toggle('presse', reste < 0.35);
@@ -65,6 +102,7 @@ export default function Rafale({ rng, difficile, onAdjust, onDone }: GameProps) 
     const passe = (p: Phase, a: number, duree: number, suite: () => void) => {
       const retard = performance.now() - a;
       phase = p;
+      sonnes = 0;
       debut = retard > RETARD_MS ? performance.now() : a;
       clearTimeout(minuteur);
       minuteur = window.setTimeout(suite, Math.max(0, debut + duree - performance.now()));
@@ -74,10 +112,13 @@ export default function Rafale({ rng, difficile, onAdjust, onDone }: GameProps) 
 
     const consigne = (a: number) => {
       issue = null;
-      joueEpreuve('rafale', 'gong');
-      passe('consigne', a, CONSIGNE_MS, () => {
-        const d = manches[i].d;
-        passe('jeu', debut + CONSIGNE_MS, d, () => avance(d));
+      const { d, croche, palier, vite, micro } = manches[i];
+      const duree = croche * LANCEMENT_C;
+      joueEpreuve('rafale', 'rideau');
+      airEpreuve('rafale', (x, s, t) => lancement(x, s, t, i, palier, croche, vite));
+      passe('consigne', a, duree, () => {
+        airEpreuve('rafale', (x, s, t) => phrase(x, s, t, i, palier, croche, !!micro.calme));
+        passe('jeu', debut + duree, d, () => avance(d));
       });
     };
     /** Ce que le temps a décidé jusqu'à `t` ; vrai si le micro-jeu est fini. */
@@ -97,8 +138,11 @@ export default function Rafale({ rng, difficile, onAdjust, onDone }: GameProps) 
         sortie.current.onAdjust(RATE_MS, dit('Raté', 'Missed'));
       }
       if (vies > 0 && i + 1 < manches.length) {
-        passe('verdict', a, VERDICT_MS, () => {
-          const suivant = debut + VERDICT_MS;
+        const { croche, palier } = manches[i];
+        const duree = croche * VERDICT_C;
+        airEpreuve('rafale', (x, s, t) => jingle(x, s, t, i, palier, croche, v === 'gagne'));
+        passe('verdict', a, duree, () => {
+          const suivant = debut + duree;
           i++;
           consigne(suivant);
         });
@@ -106,6 +150,7 @@ export default function Rafale({ rng, difficile, onAdjust, onDone }: GameProps) 
       }
       const reussis = i + 1 - (VIES - vies);
       const bonus = difficile ? -30_000 : -20_000;
+      airEpreuve('rafale', (x, s, t) => finale(x, s, t, manches[i].palier, vies > 0));
       passe('fin', a, FIN_MS, () =>
         sortie.current.onDone(
           vies > 0
@@ -151,6 +196,7 @@ export default function Rafale({ rng, difficile, onAdjust, onDone }: GameProps) 
     window.addEventListener('keydown', touche);
     window.addEventListener('keyup', touche);
     return () => {
+      brancheBruits(() => {});
       clearTimeout(minuteur);
       cancelAnimationFrame(raf);
       window.removeEventListener('keydown', touche);

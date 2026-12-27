@@ -7042,6 +7042,9 @@ body:has(.run-header) .version-perimee {
   color: #ffd166;
 }
 .raf-verdict {
+  align-content: start;
+  transform-origin: 50% 10%;
+  padding-top: calc(var(--raf-l) * 0.045);
   font-size: calc(var(--raf-l) * 0.1);
   animation: raf-frappe 0.14s steps(3) both;
 }

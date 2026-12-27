@@ -379,28 +379,61 @@ function surveille(avant = -1) {
 }
 
 let dernier: { b: Bruit | BruitJeu; t: number } | null = null;
-export function joue(b: Bruit | BruitJeu) {
+/** `k` : hauteur, pour les recettes qui en ont une */
+export function joue(b: Bruit | BruitJeu, k?: number) {
   if (!consoleSon) return;
   const { ctx, bruits } = consoleSon;
   if (ctx.state !== 'running') return;
+  if (b === 'malus' && air) return; // la musique de l'épreuve dit déjà le raté (Rafale)
   // Deux fois le même son au même instant (effets rejoués par StrictMode,
   // rafale de touches) : un seul suffit.
   if (dernier?.b === b && ctx.currentTime - dernier.t < 0.04) return;
   dernier = { b, t: ctx.currentTime };
-  const recette = b in BRUITS ? BRUITS[b as Bruit] : BRUITS_JEU[b as BruitJeu];
-  recette(ctx, bruits, ctx.currentTime + 0.005);
+  const recette: (typeof BRUITS_JEU)[BruitJeu] | (typeof BRUITS)[Bruit] = b in BRUITS ? BRUITS[b as Bruit] : BRUITS_JEU[b as BruitJeu];
+  (recette as (c: BaseAudioContext, s: AudioNode, t: number, k?: number) => void)(ctx, bruits, ctx.currentTime + 0.005, k);
 }
 
 /** Un bruit que l'épreuve déclenche elle-même (explosion, lettre révélée). Muet
  *  si ce n'est pas elle qu'on joue : une relecture monte aussi le composant. */
-export function joueEpreuve(id: string, b: BruitJeu) {
-  if (epreuve === id) joue(b);
+export function joueEpreuve(id: string, b: BruitJeu, k?: number) {
+  if (epreuve === id) joue(b, k);
+}
+
+let air: GainNode | null = null;
+/** Coupe net ce que l'épreuve jouait, sans claquement. */
+function coupeAir() {
+  if (!air || !consoleSon) return;
+  const ancien = air;
+  air = null;
+  ancien.gain.setTargetAtTime(0, consoleSon.ctx.currentTime, 0.012);
+  window.setTimeout(() => ancien.disconnect(), 400);
+}
+/**
+ * Musique qu'une épreuve joue elle-même, phrase à phrase, à la place de l'air du
+ * lieu (Rafale). La phrase en cours est coupée par la suivante. Muet en relecture.
+ */
+export function airEpreuve(id: string, ecrit: (c: BaseAudioContext, s: AudioNode, t: number) => void) {
+  if (epreuve !== id || !consoleSon) return;
+  const { ctx, general } = consoleSon;
+  coupeAir();
+  const s = loadSettings();
+  if (ctx.state !== 'running' || !s.son || !s.musique) return;
+  air = ctx.createGain();
+  air.gain.value = 0.8;
+  // adoucie comme les airs du voyage, mais sans leur écho, qui brouillerait un tempo aussi vif
+  const doux = ctx.createBiquadFilter();
+  doux.type = 'lowpass';
+  doux.frequency.value = 3400;
+  air.connect(doux).connect(general);
+  ecrit(ctx, air, ctx.currentTime + 0.015);
 }
 
 /** L'air du lieu où se trouve le renard ; `jeu` : l'épreuve en cours, s'il y en a une. */
 export function ambianceLieu(rang: number, jeu: string | null) {
   // Tempo demande de sentir une durée : une musique y battrait la mesure.
-  lieu = jeu === 'tempo' ? -1 : rang;
+  // Rafale joue la sienne, au rythme de ses micro-jeux (`airEpreuve`).
+  lieu = jeu === 'tempo' || jeu === 'rafale' ? -1 : rang;
+  if (jeu !== epreuve) coupeAir();
   epreuve = jeu;
   accorde();
 }

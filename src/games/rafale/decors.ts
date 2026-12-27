@@ -23,6 +23,8 @@ const LIEUX = ['lac', 'foret', 'moulins', 'desert', 'iles', 'givre', 'braise', '
 interface Fond {
   fond: HTMLCanvasElement;
   anime?: (c: Ctx, image: number) => void;
+  /** Le même lieu, vu en courant : `x` pixels parcourus */
+  defile?: (c: Ctx, image: number, x: number) => void;
 }
 
 function dehors(lieu: string, heure: string): Fond {
@@ -39,6 +41,26 @@ function dehors(lieu: string, heure: string): Fond {
   const air: Air = airDuLieu(i, m);
   return {
     fond,
+    defile: (d, image, x) => {
+      // les lointains ont une marge de chaque côté, le sol se répète en miroir
+      const M = G.M / 2;
+      const [a, b] = [Math.round(Math.max(-M, M - x * 0.035)), Math.round(Math.max(-M, M - x * 0.08))];
+      d.drawImage(p.ciel, 0, 0);
+      d.drawImage(p.loin, a - G.M, 0);
+      d.drawImage(p.milieu, b - G.M, 0);
+      animeLieu(i, m, d, G, image, a, b, -9999);
+      const k = Math.round(x) % (2 * LP);
+      for (let n = 0; n < 3; n++) {
+        const o = n * LP - k;
+        if (o <= -LP || o >= LP) continue;
+        d.save();
+        d.translate(o + (n % 2 ? LP : 0), 0);
+        if (n % 2) d.scale(-1, 1);
+        d.drawImage(p.sol, G.MS, 0, LP, HP, 0, 0, LP, HP);
+        d.restore();
+      }
+      dessineAir(d, G, air, image, x);
+    },
     anime: (d, image) => {
       animeLieu(i, m, d, G, image, 0, 0, 0);
       dessineAir(d, G, air, image, 0);
@@ -189,8 +211,9 @@ export function decor(nom: string): Fond {
   }
   return f;
 }
-export function poseDecor(c: Ctx, nom: string, t: number) {
+export function poseDecor(c: Ctx, nom: string, t: number, defile?: number) {
   const f = decor(nom);
+  if (defile !== undefined && f.defile) return f.defile(c, Math.floor(t / 125) + 40, defile);
   c.drawImage(f.fond, 0, 0);
   f.anime?.(c, Math.floor(t / 125) + 40);
 }

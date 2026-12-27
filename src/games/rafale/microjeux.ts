@@ -16,6 +16,7 @@ import { LOOK_DEFAUT, planche } from '../../lib/compagnon';
 import { AXE, SEMELLE, type Pose } from '../../lib/grille';
 import { dit } from '../../lib/langue';
 import { ENCRE, ombre, RAMPES as T, type Rampe } from '../../lib/matiere';
+import type { BruitJeu } from '../../lib/bruitages';
 import { pick, shuffle, type RNG } from '../../lib/rng';
 import { HP, LP, lueur, poseDecor, SOLP } from './decors';
 import * as O from './objets';
@@ -36,12 +37,33 @@ export interface Micro {
   pas?(t: number): [Issue, number] | void;
   /** `u` : ms depuis le verdict (−1 : en cours) */
   dessine(c: Ctx, t: number, u: number, issue: Issue | null): void;
+  /** Bruits prévus d'avance : l'instant (ms), le bruit */
+  sons?: [number, BruitJeu][];
+  /** Bruits d'après le verdict, comptés depuis lui */
+  echo?(issue: Issue): [number, BruitJeu][];
+  /** Ce qui bruit en continu à l'instant `t`, et sa hauteur */
+  continu?(t: number): [BruitJeu, number] | null;
+  /** On guette : la musique se retire */
+  calme?: boolean;
+  /** Le renard joue déjà dans la scène : il ne vient pas saluer au verdict */
+  renard?: boolean;
+  /** Abscisse (pixels) de ce que le verdict montre : le renard se met de l'autre côté */
+  vedette?(): number;
   /** Étapes franchies, quand il y en a (`scripts/rafale-solution.mjs`) */
   etape?(): number;
 }
 
 /** `d` : durée accordée (ms) ; `dur` : défi difficile */
 type Fabrique = (rng: RNG, d: number, dur: boolean) => Micro;
+
+/* ===== Ce que la page prête aux micro-jeux ===== */
+
+let emet: (b: BruitJeu, k?: number) => void = () => {};
+/** Où vont les bruits des gestes : nulle part tant que l'épreuve n'est pas montée. */
+export const brancheBruits = (f: typeof emet) => void (emet = f);
+/** Temps du décor (ms) : il coule d'un micro-jeu à l'autre, consignes et verdicts compris */
+let amb = 0;
+export const regleAmbiance = (ms: number) => void (amb = ms);
 
 /* ===== Dessin ===== */
 
@@ -59,22 +81,55 @@ const px = (c: Ctx, teinte: string, x: number, y: number, l = 1, h = 1) => {
   c.fillStyle = teinte;
   c.fillRect(Math.round(x), Math.round(y), Math.round(l), Math.round(h));
 };
+const boule = (c: Ctx, teinte: string, x: number, y: number, r: number) => {
+  for (let j = -r; j <= r; j++) px(c, teinte, x - Math.sqrt(r * r - j * j), y + j, 2 * Math.sqrt(r * r - j * j));
+};
 /** Une ombre au sol, en ovale */
 function ombreSol(c: Ctx, x: number, y: number, l: number, force = 0.4) {
   for (let j = -3; j <= 3; j++) px(c, `rgba(12,8,24,${force})`, x - l * Math.sqrt(1 - (j / 3.6) ** 2), y + j, 2 * l * Math.sqrt(1 - (j / 3.6) ** 2));
 }
 const ECLATS = ['#fff3b4', '#fbd35a', '#ffa3b0', '#7fc0e8', '#c8e68a'];
-/** Une gerbe d'éclats, après une réussite */
-function gerbe(c: Ctx, x: number, y: number, u: number, n = 14) {
-  if (u < 0 || u > 620) return;
+/** Une gerbe d'éclats après une réussite : ils jaillissent, tournent et retombent */
+function gerbe(c: Ctx, x: number, y: number, u: number, n = 16) {
+  if (u < 0 || u > 700) return;
+  const v = u / 1000;
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * 6.283 + i;
-    const r = 14 + (u / 9) * (0.6 + ((i * 7) % 5) / 8);
-    const s = u < 260 ? 4 : 2;
-    const [a1, b1] = [x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8 + (u / 130) ** 2 * 2];
-    px(c, ENCRE, a1 - 1, b1 - 1, s + 2, s + 2);
-    px(c, ECLATS[i % 5], a1, b1, s, s);
+    const a = (i / n) * 6.283 + i * 0.7;
+    const f = 120 + ((i * 37) % 90);
+    const [a1, b1] = [x + Math.cos(a) * (10 + f * v * (1.5 - v)), y + Math.sin(a) * (10 + f * v) - 70 * v + 420 * v * v];
+    const s = u < 180 ? 5 : u < 420 ? 4 : 2;
+    const l = Math.max(1, Math.round(Math.abs(Math.cos(u / 60 + i)) * s));
+    px(c, ENCRE, a1 - l / 2 - 1, b1 - s / 2 - 1, l + 2, s + 2);
+    px(c, ECLATS[i % 5], a1 - l / 2, b1 - s / 2, l, s);
   }
+}
+/** Un nuage de poussière au ras du sol */
+function poussiere(c: Ctx, x: number, y: number, u: number, l = 26, teinte = '#f3e2c4') {
+  if (u < 0 || u > 380) return;
+  const v = u / 380;
+  for (let i = 0; i < 10; i++) {
+    const s = Math.round((3 + (i % 3) * 2) * (1 - v)) + 1;
+    const cote = i % 2 ? 1 : -1;
+    px(c, teinte, x + cote * (l * 0.5 + v * l * (0.4 + (i % 5) * 0.2)) - s / 2, y - Math.sin(v * 2.4) * (3 + (i % 4) * 4) - s / 2, s, s);
+  }
+}
+/** Tremblement de ce qui vient de rater */
+const secoue = (u: number) => (u < 0 || u > 300 ? 0 : Math.round(Math.sin(u / 16) * 5 * (1 - u / 300)));
+/** Retombée élastique : dépasse un peu, puis se cale (de 0 à 1) */
+const rebond = (v: number) => (v >= 1 ? 1 : v <= 0 ? 0 : 1 + 2.7 * (v - 1) ** 3 + 1.7 * (v - 1) ** 2);
+/** Le renard vient voir ce qu'on a fait, au coin de la scène. */
+export function salut(c: Ctx, u: number, issue: Issue, ailleurs?: number) {
+  const v = rebond(u / 190);
+  const saute = issue === 'gagne' ? Math.abs(Math.sin(u / 95)) * 5 : 0;
+  const p: Pose = { type: 'couche', tete: 1, regard: issue === 'gagne' ? 'rit' : 'pleure', queue: Math.floor(u / 60) % 12, souffle: 0, oreille: issue === 'perdu' };
+  const y = Math.round(HP - 76 * v - saute);
+  if (ailleurs === undefined || ailleurs < 190) return c.drawImage(planche(p, LOOK_DEFAUT), LP - 84, y);
+  // ce qu'il faut voir est à droite : il vient par la gauche
+  c.save();
+  c.translate(84, y);
+  c.scale(-1, 1);
+  c.drawImage(planche(p, LOOK_DEFAUT), 0, 0);
+  c.restore();
 }
 /** Le renard, pattes posées en (x, y) */
 function renard(c: Ctx, p: Pose, x: number, y: number, saut = 0) {
@@ -104,19 +159,21 @@ const etoileFilante: Fabrique = (rng, d, dur) => {
     geste(g, x, y, t) {
       if (g !== 'bas' || !pres(x, y, ...ou(t), dur ? 14 : 17)) return;
       prise = t;
+      emet('tinte');
       return 'gagne';
     },
     dessine(c, t, u, issue) {
-      const [x, y] = ou(issue === 'gagne' ? prise : t);
-      poseDecor(c, 'lac/nuit', t);
+      // manquée, elle file hors du ciel
+      const [x, y] = issue === 'perdu' ? [ou(t)[0] + (u / 9) * 1.3, ou(t)[1] - u / 9] : ou(issue === 'gagne' ? prise : t);
+      poseDecor(c, 'lac/nuit', amb);
       if (issue !== 'gagne')
         for (let i = 26; i > 0; i--) {
-          const [a1, b1] = ou(t - i * 11);
+          const [a1, b1] = issue ? [x - i * 1.1, y + i * 0.9] : ou(t - i * 11);
           const s = Math.max(1, 7 - i / 4);
           px(c, i > 16 ? '#8a4a1e' : i > 8 ? '#eaa92c' : '#fff3b4', a1 * 2 - s / 2 + Math.sin(i * 3) * 2, b1 * 2 - s / 2 + Math.cos(i * 5) * 2, s, s);
         }
       lueur(c, x * 2, y * 2, issue === 'gagne' ? 46 : 32, '#fbd35a', 0.5);
-      pose(c, O.etoile(issue === 'gagne' ? 28 : 17), x * 2, y * 2);
+      pose(c, O.etoile(issue === 'gagne' ? 17 + Math.round(11 * rebond(u / 160)) : 17), x * 2, y * 2);
       gerbe(c, x * 2, y * 2, issue === 'gagne' ? u : -1, 20);
     },
   };
@@ -132,19 +189,26 @@ const bougies: Fabrique = (rng, _d, dur) => {
     fin: 'perdu',
     geste(g, x, y, t) {
       if (g === 'haut') return;
-      for (const c of b) if (c.eteinte < 0 && Math.abs(x - c.x) < Math.min(15, L / n / 2) && Math.abs(y - c.y + 4) < 19) c.eteinte = t;
+      for (const c of b) if (c.eteinte < 0 && Math.abs(x - c.x) < Math.min(15, L / n / 2) && Math.abs(y - c.y + 4) < 19) {
+        c.eteinte = t;
+        emet('pfff');
+      }
       if (b.every((c) => c.eteinte >= 0)) return 'gagne';
     },
     dessine(c, t, u) {
-      poseDecor(c, 'grotte', t);
+      poseDecor(c, 'grotte', amb);
       const allumees = b.filter((k) => k.eteinte < 0).length;
       px(c, `rgba(10,6,24,${0.46 * (1 - allumees / n)})`, 0, 0, LP, HP);
       for (const [i, k] of b.entries()) {
         const [x, y] = [k.x * 2, k.y * 2];
-        if (k.eteinte < 0) lueur(c, x, y - 8, 40 + (Math.floor(t / 110 + i) % 3), '#ff9a4a', 0.46);
+        if (k.eteinte < 0) lueur(c, x, y - 8, 40 + (Math.floor(amb / 110 + i) % 3), '#ff9a4a', 0.46);
         const s = O.bougie(SOLP + 12 - y - 6);
         c.drawImage(s, x - 20, y + 4);
-        if (k.eteinte < 0) c.drawImage(O.poseFlamme(t, i), x - 13, y - 28);
+        if (k.eteinte < 0) {
+          // raté : elles se redressent, moqueuses
+          const h = u >= 0 ? 36 + Math.round(16 * rebond(u / 200)) : 36;
+          c.drawImage(O.poseFlamme(amb, i), x - 13, y + 8 - h, 26, h);
+        }
         else {
           const v = t + Math.max(0, u) - k.eteinte;
           for (let j = 0; j < 7; j++) px(c, `rgba(214,208,226,${Math.max(0, 0.7 - j * 0.08 - v / 1400)})`, x + Math.sin(j * 0.9 + v / 120) * (2 + j), y - j * 5 - v / 40, 3, 4);
@@ -161,6 +225,7 @@ const corde: Fabrique = (rng) => {
   return {
     mot: dit('Coupez !', 'Cut it!'),
     fin: 'perdu',
+    echo: (v) => (v === 'gagne' ? [[165, 'coffre']] : []),
     geste(g, x, y) {
       if (g === 'haut') return void (avant = null);
       if (g === 'bouge' && avant) {
@@ -169,17 +234,20 @@ const corde: Fabrique = (rng) => {
           const c = b + ((y - b) * (x0 - a)) / (x - a);
           if (c < 62) {
             hauteur = borne(c, 6, 58);
+            emet('tranche');
             return 'gagne';
           }
         }
       }
       avant = [x, y];
     },
-    dessine(c, t, u) {
-      poseDecor(c, 'moulins/soir', t);
-      const x = x0 * 2;
+    dessine(c, _t, v, issue) {
+      poseDecor(c, 'moulins/soir', amb);
+      const u = issue === 'gagne' ? v : -1;
+      // manquée, la charge se balance, bien accrochée
+      const x = x0 * 2 + (issue === 'perdu' ? Math.round(Math.sin(v / 55) * 6) : 0);
       const haut = 122;
-      const chute = u < 0 ? 0 : Math.min(PIED - haut - 42, (u / 20) ** 2 * 0.5);
+      const chute = u < 0 ? 0 : Math.min(PIED - haut - 42, (u / 20) ** 2 * 0.4);
       const s = O.corde();
       ombreSol(c, x, PIED, 16 + chute * 0.2, 0.35);
       if (u < 0) c.drawImage(s, 0, 0, 8, haut + 2, x - 4, 8, 8, haut - 6);
@@ -188,12 +256,15 @@ const corde: Fabrique = (rng) => {
         for (const k of [-3, 0, 3]) px(c, '#d4ae74', x + k, hauteur * 2, 1, 4 + Math.abs(k));
         c.drawImage(s, 0, 40, 8, haut - hauteur * 2, x - 4, hauteur * 2 + chute + 4, 8, haut - hauteur * 2);
       }
-      pose(c, O.coffre(), x, haut + 20 + chute);
+      const pose1 = u - 165;
+      pose(c, O.coffre(), x, haut + 20 + chute - (pose1 > 0 ? Math.abs(Math.sin(pose1 / 45)) * Math.max(0, 7 - pose1 / 22) : 0));
+      poussiere(c, x, PIED, pose1, 34);
+      gerbe(c, x, haut + 40, pose1);
       // la poutre où pend la corde
       const p = O.caisse();
       for (let k = 0; k < LP; k += 48) c.drawImage(p, 2, 2, 48, 8, k, 0, 48, 10);
       px(c, ENCRE, 0, 10, LP);
-      if (u < 0) for (let k = 0; k < 9; k++) if ((k + Math.floor(t / 90)) % 3) px(c, '#fffbe2', x - 44 + k * 10, 66 - k * 1.6, 6, 2);
+      if (u < 0) for (let k = 0; k < 9; k++) if ((k + Math.floor(amb / 90)) % 3) px(c, '#fffbe2', x - 44 + k * 10, 66 - k * 1.6, 6, 2);
       if (u >= 0 && u < 160) for (let k = 0; k < 40; k++) px(c, k % 2 ? '#ffffff' : '#c8f0ff', x - 60 + k * 3, hauteur * 2 + 8 - k * 0.5, 3, 2);
     },
   };
@@ -213,12 +284,16 @@ const esquive: Fabrique = (rng, d) => {
   return {
     mot: dit('Esquivez !', 'Dodge!'),
     fin: 'gagne',
+    renard: true,
+    sons: [[vagues[0].t - 420, 'siffle'], [vagues[0].t, 'fracas'], [vagues[1].t - 420, 'siffle']],
+    echo: () => [[0, 'fracas']],
     geste(g, x, _y, t) {
       if (g === 'haut') return;
       const c = borne(Math.floor((x / L) * 3), 0, 2);
       if (c === place) return;
       Object.assign(bouge, { de: place, t });
       place = c;
+      emet('pas');
     },
     pas(t) {
       while (passees < 2 && t >= vagues[passees].t) {
@@ -231,8 +306,8 @@ const esquive: Fabrique = (rng, d) => {
       const e = borne((t - bouge.t) / 90, 0, 1);
       const x = 2 * (col[bouge.de] + (col[place] - col[bouge.de]) * e);
       const tt = t + Math.max(0, u);
-      poseDecor(c, 'braise/nuit', tt);
-      renard(c, issue === 'perdu' ? APLATI : e < 1 ? court(t) : assis(u >= 0 ? 'rit' : 'surpris', t), x, PIED);
+      poseDecor(c, 'braise/nuit', amb);
+      renard(c, issue === 'perdu' ? APLATI : e < 1 ? court(t) : assis(u >= 0 ? 'rit' : 'surpris', amb), x, PIED, u >= 0 && issue === 'gagne' ? Math.abs(Math.sin(u / 95)) * 10 : 0);
       for (const [i, v] of vagues.entries())
         for (const [k, a] of col.entries()) {
           if (k === v.sur) continue;
@@ -258,11 +333,17 @@ const saut: Fabrique = (rng, d, dur) => {
   const chocs = dur ? [d * entre(rng, 0.42, 0.5), d * 0.96] : [d * entre(rng, 0.55, 0.85)];
   let passes = 0;
   let depart = -9999;
+  let arret = -1; // où s'arrête la course quand on trébuche
   return {
     mot: dit('Sautez !', 'Jump!'),
     fin: 'gagne',
+    renard: true,
+    echo: (v) => (v === 'perdu' ? [[0, 'coffre']] : []),
+    continu: (t) => (t - depart > EN_AIR ? ['pas', 1] : null),
     geste(g, _x, _y, t) {
-      if (g === 'bas' && t - depart > EN_AIR) depart = t;
+      if (g !== 'bas' || t - depart <= EN_AIR) return;
+      depart = t;
+      emet('bond');
     },
     pas(t) {
       while (passes < chocs.length && t >= chocs[passes]) {
@@ -275,10 +356,12 @@ const saut: Fabrique = (rng, d, dur) => {
       const tt = t + (issue === 'perdu' ? 0 : Math.max(0, u));
       const s = (tt - depart) / EN_AIR;
       const haut = s > 0 && s < 1 ? 4 * s * (1 - s) * 66 : 0;
-      poseDecor(c, 'iles/aurore', tt);
+      if (issue === 'perdu' && arret < 0) arret = amb;
+      const course = (arret < 0 ? amb : arret) * 0.26;
+      poseDecor(c, 'iles/aurore', amb, course);
       // le sol défile : des touffes et des cailloux
       for (let i = 0; i < 9; i++) {
-        const a = ((((i * 47 - tt * 0.26) % 340) + 340) % 340) - 10;
+        const a = ((((i * 47 - course) % 340) + 340) % 340) - 10;
         px(c, i % 3 ? '#a890b8' : '#fff8e0', a, PIED + 6 + ((i * 5) % 9), 6 - (i % 3), 2);
       }
       for (const k of chocs) {
@@ -287,8 +370,10 @@ const saut: Fabrique = (rng, d, dur) => {
         ombreSol(c, x, PIED + 2, 18);
         pose(c, O.buche(((Math.floor((k - tt) / 45) % 12) + 12) % 12), x, PIED - 16);
       }
-      renard(c, issue === 'perdu' ? APLATI : court(haut ? 140 : tt), X, PIED, issue === 'perdu' ? 0 : haut);
-      if (!haut && issue !== 'perdu') for (let i = 0; i < 4; i++) px(c, '#fff4f8', X - 34 - i * 7 - ((tt / 14 + i * 5) % 9), PIED - 1 - ((i * 3) % 5), 4 - i / 2, 3);
+      renard(c, issue === 'perdu' ? APLATI : court(haut ? 140 : amb), X, PIED, issue === 'perdu' ? 0 : haut);
+      poussiere(c, X - 8, PIED + 1, haut || issue === 'perdu' ? -1 : tt - depart - EN_AIR, 24, '#fff4f8');
+      if (issue === 'perdu') poussiere(c, X + 20, PIED, u, 34, '#fff4f8');
+      if (!haut && issue !== 'perdu') for (let i = 0; i < 4; i++) px(c, '#fff4f8', X - 34 - i * 7 - ((amb / 14 + i * 5) % 9), PIED - 1 - ((i * 3) % 5), 4 - i / 2, 3);
     },
   };
 };
@@ -307,16 +392,20 @@ const curseur: Fabrique = (rng, d, dur) => {
     geste(g, _x, _y, t) {
       if (g !== 'bas') return;
       const x = ou(t);
+      emet('cran');
       return x >= zone - 1 && x <= zone + large + 1 ? 'gagne' : 'perdu';
     },
     dessine(c, t, u, issue) {
-      poseDecor(c, 'machine', t);
+      poseDecor(c, 'machine', amb);
+      c.save();
+      if (issue === 'perdu') c.translate(secoue(u), 0);
       pose(c, O.cadreJauge(), 160, 108);
       for (let k = 0; k < 14; k++) px(c, k % 2 ? '#4a6072' : '#7c98a6', 30 + k * 20, 100, 1, 16);
       c.drawImage(O.zoneVerte(large * 2), Math.round(zone * 2), 96);
       if (issue) px(c, issue === 'gagne' ? '#eaffb088' : '#ff5a4a66', 28, 96, 264, 24);
       px(c, '#ffffff22', 28, 96, 264, 5);
       pose(c, O.aiguille(), ou(t) * 2, 108);
+      c.restore();
       gerbe(c, ou(t) * 2, 108, issue === 'gagne' ? u : -1);
     },
   };
@@ -329,15 +418,20 @@ const ballon: Fabrique = (_rng, _d, dur) => {
   return {
     mot: dit('Gonflez !', 'Pump it up!'),
     fin: 'perdu',
+    echo: (v) => [[40, v === 'gagne' ? 'envol' : 'degonfle']],
     geste(g, _x, _y, t) {
       if (g !== 'bas') return;
       dernier = t;
+      emet('pompe', 1 + coups * 0.11);
       if (++coups >= n) return 'gagne';
     },
     dessine(c, t, u, issue) {
-      const bas = t - dernier < 80 ? 22 : 0;
-      const r = Math.round(11 + (coups / n) * 33) + (t - dernier < 60 ? 2 : 0);
-      poseDecor(c, 'moulins/jour', t);
+      const p = t - dernier;
+      const bas = u >= 0 && p > 0 ? 0 : p < 50 ? (p / 50) * 22 : Math.max(0, 22 - ((p - 50) / 90) * 22);
+      // il gonfle d'un coup, puis se tend ; raté, il se vide
+      const plein = issue === 'perdu' ? Math.max(0, coups * (1 - u / 420)) : coups - 1 + rebond(Math.min(1, p / 130));
+      const r = Math.round(11 + (Math.max(0, plein) / n) * 33);
+      poseDecor(c, 'moulins/jour', amb);
       ombreSol(c, 78, PIED + 4, 32);
       // le tuyau, de la pompe au ballon
       for (const [e, teinte] of [[7, ENCRE], [5, '#33394e'], [2, '#7c8a9e']] as const)
@@ -345,11 +439,11 @@ const ballon: Fabrique = (_rng, _d, dur) => {
           const v = k / 60;
           px(c, teinte, 96 + v * 118 - e / 2, PIED - 4 + Math.sin(v * Math.PI) * 14 - v * v * 14 - e / 2, e, e);
         }
-      c.drawImage(O.poignee(), 50, 70 + bas);
+      c.drawImage(O.poignee(), 50, Math.round(70 + bas));
       c.drawImage(O.pompe(), 50, PIED - 74);
       const s = O.ballon(r);
       const vole = issue === 'gagne' ? (u / 14) ** 1.25 : 0;
-      c.drawImage(s, Math.round(214 - s.width / 2 + Math.sin(u / 90) * (vole ? 4 : 0)), Math.round(PIED - 20 - s.height - vole));
+      c.drawImage(s, Math.round(214 - s.width / 2 + (issue === 'perdu' ? Math.sin(u / 34) * 26 * Math.min(1, u / 200) : Math.sin((amb + u) / 300) * 2)), Math.round(PIED - 20 - s.height - vole - (issue === 'perdu' ? Math.abs(Math.sin(u / 70)) * 40 : 0)));
       gerbe(c, 214, 120, issue === 'gagne' ? u : -1);
     },
   };
@@ -365,19 +459,24 @@ const plusGrand: Fabrique = (rng, _d, dur) => {
   return {
     mot: dit('Le plus grand !', 'The biggest!'),
     fin: 'perdu',
+    vedette: () => ((tailles.indexOf(GRAND) + 0.5) * LP) / n,
     geste(g, x) {
       if (g !== 'bas') return;
       choisi = borne(Math.floor((x / L) * n), 0, n - 1);
+      emet('hop');
       return tailles[choisi] === GRAND ? 'gagne' : 'perdu';
     },
-    dessine(c, t, u, issue) {
-      poseDecor(c, 'citadelle/soir', t);
+    dessine(c, _t, u, issue) {
+      poseDecor(c, 'citadelle/soir', amb);
       for (const [i, k] of tailles.entries()) {
         const s = O.champignon(k, ...teintes[i]);
         const x = ((i + 0.5) * LP) / n;
         ombreSol(c, x, PIED + 2, 12 * k);
-        const leve = i === choisi ? Math.sin(Math.min(1, Math.max(0, u) / 260) * Math.PI) * 14 : 0;
-        c.drawImage(s, Math.round(x - s.width / 2), Math.round(PIED + 4 - s.height - leve));
+        // réussi, il bondit ; raté, il se tasse et le vrai se montre
+        const saute = (issue === 'gagne' && i === choisi) || (issue === 'perdu' && k === GRAND) ? Math.abs(Math.sin(Math.min(1, u / 300) * Math.PI)) * 14 : 0;
+        const tasse = issue === 'perdu' && i === choisi ? 1 - 0.45 * rebond(u / 150) : 1 + Math.sin(amb / 260 + i * 2) * 0.015;
+        const h = Math.round(s.height * tasse);
+        c.drawImage(s, Math.round(x - s.width / 2), Math.round(PIED + 4 - h - saute), s.width, h);
       }
       if (issue === 'gagne') gerbe(c, ((choisi + 0.5) * LP) / n, 120, u);
     },
@@ -396,20 +495,23 @@ const intrus: Fabrique = (rng, _d, dur) => {
   return {
     mot: dit('L’intrus !', 'Odd one out!'),
     fin: 'perdu',
+    vedette: () => place(seul)[0] * 2,
     geste(g, x, y) {
       if (g !== 'bas') return;
       choisi = borne(Math.floor((x / L) * cols), 0, cols - 1) + cols * borne(Math.floor(((y - 5) / 100) * ligs), 0, ligs - 1);
+      emet('choisit');
       return choisi === seul ? 'gagne' : 'perdu';
     },
-    dessine(c, t, u) {
-      poseDecor(c, 'atelier', t);
+    dessine(c, _t, u) {
+      poseDecor(c, 'atelier', amb);
       const [l, h] = [LP / cols - 10, 200 / ligs - 8];
       for (let i = 0; i < cols * ligs; i++) {
         const [x, y] = place(i);
         pose(c, O.niche(u >= 0 && i === seul ? 'bon' : i === choisi ? 'faux' : 'neutre', Math.round(l), Math.round(h)), x * 2, y * 2);
         const s = objet(R, nom);
+        const saute = u >= 0 && i === seul ? Math.abs(Math.sin(u / 90)) * Math.max(0, 9 - u / 60) : 0;
         ombreSol(c, x * 2, y * 2 + h / 2 - 9, 20, 0.35);
-        pose(c, s, x * 2, y * 2 + 2, (i === seul) !== sens);
+        pose(c, s, x * 2 + (i === choisi && i !== seul ? secoue(u) : 0), y * 2 + 2 - saute, (i === seul) !== sens);
       }
     },
   };
@@ -424,6 +526,9 @@ const pomme: Fabrique = (rng, d, dur) => {
   return {
     mot: dit('Rattrapez !', 'Catch the apple!'),
     fin: 'perdu',
+    vedette: () => ou(chute) * 2,
+    sons: [[60, 'pas'], [chute - 430, 'siffle']],
+    echo: (v) => [[0, v === 'gagne' ? 'croque' : 'rate']],
     geste(g, x) {
       if (g !== 'haut') panier = borne(x, 16, L - 16);
     },
@@ -433,7 +538,7 @@ const pomme: Fabrique = (rng, d, dur) => {
     dessine(c, t, u, issue) {
       const p = Math.min(1, t / chute);
       const x = ou(t) * 2;
-      poseDecor(c, 'aube/jour', t);
+      poseDecor(c, 'aube/jour', amb);
       ombreSol(c, panier * 2, PIED + 4, 36);
       ombreSol(c, x, PIED + 4, 6 + p * 8, 0.3);
       const y = issue === 'perdu' ? PIED - 14 - Math.abs(Math.sin(u / 110)) * Math.max(0, 16 - u / 25) : 46 + 104 * p * p + (issue ? Math.min(16, u / 8) : 0);
@@ -441,7 +546,9 @@ const pomme: Fabrique = (rng, d, dur) => {
       for (let k = 1; k < 5 && !issue && p > 0.1; k++) px(c, '#fffbe2aa', x - 12 + k * 5, y - 22 - ((k * 7) % 11) - p * 8, 1, 6 + p * 8);
       // devant la pomme : elle tombe dedans
       const s = O.panier();
-      c.drawImage(s, Math.round(panier * 2 - s.width / 2), PIED + 6 - s.height);
+      const creux = issue === 'gagne' ? Math.sin(Math.min(1, u / 180) * Math.PI) * 6 : 0;
+      c.drawImage(s, Math.round(panier * 2 - s.width / 2 - creux / 2), Math.round(PIED + 6 - s.height + creux), Math.round(s.width + creux), Math.round(s.height - creux));
+      if (issue === 'perdu') poussiere(c, x, PIED, u, 18);
       c.drawImage(O.cime(), 0, -8);
       gerbe(c, x, 150, issue === 'gagne' ? u : -1);
     },
@@ -458,17 +565,19 @@ const branche: Fabrique = (rng, _d, dur) => {
     fin: 'perdu',
     geste(g, a, b) {
       if (g === 'haut') return void (tenue = false);
-      if (g === 'bas') tenue = pres(a, b, x, y, 24);
+      if (g === 'bas' && (tenue = pres(a, b, x, y, 24))) emet('choisit');
       if (!tenue) return;
       [x, y] = [borne(a, 8, 116), borne(b, 8, H - 8)];
       if (pres(a, b, mx - 16, my, R2) || (a > mx - 16 && Math.abs(b - my) < R2)) {
         [x, y] = [mx - 13, my];
+        emet('prise');
         return 'gagne';
       }
     },
-    dessine(c, t, u, issue) {
-      const oui = issue === 'gagne';
-      poseDecor(c, 'atelier', t);
+    dessine(c, _t, u, issue) {
+      // l'ampoule hésite avant de tenir
+      const oui = issue === 'gagne' && (u > 170 || Math.floor(u / 34) % 2 === 1);
+      poseDecor(c, 'atelier', amb);
       pose(c, O.applique(oui), mx * 2, my * 2);
       // le fil : une courbe qui pend
       const [a, b] = [x * 2 - 22, y * 2];
@@ -483,12 +592,12 @@ const branche: Fabrique = (rng, _d, dur) => {
       if (!oui) px(c, 'rgba(10,8,28,.42)', 0, 0, LP, HP);
       else lueur(c, 160, 38, 90, '#ffe9a0', 0.34);
       c.save();
-      c.translate(160, 46);
+      c.translate(160 + Math.round(Math.sin(amb / 420) * 1.4), 46);
       c.scale(1, -1);
       pose(c, O.ampoule(oui), 0, 0);
       c.restore();
       if (!oui) pose(c, O.prise(), x * 2, y * 2);
-      if (oui && u < 200) for (let k = 0; k < 8; k++) px(c, k % 2 ? '#fffbe2' : '#7fc0e8', mx * 2 - 34 + Math.cos(k * 0.8) * (u / 5 + 8), my * 2 + Math.sin(k * 0.8) * (u / 5 + 8), 3, 3);
+      if (issue === 'gagne' && u < 240) for (let k = 0; k < 8; k++) px(c, k % 2 ? '#fffbe2' : '#7fc0e8', mx * 2 - 34 + Math.cos(k * 0.8) * (u / 5 + 8), my * 2 + Math.sin(k * 0.8) * (u / 5 + 8), 3, 3);
     },
   };
 };
@@ -504,22 +613,25 @@ const combien: Fabrique = (rng, _d, dur) => {
   return {
     mot: dit('Combien ?', 'How many?'),
     fin: 'perdu',
+    vedette: () => bx[choix.indexOf(n)] * 2,
     geste(g, x, y) {
       if (g !== 'bas' || y < 64) return;
       choisi = borne(Math.floor((x - 14) / 44), 0, 2);
+      emet('choisit');
       return choix[choisi] === n ? 'gagne' : 'perdu';
     },
-    dessine(c, t, u) {
-      poseDecor(c, 'velours', t);
+    dessine(c, _t, u) {
+      poseDecor(c, 'velours', amb);
       for (const [i, [x, y, k]] of p.entries()) {
         ombreSol(c, x * 2 + 3, y * 2 + 11, 11, 0.5);
-        pose(c, O.gemme(k), x * 2, y * 2);
-        if (Math.floor(t / 90 + i * 5) % 14 === 0) { px(c, '#ffffff', x * 2 - 8, y * 2 - 9, 7, 1); px(c, '#ffffff', x * 2 - 5, y * 2 - 12, 1, 7); }
+        // la réponse donnée, on les recompte : elles sautillent l'une après l'autre
+        pose(c, O.gemme(k), x * 2, y * 2 - (u >= 0 ? Math.max(0, Math.sin((u - i * 38) / 40)) * (u - i * 38 < 126 && u > i * 38 ? 9 : 0) : 0));
+        if (Math.floor(amb / 90 + i * 5) % 14 === 0) { px(c, '#ffffff', x * 2 - 8, y * 2 - 9, 7, 1); px(c, '#ffffff', x * 2 - 5, y * 2 - 12, 1, 7); }
       }
       for (const [i, x] of bx.entries()) {
         const e = u >= 0 && choix[i] === n ? 'bon' : i === choisi ? 'faux' : 'neutre';
         px(c, 'rgba(6,4,20,.5)', x * 2 - 34, 152, 76, 54);
-        pose(c, O.plaque(choix[i], e), x * 2, 172 + (i === choisi ? 3 : 0));
+        pose(c, O.plaque(choix[i], e), x * 2 + (e === 'faux' ? secoue(u) : 0), 172 + (i === choisi ? 3 : 0));
       }
     },
   };
@@ -530,24 +642,33 @@ const ordre: Fabrique = (rng, _d, dur) => {
   const cases = shuffle(rng, [0, 1, 2, 3, 4, 5]).slice(0, n);
   const p = cases.map((c) => [28 + (c % 3) * 52 + entre(rng, -8, 8), 30 + Math.floor(c / 3) * 50 + entre(rng, -7, 7)] as const);
   let fait = 0;
+  let faux = -1;
+  let dernier = -999;
   return {
     mot: dit('Dans l’ordre !', 'In order!'),
     fin: 'perdu',
+    vedette: () => p[n - 1][0] * 2,
     etape: () => fait,
-    geste(g, x, y) {
+    geste(g, x, y, t) {
       if (g !== 'bas') return;
       const i = p.findIndex(([a, b]) => pres(x, y, a, b, 19));
       if (i < 0 || i < fait) return;
-      if (i > fait) return 'perdu';
+      if (i > fait) {
+        faux = i;
+        return 'perdu';
+      }
+      dernier = t;
+      emet('dalle', [1, 1.122, 1.26, 1.498, 2][fait]);
       if (++fait === n) return 'gagne';
     },
     dessine(c, t, u, issue) {
-      poseDecor(c, 'grotte', t);
+      poseDecor(c, 'grotte', amb);
       for (const [i, [x, y]] of p.entries()) {
-        const bas = i < fait ? 4 : 0;
+        const bas = i < fait ? (i === fait - 1 ? Math.round(4 + 4 * Math.max(0, 1 - (t + Math.max(0, u) - dernier) / 110)) : 4) : 0;
         px(c, 'rgba(6,4,16,.55)', x * 2 - 26, y * 2 - 18, 58, 52);
         if (bas) lueur(c, x * 2, y * 2, 42, '#86c05a', 0.32);
-        pose(c, O.dalle(i + 1, i < fait), x * 2, y * 2 + bas);
+        pose(c, O.dalle(i + 1, i < fait), x * 2 + (i === faux ? secoue(u) : 0), y * 2 + bas);
+        if (i === faux) lueur(c, x * 2, y * 2, 40, '#ff5a4a', 0.4);
       }
       if (issue === 'gagne') gerbe(c, p[n - 1][0] * 2, p[n - 1][1] * 2, u);
     },
@@ -562,22 +683,28 @@ const cles: Fabrique = (rng) => {
   return {
     mot: dit('La bonne clé !', 'The right key!'),
     fin: 'perdu',
+    vedette: () => 54 + bonne * 106,
+    echo: (v) => (v === 'gagne' ? [[110, 'serrure']] : []),
     geste(g, x, y) {
       if (g !== 'bas' || y < 60) return;
       choisie = borne(Math.floor((x / L) * 3), 0, 2);
+      emet('choisit');
       return choisie === bonne ? 'gagne' : 'perdu';
     },
-    dessine(c, t, u, issue) {
-      poseDecor(c, 'table', t);
+    dessine(c, _t, u, issue) {
+      poseDecor(c, 'table', amb);
       px(c, 'rgba(20,8,12,.4)', 120, 62, 90, 58);
-      pose(c, O.cadenas(formes[bonne], ...teintes[bonne], issue === 'gagne'), 160, 62);
+      const ouvert = issue === 'gagne' && u > 230;
+      pose(c, O.cadenas(formes[bonne], ...teintes[bonne], ouvert), 160 + (issue === 'perdu' ? secoue(u) : 0), 62 - (ouvert ? Math.max(0, 5 - (u - 230) / 20) : 0));
       for (const [i, f] of formes.entries()) {
         const x = 54 + i * 106;
-        const leve = i === choisie ? Math.min(12, u / 12) : 0;
-        ombreSol(c, x + 4, 206, 16, 0.45);
-        pose(c, O.cle(f, ...teintes[i]), x, 166 - leve);
+        // la bonne vole jusqu'à la serrure ; la mauvaise ne fait que trembler
+        const v = i === choisie && issue === 'gagne' ? doux(u / 170) : 0;
+        if (issue === 'perdu' && i === bonne) lueur(c, x, 160, 44, '#c8e68a', 0.4);
+        if (v < 0.5) ombreSol(c, x + 4, 206, 16 * (1 - v), 0.45);
+        pose(c, O.cle(f, ...teintes[i]), x + (160 - x) * v + (i === choisie && !v ? secoue(u) : 0), 166 - 62 * v - Math.sin(v * Math.PI) * 14);
       }
-      gerbe(c, 160, 70, issue === 'gagne' ? u : -1);
+      gerbe(c, 160, 70, issue === 'gagne' ? u - 230 : -1);
     },
   };
 };
@@ -594,11 +721,13 @@ const buee: Fabrique = (rng, _d, dur) => {
   return {
     mot: dit('Essuyez !', 'Wipe it!'),
     fin: 'perdu',
+    renard: true,
     geste(g, x, y) {
       if (g === 'haut') return void (avant = null);
       const [a, b] = avant ?? [x, y];
       avant = [x, y];
       passages.push([a, b, x, y]);
+      if (passages.length % 3 === 1) emet('frotte');
       const l2 = (x - a) ** 2 + (y - b) ** 2;
       for (const i of reste) {
         const [cx, cy] = [(i % C) * 10 + 5, Math.floor(i / C) * 10 + 5];
@@ -607,9 +736,9 @@ const buee: Fabrique = (rng, _d, dur) => {
       }
       if (reste.size <= but) return 'gagne';
     },
-    dessine(c, t, u, issue) {
-      poseDecor(c, 'givre/jour', t);
-      renard(c, assis(issue === 'gagne' ? 'rit' : 'surpris', t), x0, PIED);
+    dessine(c, _t, u, issue) {
+      poseDecor(c, 'givre/jour', amb);
+      renard(c, assis(issue === 'gagne' ? 'rit' : 'surpris', amb), x0, PIED, issue === 'gagne' ? Math.abs(Math.sin(u / 95)) * 10 : 0);
       if (!voile) {
         voile = document.createElement('canvas');
         [voile.width, voile.height] = [LP, HP];
@@ -641,9 +770,13 @@ const interdit: Fabrique = (_rng, d) => {
   return {
     mot: dit('Ne touchez à rien !', 'Don’t touch!'),
     fin: 'gagne',
+    calme: true,
+    sons: [0, 360, 720, 1080, 1440, 1800, 2160].map((k): [number, BruitJeu] => [k + 20, 'alarme']),
+    echo: (v) => (v === 'perdu' ? [[60, 'boum']] : []),
     geste(g) {
       if (g !== 'bas') return;
       appui = true;
+      emet('cran');
       return 'perdu';
     },
     pas(t) {
@@ -651,10 +784,19 @@ const interdit: Fabrique = (_rng, d) => {
     },
     dessine(c, t, u) {
       const vif = Math.floor(t / 180) % 2 === 0;
-      poseDecor(c, 'machine', t);
+      poseDecor(c, 'machine', amb);
       if (vif || appui) lueur(c, 160, 110, 100, appui ? '#ff5a4a' : '#d94a42', appui ? 0.7 : 0.4);
       pose(c, O.pupitre(appui, vif), 160, 128);
-      if (appui && u < 400) for (let k = 0; k < 16; k++) px(c, ['#ffd86a', '#ff8a2a', '#c0402a'][k % 3], 160 + Math.cos(k * 1.7) * u * 0.34, 90 + Math.sin(k * 1.7) * u * 0.24, 7, 7);
+      if (appui && u > 60) {
+        // boule de feu, puis fumée
+        const v = Math.min(1, (u - 60) / 420);
+        for (let k = 0; k < 46; k++) {
+          const a = k * 2.4;
+          const r = (10 + ((k * 29) % 90)) * rebond(Math.min(1, v * 2.2));
+          const s = Math.round((15 - (k % 7) * 1.4) * (1 - v * 0.75));
+          boule(c, v < 0.25 ? ['#fffbe2', '#ffd86a', '#ff8a2a'][k % 3] : v < 0.55 ? ['#ffd86a', '#ff8a2a', '#c0402a'][k % 3] : ['#54424a', '#372a34', '#c0402a'][k % 3], 160 + Math.cos(a) * r, 92 + Math.sin(a) * r * 0.7 - v * 26, s);
+        }
+      }
     },
   };
 };
@@ -676,18 +818,25 @@ const fleche: Fabrique = (rng, _d, dur) => {
       const [dx, dy] = [x - depart[0], y - depart[1]];
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
       depart = null; // un glisser par flèche
+      emet('lance');
       const s = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : dy > 0 ? 1 : 3;
       if (s !== sens[k]) return 'perdu';
       if (++k === sens.length) return 'gagne';
     },
-    dessine(c, t, u, issue) {
+    dessine(c, _t, u, issue) {
       const i = Math.min(k, sens.length - 1);
       const s = sens[i];
-      const va = issue === 'gagne' ? u / 2.2 : Math.sin(t / 110) * 7;
+      // elle prend son élan avant de filer
+      const va = issue === 'gagne' ? (u / 26) ** 2 * 1.5 - Math.sin(Math.min(1, u / 80) * Math.PI) * 10 : issue ? 0 : Math.sin(amb / 110) * 7;
       const [a, b] = [[1, 0], [0, 1], [-1, 0], [0, -1]][s];
-      poseDecor(c, 'desert/soir', t);
-      if (issue === 'gagne') for (let j = 1; j < 7; j++) pose(c, O.gemme(3), 160 + a * (va - 40 - j * 16), 108 + b * (va - 40 - j * 16));
-      pose(c, O.fleche(s, i ? T.rouge : T.or, i ? 'r' : 'o'), 160 + a * va, 108 + b * va);
+      poseDecor(c, 'desert/soir', amb);
+      if (issue === 'gagne')
+        for (let j = 0; j < 12; j++) {
+          const k2 = (((j * 7) % 5) - 2) * 9;
+          px(c, j % 2 ? '#fff8e0' : '#f6d595', 160 + a * (va - 60 - j * 11) + b * k2, 108 + b * (va - 60 - j * 11) + a * k2, a ? 16 : 3, a ? 3 : 16);
+        }
+      const e = issue === 'perdu' ? secoue(u) : 0;
+      pose(c, O.fleche(s, i ? T.rouge : T.or, i ? 'r' : 'o'), 160 + a * va + e * Math.abs(b), 108 + b * va + e * Math.abs(a));
     },
   };
 };
@@ -704,6 +853,10 @@ const the: Fabrique = (rng, d) => {
   return {
     mot: dit('Maintenez pour remplir !', 'Hold to fill!'),
     fin: 'perdu',
+    vedette: () => 224,
+    // le verre qui se remplit chante de plus en plus haut
+    continu: (t) => (verse >= 0 ? ['verse', 1 + niveau(t) * 1.1] : null),
+    echo: (v) => (v === 'gagne' ? [[0, 'tinte']] : [[0, 'plouf']]),
     geste(g, _x, _y, t) {
       if (g === 'bas') verse = t;
       if (g !== 'haut' || verse < 0) return;
@@ -717,7 +870,7 @@ const the: Fabrique = (rng, d) => {
       if (t >= trop) return ['perdu', trop];
     },
     dessine(c, t, u, issue) {
-      poseDecor(c, 'cuisine', t);
+      poseDecor(c, 'cuisine', amb);
       const n = Math.min(1, niveau(t));
       const [vx, vy] = [176, 74]; // coin du verre
       const fond = vy + 94;
@@ -729,7 +882,7 @@ const the: Fabrique = (rng, d) => {
         px(c, '#e09a52', vx + 48 - l + 5, fond - y, 3);
       }
       if (verse >= 0 && !issue) {
-        for (let y = 62; y < fond - h; y++) px(c, (y + Math.floor(t / 20)) % 9 < 3 ? '#f0b46a' : '#c4742f', 199 + Math.sin(y / 9 + t / 60), y, 5);
+        for (let y = 62; y < fond - h; y++) px(c, (y + Math.floor(amb / 20)) % 9 < 3 ? '#f0b46a' : '#c4742f', 199 + Math.sin(y / 9 + t / 60), y, 5);
         for (let k = 0; k < 5; k++) px(c, '#ffe0a8', 194 + ((k * 7 + Math.floor(t / 30)) % 15), fond - h - 2 - ((k * 5 + Math.floor(t / 25)) % 6), 2, 2);
       }
       c.drawImage(O.verre(), vx, vy);
@@ -739,12 +892,12 @@ const the: Fabrique = (rng, d) => {
         px(c, ENCRE, vx - 2, y - 1, 100, 4);
         for (let x = 0; x < 98; x += 7) px(c, issue === 'perdu' ? '#ff7a5a' : '#fbd35a', vx - 1 + x, y, 5, 2);
       }
-      const penche = verse >= 0 && !issue;
-      pose(c, O.verseuse(), penche ? 166 : 148, penche ? 40 : 34);
+      const penche = verse >= 0 && !issue ? rebond((t - verse) / 120) : 0;
+      pose(c, O.verseuse(), 148 + 18 * penche, 34 + 6 * penche + (penche ? 0 : Math.sin(amb / 260) * 1.5));
       if (issue === 'perdu' && n > cible) for (let k = 0; k < 10; k++) px(c, '#c4742f', vx + 4 + k * 9, fond - 84 + ((u / 6 + k * 13) % 90), 3, 5);
       gerbe(c, vx + 48, 90, issue === 'gagne' ? u : -1);
       // la vapeur
-      for (let k = 0; k < 6 && n > 0.1; k++) px(c, 'rgba(255,250,236,.4)', vx + 40 + Math.sin(k + t / 200) * 8 + (k % 2) * 14, fond - h - 12 - ((k * 9 + t / 30) % 40), 3, 4);
+      for (let k = 0; k < 6 && n > 0.1; k++) px(c, 'rgba(255,250,236,.4)', vx + 40 + Math.sin(k + amb / 200) * 8 + (k % 2) * 14, fond - h - 12 - ((k * 9 + amb / 30) % 40), 3, 4);
     },
   };
 };
@@ -759,22 +912,26 @@ const taupe: Fabrique = (rng, d, dur) => {
   return {
     mot: dit('Tapez la taupe !', 'Whack the mole!'),
     fin: 'perdu',
+    sons: sorties.map((s): [number, BruitJeu] => [s.t, 'hop']),
+    echo: (v) => (v === 'perdu' ? [[0, 'hop'], [150, 'hop']] : []),
     geste(g, x, y, t) {
       const s = visible(t);
       if (g !== 'bas' || !s || !pres(x, y, trous[s.trou][0], trous[s.trou][1] - 8, 19)) return;
       prise = { trou: s.trou, t };
+      emet('marteau');
       return 'gagne';
     },
     dessine(c, t, u, issue) {
-      poseDecor(c, 'moulins/soir', t);
+      poseDecor(c, 'moulins/soir', amb);
       c.drawImage(O.butte(), 0, HP - 116);
-      const s = prise ? { trou: prise.trou, t: prise.t - 200 } : visible(t);
+      // ratée, elle ressort nous narguer
+      const s = prise ? { trou: prise.trou, t: prise.t - 200 } : issue === 'perdu' ? { trou: 1, t } : visible(t);
       for (const [i, [a, b]] of trous.entries()) {
         const [x, y] = [a * 2, b * 2];
         pose(c, O.taupiniere(false), x, y);
         if (s?.trou === i) {
           const v = (t - s.t) / dure;
-          const h = prise ? 44 - Math.min(26, u / 9) : 46 * Math.min(1, v * 7, (1 - v) * 7);
+          const h = prise ? 44 - 26 * rebond(u / 130) : issue ? 46 * rebond(u / 140) + Math.abs(Math.sin(u / 60)) * 5 : 46 * rebond(Math.min(1, v * 5, (1 - v) * 6));
           c.save();
           c.beginPath();
           c.rect(x - 40, y - 80, 80, 80 + 2);
@@ -797,21 +954,25 @@ const peche: Fabrique = (rng, d, dur) => {
   return {
     mot: dit('Attendez… tirez !', 'Wait… pull!'),
     fin: 'perdu',
+    calme: true,
+    sons: [[mord, 'plouf']],
+    echo: (v) => [[30, 'plouf'], ...(v === 'gagne' ? [[150, 'tinte'] as [number, BruitJeu]] : [])],
     geste(g, _x, _y, t) {
       if (g !== 'bas') return;
       tire = t;
+      emet('mouline');
       return t >= mord ? 'gagne' : 'perdu';
     },
     pas(t) {
       if (t >= mord + delai) return ['perdu', mord + delai];
     },
     dessine(c, t, u, issue) {
-      poseDecor(c, 'lac/jour', t);
+      poseDecor(c, 'lac/jour', amb);
       const y = 142;
       const mordu = t >= mord && !issue;
       const pris = issue === 'gagne';
-      const plonge = mordu ? 12 + Math.sin(t / 26) * 3 : Math.sin(t / 240) * 2;
-      const leve = tire >= 0 ? Math.min(74, u / 3) : 0;
+      const plonge = mordu ? 12 + Math.sin(t / 26) * 3 : Math.sin(amb / 240) * 2;
+      const leve = tire >= 0 ? 74 * rebond(u / 260) : 0;
       // la canne et sa ligne
       const [bx, by] = [268, 34 - (tire >= 0 ? 12 : 0)];
       for (const [e, teinte] of [[6, ENCRE], [4, '#965730'], [1, '#f6d595']] as const)
@@ -835,7 +996,7 @@ const peche: Fabrique = (rng, d, dur) => {
       c.clip();
       pose(c, s, x, flot);
       c.restore();
-      const rond = mordu ? (t / 14) % 22 : (t / 60) % 26;
+      const rond = mordu ? (t / 14) % 22 : (amb / 60) % 26;
       for (const r of [rond, rond * 0.55]) for (let a = 0; a < 40; a++) if (a % 4) px(c, '#eaffff', x + Math.cos(a * 0.157) * (12 + r), y + 6 + Math.sin(a * 0.157) * (3 + r * 0.24), 2, 1);
       if (mordu || (tire >= 0 && u < 260)) for (let k = 0; k < 12; k++) px(c, k % 2 ? '#ffffff' : '#8fd8ea', x + Math.cos(k * 0.55 + 3.14) * (10 + ((t + Math.max(0, u)) / 9 + k * 5) % 20), y - Math.abs(Math.sin(k * 0.9 + t / 70)) * 18, 3, 3);
       if (mordu) { px(c, ENCRE, x - 6, y - 74, 12, 34); px(c, '#ff5a4a', x - 4, y - 72, 8, 20); px(c, '#ff5a4a', x - 4, y - 49, 8, 7); }
@@ -859,13 +1020,17 @@ const gobelets: Fabrique = (rng, d, dur) => {
   return {
     mot: dit('Où est la gemme ?', 'Find the gem!'),
     fin: 'perdu',
+    vedette: () => col[bon],
+    sons: [[t0 * 0.8, 'cran'], ...echanges.map((_, k): [number, BruitJeu] => [t0 + k * pas1, 'gobelet'])],
+    echo: (v) => (v === 'gagne' ? [[60, 'tinte']] : []),
     geste(g, x, _y, t) {
       if (g !== 'bas' || t < fini) return;
       choisi = borne(Math.floor((x / L) * 3), 0, 2);
+      emet('choisit');
       return choisi === bon ? 'gagne' : 'perdu';
     },
     dessine(c, t, u, issue) {
-      poseDecor(c, 'cuisine', t);
+      poseDecor(c, 'cuisine', amb);
       const SOL = 192;
       // où en est chaque gobelet, suivi depuis sa place de départ
       const x = [...col];
@@ -882,7 +1047,7 @@ const gobelets: Fabrique = (rng, d, dur) => {
         [ou[a], ou[b]] = [gb, ga];
       }
       const leve = Math.round(46 * (1 - doux(t / (t0 * 0.9))));
-      const montre = issue ? Math.min(46, u / 4) : 0;
+      const montre = issue ? 46 * rebond(u / 210) : 0;
       const rang = [0, 1, 2].sort((a, b) => y[a] - y[b]);
       for (const g of rang) {
         const place = ou.indexOf(g);
@@ -905,6 +1070,8 @@ const vanne: Fabrique = (rng, _d, dur) => {
   return {
     mot: dit('Tournez !', 'Turn it!'),
     fin: 'perdu',
+    continu: () => ['vapeur', 1 - Math.min(1, Math.abs(somme) / (TOURS * 2 * Math.PI)) * 0.85],
+    echo: (v) => (v === 'gagne' ? [[0, 'serrure']] : [[0, 'pfff'], [90, 'pfff'], [180, 'pfff']]),
     geste(g, x, y) {
       if (g === 'haut') return void (avant = null);
       if (pres(x, y, 80, 55, 7)) return;
@@ -913,19 +1080,22 @@ const vanne: Fabrique = (rng, _d, dur) => {
         let e = a - avant;
         if (e > Math.PI) e -= 2 * Math.PI;
         if (e < -Math.PI) e += 2 * Math.PI;
+        const avantCran = Math.floor(Math.abs(somme) / 0.55);
         somme += e;
+        if (Math.floor(Math.abs(somme) / 0.55) > avantCran) emet('grince', 1 + Math.abs(somme) * 0.06);
       }
       avant = a;
       if (Math.abs(somme) >= TOURS * 2 * Math.PI) return 'gagne';
     },
-    dessine(c, t, u, issue) {
-      poseDecor(c, 'machine', t);
+    dessine(c, _t, u, issue) {
+      poseDecor(c, 'machine', amb);
       const p = Math.min(1, Math.abs(somme) / (TOURS * 2 * Math.PI));
       // la fuite faiblit à mesure qu'on ferme
-      for (let k = 0; k < 34 * (1 - p); k++) {
-        const v = (t / 420 + k * 0.137) % 1;
+      const jets = issue === 'perdu' ? 34 + u / 5 : 34 * (1 - p);
+      for (let k = 0; k < jets; k++) {
+        const v = (amb / 420 + k * 0.137) % 1;
         const s = 4 + v * 13;
-        px(c, `rgba(226,240,246,${0.6 * (1 - v)})`, 250 + v * 62 - s / 2, 186 - v * 120 + Math.sin(k * 2.4 + t / 90) * (6 + v * 16) - s / 2, s, s);
+        px(c, `rgba(226,240,246,${0.6 * (1 - v)})`, 250 + v * 62 - s / 2, 186 - v * 120 + Math.sin(k * 2.4 + amb / 90) * (6 + v * 16) - s / 2, s, s);
       }
       for (let j = -58; j <= 58; j++) { const l = Math.sqrt(58 * 58 - j * j); px(c, 'rgba(8,8,20,.4)', 164 - l, 115 + j, 2 * l); }
       const crans = Math.round(a0 + (somme / (2 * Math.PI)) * 24);
@@ -950,19 +1120,22 @@ const tente: Fabrique = (rng, _d, dur) => {
   return {
     mot: dit('Ouvrez !', 'Unzip it!'),
     fin: 'perdu',
+    renard: true,
     geste(g, a, b) {
       if (g === 'haut') return void (tenue = false);
       if (g === 'bas') tenue = pres(a, b, 80, y + 6, 24);
       if (!tenue) return;
+      const avant = y;
       y = borne(b, y, BAS); // on ne referme pas
+      if (y > avant) emet('glissiere', 0.8 + (y / BAS) * 0.6);
       if (y >= BAS) return 'gagne';
     },
-    dessine(c, t, u, issue) {
-      poseDecor(c, 'lac/soir', t);
-      renard(c, assis(issue === 'gagne' ? 'rit' : 'ouvert', t), x0, PIED);
+    dessine(c, _t, u, issue) {
+      poseDecor(c, 'lac/soir', amb);
+      renard(c, assis(issue === 'gagne' ? 'rit' : 'ouvert', amb), x0, PIED, issue === 'gagne' ? Math.abs(Math.sin(u / 95)) * 10 : 0);
       const s = O.tente();
       const yt = y * 2;
-      const large = issue === 'gagne' ? 1 + u / 160 : 1;
+      const large = issue === 'gagne' ? 1 + (u / 190) ** 2 * 2 : 1;
       for (let j = 0; j < HP; j += 2) {
         const ouvre = Math.round(Math.max(0, (yt - j) * 0.52 * large));
         const l = 160 - ouvre;
@@ -976,8 +1149,8 @@ const tente: Fabrique = (rng, _d, dur) => {
         px(c, dent ? '#fff3b4' : '#c47a1f', l - 3, j, 3, 2);
         px(c, dent ? '#c47a1f' : '#fff3b4', LP - l, j, 3, 2);
       }
-      pose(c, O.tirette(), 160, yt + 16);
-      if (!tenue && !issue) for (let k = 0; k < 3; k++) { const v = yt + 52 + k * 13 + ((t / 40) % 13); for (const m of [-1, 1]) for (let e = 0; e < 7; e++) px(c, '#fff8e0', 160 + m * e, v - e, 2, 2); }
+      pose(c, O.tirette(), 160 + (issue === 'perdu' ? secoue(u) : 0), yt + 16);
+      if (!tenue && !issue) for (let k = 0; k < 3; k++) { const v = yt + 52 + k * 13 + ((amb / 40) % 13); for (const m of [-1, 1]) for (let e = 0; e < 7; e++) px(c, '#fff8e0', 160 + m * e, v - e, 2, 2); }
     },
   };
 };
@@ -995,13 +1168,15 @@ const pile: Fabrique = (rng, d, dur) => {
   return {
     mot: dit('Empilez !', 'Stack it!'),
     fin: 'perdu',
+    echo: (v) => (lache < 0 ? [] : [[v === 'gagne' ? 95 : 190, v === 'gagne' ? 'caisse' : 'fracas']]),
     geste(g, _x, _y, t) {
       if (g !== 'bas') return;
       lache = ou(t);
+      emet('cran');
       return Math.abs(lache - cible) <= tol ? 'gagne' : 'perdu';
     },
     dessine(c, t, u, issue) {
-      poseDecor(c, 'desert/soir', t);
+      poseDecor(c, 'desert/soir', amb);
       const x = (lache < 0 ? ou(t) : lache) * 2;
       const s = O.caisse();
       // le rail
@@ -1016,17 +1191,23 @@ const pile: Fabrique = (rng, d, dur) => {
       const depuis = cable + 60;
       const pose1 = PIED - 18 - 84;
       const v = u < 0 ? 0 : (u / 15) ** 2 * 0.4;
-      if (issue === 'perdu') {
+      if (issue === 'perdu' && lache < 0) pose(c, s, x, depuis);
+      else if (issue === 'perdu') {
         const w = depuis + v * 1.1;
         c.save();
         c.translate(Math.round(x + Math.sign(x - cible * 2) * Math.min(26, u / 12)), Math.min(PIED - 14, Math.round(w)));
         if (w > pose1) c.rotate(Math.sign(x - cible * 2) * Math.min(1.57, (w - pose1) / 60));
         c.drawImage(s, -26, -23);
         c.restore();
+        poussiere(c, x + Math.sign(x - cible * 2) * 26, PIED, u - 190, 34);
       } else {
         const w = Math.min(pose1, depuis + v);
-        pose(c, s, x, w);
-        if (issue && w === pose1) gerbe(c, x, pose1, u - 120);
+        const tasse = u > 95 ? Math.sin(Math.min(1, (u - 95) / 130) * Math.PI) * 5 : 0;
+        c.drawImage(s, Math.round(x - 26 - tasse / 2), Math.round(w - 23 + tasse), Math.round(52 + tasse), Math.round(46 - tasse));
+        if (issue) {
+          poussiere(c, x, pose1 + 20, u - 95, 30);
+          gerbe(c, x, pose1, u - 95);
+        }
       }
     },
   };
@@ -1044,22 +1225,28 @@ const ombres: Fabrique = (rng) => {
   return {
     mot: dit('Son ombre !', 'Its shadow!'),
     fin: 'perdu',
+    vedette: () => 54 + bon * 106,
     geste(g, x, y) {
       if (g !== 'bas' || y < 52) return;
       choisi = borne(Math.floor((x / L) * 3), 0, 2);
+      emet('choisit');
       return choisi === bon ? 'gagne' : 'perdu';
     },
-    dessine(c, t, u) {
-      poseDecor(c, 'velours', t);
+    dessine(c, _t, u, issue) {
+      poseDecor(c, 'velours', amb);
       lueur(c, 160, 54, 58, '#fff3b4', 0.4);
       ombreSol(c, 160, 90, 30, 0.5);
-      pose(c, choix[bon][1](), 160, 54 + Math.sin(t / 200) * 2);
+      // réussi, l'objet rejoint son ombre
+      const v = issue === 'gagne' ? doux(u / 200) : 0;
       for (const [i, [nom, f]] of choix.entries()) {
         const x = 54 + i * 106;
         px(c, 'rgba(6,4,20,.5)', x - 40, 124, 92, 84);
         pose(c, O.carte(u >= 0 && i === bon ? 'bon' : i === choisi ? 'faux' : 'neutre'), x, 160);
-        pose(c, ombre(`ombre:${nom}`, f(), '#4a2420'), x, 160);
+        pose(c, ombre(`ombre:${nom}`, f(), '#4a2420'), x + (i === choisi && i !== bon ? secoue(u) : 0), 160);
       }
+      const xb = 54 + bon * 106;
+      pose(c, choix[bon][1](), 160 + (xb - 160) * v, 54 + 106 * v - Math.sin(v * Math.PI) * 20 + (v ? 0 : Math.sin(amb / 200) * 2));
+      gerbe(c, xb, 160, issue === 'gagne' ? u - 200 : -1);
     },
   };
 };
@@ -1074,16 +1261,21 @@ const TOUS: Fabrique[] = [
 export interface Manche {
   micro: Micro;
   d: number;
+  /** Une croche (ms) : la mesure de tout le reste */
+  croche: number;
+  palier: number;
   /** Le rythme vient de monter */
   vite: boolean;
 }
 
-/** Durées par palier : le temps se resserre deux fois. */
-const RYTHME = { normal: { n: [4, 3, 3], d: [3000, 2600, 2200] }, dur: { n: [5, 5, 5], d: [2700, 2200, 1800] } };
+/** Croches de lancement, de jeu et de verdict : tout tombe en mesure (`air.ts`). */
+export const [LANCEMENT_C, JEU_C, VERDICT_C] = [4, 16, 3];
+/** Un palier : combien de micro-jeux, et la durée d'une croche. Le temps se resserre deux fois. */
+const RYTHME = { normal: { n: [4, 3, 3], croche: [184, 162, 140] }, dur: { n: [5, 5, 5], croche: [166, 140, 116] } };
 
 export function genRafale(rng: RNG, difficile = false): Manche[] {
-  const { n, d } = RYTHME[difficile ? 'dur' : 'normal'];
-  const paliers = n.flatMap((k, p) => Array.from({ length: k }, (_, i) => ({ d: d[p], vite: p > 0 && i === 0 })));
+  const { n, croche } = RYTHME[difficile ? 'dur' : 'normal'];
+  const paliers = n.flatMap((k, p) => Array.from({ length: k }, (_, i) => ({ croche: croche[p], d: croche[p] * JEU_C, palier: p, vite: p > 0 && i === 0 })));
   const ordreTire = shuffle(rng, TOUS);
   return paliers.map((p, i) => ({ ...p, micro: ordreTire[i](rng, p.d, difficile) }));
 }
