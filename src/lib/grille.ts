@@ -1,270 +1,202 @@
 /**
- * La petite grille où se dessinent les compagnons du voyage (renard et
- * animaux du vestiaire) : des formes rastérisées sans lissage, puis cernées d'un
- * trait. Les têtes partagent ici leurs yeux et leur bouche, posés au même
- * endroit quel que soit le compagnon : une coiffe ou des lunettes
- * tombent donc juste sur tous.
+ * La petite grille où se dessinent les compagnons du voyage (le renard et les
+ * animaux du vestiaire) et ce qu'ils portent : des silhouettes rastérisées sans
+ * lissage. L'ombre du dessous, la lumière du dessus et le trait se déduisent de la
+ * silhouette et de sa matière ; tout le monde a donc la même main.
  */
 export const LARGEUR = 92;
 export const HAUTEUR = 84;
-/** Le dessin est coté sans cette marge, qui loge oreilles et coiffes quand il saute */
-const MARGE = 18;
+/** Le dessin est coté sans cette marge, qui loge oreilles et coiffes */
+export const MARGE = 18;
 export const SOL = 61;
 /** Ligne du sol et axe du corps dans la case */
 export const SEMELLE = SOL + MARGE;
 export const AXE = 44;
+/** Nombre de vues d'un tour complet, quand il court après sa queue */
+export const TOUPIE = 12;
+/** Nombre de temps du dérapage ; à `ARRET` il ne glisse plus, et l'élan le bascule */
+export const DERAPE = 40;
+export const ARRET = 22;
+/** Un aller-retour de la queue, et un tour de secousse quand il s'ébroue */
+export const BATTEMENT = 24;
+export const EBROUE = 8;
+/** Nombre de temps pour passer de l'arrêt, debout, à l'assise */
+export const ASSISE = 24;
+/** Nombre de temps d'une foulée */
+export const FOULEE = 12;
 
 export type Pt = [number, number];
 
 export type Pose =
-  /** `f` de 0 à 7 : huit temps de la course */
-  | { type: 'court'; f: number }
-  /** Au repos. `tete` : 0 baissée, 1 bien haute ; `queue` de 0 à 11 */
-  | { type: 'couche'; tete: number; regard: Regard; queue: number; souffle: number; oreille: boolean }
-  /** Étalé de tout son long, menton au sol ; `f` : 0 ou 1, un hoquet */
-  | { type: 'aplati'; f: number };
+  /** `f` de 0 à FOULEE - 1 : 0 en extension, la moitié ramassé ; `a` : l'allure, de 0
+   *  à l'arrêt debout à 1 au grand galop */
+  | { type: 'court'; f: number; a: number }
+  /** Au repos. `tete` : 0 posée sur les pattes, 1 couché tête haute, 2 assis bien
+   *  droit, et tout ce qu'il y a entre ; `queue` de 0 à BATTEMENT - 1 ; `souffle` de
+   *  0 à 1 */
+  | { type: 'pose'; tete: number; regard: Regard; queue: number; souffle: number; oreille: boolean }
+  /** Trop vite : il pile des quatre pattes, glisse, bascule en avant et retombe debout ;
+   *  `f` de 0 à DERAPE - 1 */
+  | { type: 'derape'; f: number }
+  /** Debout, il s'assied ; `f` de 0 à ASSISE - 1 */
+  | { type: 'assoit'; f: number; regard: Regard }
+  /** Ramassé sur ses pattes, prêt à tourner */
+  | { type: 'ramasse' }
+  /** Il court après sa queue ; `f` de 0 à TOUPIE - 1, 0 passant devant nous vers la droite */
+  | { type: 'toupie'; f: number }
+  /** Il s'ébroue, de la tête à la queue ; `f` de 0 à EBROUE - 1 */
+  | { type: 'ebroue'; f: number };
 
-export type Regard = 'ouvert' | 'ferme' | 'rit' | 'baille' | 'surpris' | 'pleure';
+export type Regard = 'ouvert' | 'las' | 'ferme' | 'rit' | 'clin' | 'baille' | 'serre' | 'pleure';
 
-export const TRAIT = '#2a1420';
+/** Une matière : teinte, ombre, lumière, et le trait qui la cerne */
+export type Matiere = { base: string; ombre: string; clair: string; trait: string };
+export const matiere = (base: string, ombre: string, clair: string, trait: string): Matiere => ({ base, ombre, clair, trait });
+export const NOIR = '#2a1420';
+export const ORFEVRE = matiere('#f6cb52', '#c08a2e', '#fff0a8', '#5a3414');
+export const OR = ORFEVRE.base;
+export const ROSE = '#ff9d86';
+
+const interieur = (x: number, y: number) => x >= 1 && x < LARGEUR - 1 && y >= 1 && y < HAUTEUR - 1;
+
+/** Courbe fermée passant par les points (Catmull-Rom) */
+export function courbe(pts: Pt[]): Pt[] {
+  const n = pts.length;
+  const s: Pt[] = [];
+  for (let i = 0; i < n; i++) {
+    const [a, b, c, d] = [pts[(i + n - 1) % n], pts[i], pts[(i + 1) % n], pts[(i + 2) % n]];
+    for (let k = 0; k < 6; k++) {
+      const u = k / 6;
+      const en = (j: 0 | 1) =>
+        0.5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u * u + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u ** 3);
+      s.push([en(0), en(1)]);
+    }
+  }
+  return s;
+}
+
+/** Une silhouette : les pixels qu'elle couvre, rien de plus. */
+export class Forme {
+  readonly m = new Uint8Array(LARGEUR * HAUTEUR);
+  /** Boîte englobante : on ne parcourt jamais la case entière */
+  private x0 = LARGEUR;
+  private x1 = 0;
+  private y0 = HAUTEUR;
+  private y1 = 0;
+
+  a(x: number, y: number): boolean {
+    return x >= 0 && x < LARGEUR && y >= 0 && y < HAUTEUR && this.m[y * LARGEUR + x] === 1;
+  }
+  private met(x: number, y: number) {
+    if (!interieur(x, y)) return;
+    this.m[y * LARGEUR + x] = 1;
+    if (x < this.x0) this.x0 = x;
+    if (x > this.x1) this.x1 = x;
+    if (y < this.y0) this.y0 = y;
+    if (y > this.y1) this.y1 = y;
+  }
+  /** Passe sur chaque pixel couvert, ou sur chaque pixel qui en borde un */
+  chaque(f: (x: number, y: number, i: number) => void) {
+    for (let y = this.y0; y <= this.y1; y++) for (let x = this.x0; x <= this.x1; x++) if (this.m[y * LARGEUR + x]) f(x, y, y * LARGEUR + x);
+  }
+  bord(f: (i: number) => void) {
+    const { m } = this;
+    // une silhouette laisse toujours un pixel libre au bord de la case
+    for (let y = this.y0 - 1; y <= this.y1 + 1; y++)
+      for (let x = this.x0 - 1; x <= this.x1 + 1; x++) {
+        const i = y * LARGEUR + x;
+        if (!m[i] && ((x > 0 && m[i - 1]) || (x < LARGEUR - 1 && m[i + 1]) || m[i - LARGEUR] || m[i + LARGEUR])) f(i);
+      }
+  }
+  ellipse(cx: number, cy: number, rx: number, ry: number): this {
+    cy += MARGE;
+    for (let y = Math.floor(cy - ry); y <= cy + ry; y++)
+      for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 0.95) this.met(x, y);
+    return this;
+  }
+  /** Polygone plein, angles vifs */
+  poly(pts: Pt[]): this {
+    const ys = pts.map((q) => q[1] + MARGE);
+    for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) {
+      const v = y + 0.01;
+      const xs: number[] = [];
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++)
+        if (ys[i] > v !== ys[j] > v) xs.push(((pts[j][0] - pts[i][0]) * (v - ys[i])) / (ys[j] - ys[i]) + pts[i][0]);
+      xs.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.ceil(xs[k]); x <= xs[k + 1]; x++) this.met(x, y);
+    }
+    return this;
+  }
+  /** Le même, arrondi */
+  galbe(pts: Pt[]): this {
+    return this.poly(courbe(pts));
+  }
+  /** Fuseau d'un point à l'autre, de rayon `r0` puis `r1` */
+  fuseau([x0, y0]: Pt, [x1, y1]: Pt, r0: number, r1: number): this {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.5) || 1;
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, r = r0 + (r1 - r0) * u;
+      this.ellipse(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, r, r);
+    }
+    return this;
+  }
+  /** Ne garde que ce que l'autre couvre aussi */
+  dans(autre: Forme): this {
+    this.chaque((_x, _y, i) => (this.m[i] = autre.m[i]));
+    return this;
+  }
+  joint(autre: Forme): this {
+    autre.chaque((x, y) => this.met(x, y));
+    return this;
+  }
+  /** Les pixels de celle-ci qui répondent au critère */
+  part(garde: (x: number, y: number, i: number) => boolean): Forme {
+    const f = new Forme();
+    this.chaque((x, y, i) => {
+      if (garde(x, y, i)) f.met(x, y);
+    });
+    return f;
+  }
+}
 
 export class Grille {
   readonly t: (string | null)[] = Array(LARGEUR * HAUTEUR).fill(null);
-  /** Décalage vertical courant (le corps monte et descend en marchant) */
-  dy = 0;
 
   p(x: number, y: number, teinte: string) {
     x = Math.round(x);
-    y = Math.round(y + this.dy) + MARGE;
-    if (x >= 1 && x < LARGEUR - 1 && y >= 1 && y < HAUTEUR - 1) this.t[y * LARGEUR + x] = teinte;
+    y = Math.round(y) + MARGE;
+    if (interieur(x, y)) this.t[y * LARGEUR + x] = teinte;
   }
-  r(x: number, y: number, l: number, h: number, teinte: string) {
-    for (let j = 0; j < h; j++) for (let i = 0; i < l; i++) this.p(x + i, y + j, teinte);
-  }
-  /** Ellipse */
-  e(cx: number, cy: number, rx: number, ry: number, teinte: string) {
-    for (let y = Math.floor(cy - ry); y <= cy + ry; y++)
-      for (let x = Math.floor(cx - rx); x <= cx + rx; x++)
-        if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) this.p(x, y, teinte);
-  }
-  /** Polygone plein */
-  g(pts: Pt[], teinte: string) {
-    const ys = pts.map((q) => q[1]);
-    const xs = pts.map((q) => q[0]);
-    for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++)
-      for (let x = Math.floor(Math.min(...xs)); x <= Math.max(...xs); x++) {
-        let dedans = false;
-        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-          const [xi, yi] = pts[i];
-          const [xj, yj] = pts[j];
-          if (yi > y + 0.01 !== yj > y + 0.01 && x < ((xj - xi) * (y + 0.01 - yi)) / (yj - yi) + xi) dedans = !dedans;
-        }
-        if (dedans) this.p(x, y, teinte);
-      }
-  }
-  /** Trait d'épaisseur `ep` */
-  l(x0: number, y0: number, x1: number, y1: number, ep: number, teinte: string) {
-    const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))) || 1;
-    for (let i = 0; i <= n; i++) {
-      const x = x0 + ((x1 - x0) * i) / n;
-      const y = y0 + ((y1 - y0) * i) / n;
-      this.r(x - (ep - 1) / 2, y - (ep - 1) / 2, ep, ep, teinte);
-    }
-  }
-  /** Cerne tout ce qui est dessiné jusqu'ici ; appelé entre deux plans, il détache
-   *  la tête du corps. */
-  cerne() {
-    const plein = this.t.map((v) => v !== null);
-    for (let y = 0; y < HAUTEUR; y++)
-      for (let x = 0; x < LARGEUR; x++) {
-        const i = y * LARGEUR + x;
-        if (plein[i]) continue;
-        if ((x > 0 && plein[i - 1]) || (x < LARGEUR - 1 && plein[i + 1]) || (y > 0 && plein[i - LARGEUR]) || (y < HAUTEUR - 1 && plein[i + LARGEUR]))
-          this.t[i] = TRAIT;
-      }
-  }
-  /** Pose un autre plan, déjà cerné, par-dessus */
-  pose(autre: Grille) {
-    autre.t.forEach((v, i) => {
-      if (v) this.t[i] = v;
+  /** Peint une silhouette en volume : claire en haut, ombrée dessous sur `creux` pixels. */
+  volume(f: Forme, { base, ombre, clair }: Matiere, creux = 2) {
+    f.chaque((x, y, i) => {
+      const dessous = !f.a(x, y + creux) || !f.a(x - 1, y + creux);
+      const dessus = !f.a(x, y - 1) || !f.a(x - 1, y - 2);
+      this.t[i] = dessous ? ombre : dessus ? clair : base;
     });
   }
-}
-
-/** Rien ne passe sous le sol. */
-export function sousSol(g: Grille) {
-  for (let y = SEMELLE + 1; y < HAUTEUR; y++) for (let x = 0; x < LARGEUR; x++) g.t[y * LARGEUR + x] = null;
-}
-
-/** La forme de l'œil fait le caractère : une par compagnon. */
-export type Oeil = 'vif' | 'fendu' | 'bille' | 'percant' | 'ruse' | 'reptile' | 'reveur' | 'glacial' | 'bouton' | 'masque' | 'felin';
-export interface Yeux {
-  forme: Oeil;
-  /** Iris : ombre, lumière */
-  iris: [string, string];
-  /** Fard, sourcil ou paupière, selon la forme */
-  fard?: string;
-}
-
-/** Œil grand ouvert ; `ext` : -1 si le coin externe est à gauche, 1 s'il est à droite */
-function ouvert(t: Grille, x: number, y: number, l: number, ext: -1 | 1, { forme, iris, fard = TRAIT }: Yeux) {
-  const coin = ext < 0 ? x : x + l - 1;
-  switch (forme) {
-    case 'vif':
-      t.r(x, y, l + 1, 1, TRAIT);
-      t.p(x - 1, y + 1, TRAIT);
-      t.r(x, y + 1, l, 6, iris[0]);
-      t.r(x, y + 4, l, 3, iris[1]);
-      t.r(x + (l > 3 ? 1 : 0), y + 2, Math.max(2, l - 2), 3, TRAIT);
-      t.r(x, y + 1, 2, 2, '#ffffff');
-      t.p(x + l - 1, y + 5, '#fff0b0');
-      return;
-    case 'fendu':
-      // amande étirée, pupille en fente
-      t.r(x, y + 1, l, 1, TRAIT);
-      t.p(coin + ext, y + 1, TRAIT);
-      t.p(coin + ext * 2, y, TRAIT);
-      t.r(x, y + 2, l, 3, iris[1]);
-      t.r(x + (ext < 0 ? 1 : 0), y + 5, l - 1, 1, iris[0]);
-      t.p(coin + ext, y + 2, TRAIT);
-      t.r(x + Math.floor(l / 2), y + 2, 1, 4, '#10141a');
-      t.p(x + Math.floor(l / 2) - 1, y + 2, '#ffffff');
-      return;
-    case 'bille':
-      // rond et tout noir, deux éclats
-      t.e(x + l / 2 - 0.5, y + 4, l / 2 + 0.3, 2.8, iris[0]);
-      t.r(x + 1, y + 6, Math.max(1, l - 2), 1, iris[1]);
-      t.r(x, y + 2, 2, 2, '#ffffff');
-      t.p(x + l - 1, y + 5, '#ffffff');
-      return;
-    case 'percant':
-      // sourcil froncé, regard étroit, petite pupille
-      t.l(coin + ext, y, ext < 0 ? x + l : x - 1, y + 2, 2, fard);
-      t.r(x, y + 3, l, 2, '#f4fbff');
-      t.r(ext < 0 ? x + l - 2 : x, y + 3, 2, 2, iris[1]);
-      t.p(ext < 0 ? x + l - 1 : x, y + 4, '#10141a');
-      t.r(x, y + 5, l - 1, 1, iris[0]);
-      return;
-    case 'ruse':
-      // mi-clos, souligné de fard jusqu'à la tempe
-      t.r(x, y + 2, l, 1, TRAIT);
-      t.p(coin + ext, y + 1, TRAIT);
-      t.l(coin + ext, y + 2, coin + ext * 3, y, 1, fard);
-      t.r(x, y + 3, l, 2, iris[1]);
-      t.r(x + 1, y + 3, 1, 2, iris[0]);
-      t.p(coin, y + 5, fard);
-      t.p(coin + ext, y + 4, fard);
-      return;
-    case 'reptile':
-      // arcade osseuse, iris rond, fente
-      t.e(x + l / 2 - 0.5, y + 3.5, l / 2 + 0.9, 3.4, '#10141a');
-      t.e(x + l / 2 - 0.5, y + 3.5, l / 2 + 0.1, 2.6, iris[1]);
-      t.r(x, y + 5, l, 1, iris[0]);
-      t.r(x + Math.floor(l / 2), y + 1, 1, 5, '#10141a');
-      t.l(coin + ext * 2, y - 1, ext < 0 ? x + l : x - 1, y + 1, 2, fard);
-      return;
-    case 'reveur':
-      // grand, paupière lourde, cils et dégradé
-      t.r(x, y, l, 2, TRAIT);
-      t.p(coin + ext, y + 1, TRAIT);
-      t.p(coin + ext * 2, y, TRAIT);
-      t.p(coin + ext, y + 2, TRAIT);
-      t.r(x, y + 2, l, 2, iris[0]);
-      t.r(x, y + 4, l, 2, iris[1]);
-      t.r(x + 1, y + 6, Math.max(1, l - 2), 1, fard);
-      t.r(x + 1, y + 3, Math.max(1, l - 2), 2, '#141024');
-      t.p(x, y + 2, '#ffffff');
-      t.p(x + l - 1, y + 5, '#ffffff');
-      return;
-    case 'bouton':
-      // deux petits points placides sous un gros sourcil
-      t.r(x + (ext < 0 ? 1 : 0), y + 3, 2, 3, iris[0]);
-      t.p(x + (ext < 0 ? 1 : 0), y + 3, '#ffffff');
-      t.r(x, y - 1, l, 2, fard);
-      return;
-    case 'masque':
-      // un loup de voleur, et l'œil qui brille dedans
-      t.r(x - 1, y + 1, l + 1, 5, TRAIT);
-      t.r(x, y + 2, l - 1, 3, iris[1]);
-      t.r(x + (ext < 0 ? 1 : 0), y + 2, 2, 3, '#10141a');
-      t.p(x, y + 2, '#ffffff');
-      return;
-    case 'felin':
-      // triangle d'or cerné de noir, larmier vers le nez
-      t.l(coin + ext * 2, y, ext < 0 ? x + l : x - 1, y + 2, 2, TRAIT);
-      t.r(x, y + 3, l, 2, iris[1]);
-      t.r(x + 1, y + 5, l - 1, 1, iris[0]);
-      t.r(x + Math.floor(l / 2), y + 3, 1, 2, '#10141a');
-      t.l(ext < 0 ? x + l : x - 1, y + 4, ext < 0 ? x + l : x - 1, y + 6, 1, TRAIT);
-      return;
-    case 'glacial':
-      // fente cernée d'ombre, sans blanc ni reflet : il luit
-      t.l(coin + ext, y + 1, ext < 0 ? x + l : x - 1, y + 2, 1, TRAIT);
-      t.r(x, y + 3, l, 2, iris[1]);
-      t.r(ext < 0 ? x + l - 2 : x + 1, y + 3, 1, 2, '#fff0e0');
-      t.r(x, y + 5, l, 1, fard);
-      t.p(coin + ext, y + 4, fard);
+  aplat(f: Forme, teinte: string) {
+    f.chaque((_x, _y, i) => (this.t[i] = teinte));
   }
-}
-
-/** Les deux yeux d'une tête centrée en (cx, cy), au même endroit pour tous. */
-export function yeux(t: Grille, cx: number, cy: number, regard: Regard, o: Yeux) {
-  oeil(t, cx - 3, cy - 4, 4, -1, regard, o);
-  oeil(t, cx + 8, cy - 4, 3, 1, regard, o);
-}
-
-export function oeil(t: Grille, x: number, y: number, l: number, ext: -1 | 1, regard: Regard, o: Yeux) {
-  const doux = o.forme === 'fendu' || o.forme === 'ruse' || o.forme === 'reveur';
-  if (regard === 'ferme' || regard === 'baille') {
-    if (doux) {
-      // paupière en croissant, cil au coin
-      t.p(x - 1, y + 3, TRAIT);
-      t.p(x, y + 4, TRAIT);
-      t.r(x + 1, y + 5, l - 1, 1, TRAIT);
-      t.p(x + l, y + 4, TRAIT);
-      t.p(ext < 0 ? x - 2 : x + l + 1, y + 3, o.fard ?? TRAIT);
-    } else if (o.forme === 'bille') t.r(x, y + 5, l, 1, TRAIT);
-    else {
-      t.r(x, y + 5, l + 1, 1, TRAIT);
-      t.p(x - 1, y + 4, TRAIT);
-      if (o.forme !== 'vif') t.r(x, y + 4, l, 1, o.fard ?? TRAIT);
-    }
-  } else if (regard === 'rit') {
-    t.p(x - 1, y + 5, TRAIT);
-    t.p(x, y + 4, TRAIT);
-    t.r(x + 1, y + 3, l - 1, 1, TRAIT);
-    t.p(x + l, y + 4, TRAIT);
-    t.p(x + l + 1, y + 5, TRAIT);
-    if (o.fard && doux) t.p(ext < 0 ? x - 2 : x + l + 2, y + 4, o.fard);
-  } else if (regard === 'pleure') {
-    // paupières serrées et larme qui file sur la joue
-    t.p(x - 1, y + 3, TRAIT);
-    t.r(x, y + 4, l, 1, TRAIT);
-    t.p(x + l, y + 3, TRAIT);
-    t.r(x + 1, y + 5, 2, 5, '#9fe4f4');
-    t.p(x + 1, y + 5, '#ffffff');
-  } else if (regard === 'surpris') {
-    // deux billes blanches, pupille en tête d'épingle
-    t.e(x + l / 2 - 0.5, y + 3, l / 2 + 1.5, 4.5, TRAIT);
-    t.e(x + l / 2 - 0.5, y + 3, l / 2 + 0.5, 3.5, '#ffffff');
-    t.r(x + l / 2 - 0.5, y + 3, 1, 2, o.forme === 'vif' ? TRAIT : o.iris[0]);
-  } else ouvert(t, x, y, l, ext, o);
-}
-
-/** La bouche ; `dx` la recule sur les museaux courts et les visages. */
-export function bouche(t: Grille, cx: number, cy: number, regard: Regard, dx = 0) {
-  cx += dx;
-  if (regard === 'rit') {
-    t.g([[cx + 8, cy + 7], [cx + 15, cy + 6], [cx + 12, cy + 10.5]], '#c8453f');
-    t.r(cx + 8, cy + 7, 7, 1, TRAIT);
-  } else if (regard === 'baille') {
-    t.g([[cx + 5, cy + 7], [cx + 16, cy + 5], [cx + 15, cy + 13], [cx + 9, cy + 15]], TRAIT);
-    t.g([[cx + 6, cy + 8], [cx + 15, cy + 6.4], [cx + 14, cy + 12], [cx + 9.6, cy + 14]], '#a8323a');
-    t.e(cx + 11, cy + 12, 2.6, 1.6, '#ff9d80');
-    t.p(cx + 14, cy + 7, '#ffffff');
-    t.p(cx + 7, cy + 8, '#ffffff');
-  } else if (regard === 'surpris') {
-    t.r(cx + 10, cy + 7, 4, 4, TRAIT);
-    t.r(cx + 11, cy + 8, 2, 2, '#c8453f');
-  } else t.l(cx + 10, cy + 8, cx + 15, cy + 6.5, 1, TRAIT);
+  /** Cerne une silhouette, y compris par-dessus les plans déjà posés : c'est ce qui
+   *  détache la tête du corps. */
+  cerne(f: Forme, trait: string) {
+    f.bord((i) => (this.t[i] = trait));
+  }
+  objet(f: Forme, m: Matiere, creux = 2) {
+    this.volume(f, m, creux);
+    this.cerne(f, m.trait);
+  }
+  /** Calque un autre dessin par-dessus, au besoin retourné */
+  pose(autre: Grille, miroir: boolean) {
+    autre.t.forEach((v, i) => {
+      if (v) this.t[miroir ? i - (i % LARGEUR) + LARGEUR - 1 - (i % LARGEUR) : i] = v;
+    });
+  }
+  /** Motif au pixel ; les lettres absentes de la légende restent transparentes */
+  motif(x: number, y: number, lignes: string[], teintes: Record<string, string>) {
+    lignes.forEach((l, j) => {
+      for (let i = 0; i < l.length; i++) if (teintes[l[i]]) this.p(x + i, y + j, teintes[l[i]]);
+    });
+  }
 }

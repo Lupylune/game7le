@@ -345,18 +345,21 @@ a fox runs there during the transition that precedes it (and sleeps by the fire 
   draw a sun, moon or stars in a place: `peintPlans()` does. A change of hour waits for the end of a run
   between places.
 - **The companion** (« le renard » in code, whoever it is) is a `Look`: companion, hat, outfit, effect
-  (`compagnon.ts`: `planche(pose, look)`, cached for the last few looks). Shapes are rasterized without
-  anti-aliasing on a `Grille` (`grille.ts`), then outlined. `renard.ts` draws the four-legged ones from
-  one rig and an `Espece` (coat, ears, tail, muzzle, `robe` for stripes, rosettes or spots). Animals only. Each has its own eye shape (`Yeux.forme` in `grille.ts`): two
-  companions never share one. All share the eye and mouth positions and the three poses (run, rest, flat on the ground), which
-  is why `accessoires.ts` can fit any hat (relative to the skull) or outfit (relative to the neck) on
-  anyone. Effects are drawn live around the sprite. All designs are original. The timelines
-  (`repose`, `gagne`, `perd`, `dort`) live in `voyage.ts`, and a win or a loss must fit in the
-  `trajet.delai` that `RunPage` leaves before the fox runs off.
+  (`compagnon.ts`: `planche(pose, look)`, cached for the last few looks). Everything is made of `Forme`
+  silhouettes on a `Grille` (`grille.ts`), rasterized without anti-aliasing; a `Matiere` gives light, shade and a
+  tinted outline. `especes.ts` lists the eleven animals (coat, ears, tail, muzzle, `robe`, eye shape: two
+  companions never share one). Every posture except `toupie` (chasing its tail) is a `Squelette`, plain numbers
+  drawn by the single `peint()` in `renard.ts`: never draw a posture separately, and any new species or outfit gets
+  every animation for free. `tete.ts` holds heads and expressions, `accessoires.ts` hats (relative to the
+  skull), outfits (relative to the `Squelette`) and live effects. All designs are original. When the action
+  changes, `enchaine` keeps the gap between the posture on screen and the new one and lets it decay over
+  `FONDU_MS`, so nothing jumps; each runner of a room has its own `Allant` for that. The timelines (`repose`, `gagne`,
+  `perd`, `dort`, `arrive`, `derape`) live in `voyage.ts`, and a win or a loss must fit in the `trajet.delai` that
+  `RunPage` leaves before the fox runs off.
 - `voyage.ts` — pages declare a `Cadre` (place, fox, veil, optional `trajet`) with `poseCadre()`;
   `null` hands back to the page default. `Metteur` draws it, each plane scrolling at its own speed.
   The next place is painted during the verdict pause so nothing hitches mid-scroll.
-- `Scene.tsx` — 60 fps while the fox runs or reacts to a loss (8 s), 8 fps otherwise **including during an épreuve** (idle fox,
+- `Scene.tsx` — 60 fps while the fox runs or reacts to a win (4 s) or a loss (8 s), 8 fps otherwise **including during an épreuve** (idle fox,
   `Lieu.vivant` and `Lieu.air`; keep `vivant` cheap, it runs next to a timed game), static under
   `prefers-reduced-motion`.
 

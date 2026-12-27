@@ -2,9 +2,9 @@
  * Le compagnon du voyage, habillé : la porte d'entrée unique vers les dessins des
  * animaux (`renard.ts`) et de leurs accessoires.
  */
-import { CHAPEAUX, coiffe, COMPAGNONS, dessineEffet, EFFETS, LOOK_DEFAUT, TENUES, tenueDerriere, tenueDevant, type Look } from './accessoires';
+import { CHAPEAUX, coiffe, COMPAGNONS, EFFETS, LOOK_DEFAUT, TENUES, vignetteEffet, type Look } from './accessoires';
 import { Grille, HAUTEUR, LARGEUR, type Pose } from './grille';
-import { ESPECES, quadrupede } from './renard';
+import { ESPECES, mannequin, peint, regardDe, squelette, toupie, type Squelette } from './renard';
 
 export { LOOK_DEFAUT, type Look } from './accessoires';
 
@@ -23,14 +23,15 @@ export function lisLook(jeton: string | null | undefined): Look {
 }
 
 function dessine(p: Pose, l: Look): Grille {
-  return quadrupede(ESPECES[l.compagnon as keyof typeof ESPECES], p, l);
+  const e = ESPECES[l.compagnon], q = squelette(p);
+  // la toupie, vue de tous côtés, est la seule pose sans squelette
+  return q ? peint(q, regardDe(p), e, l) : toupie((p as { f: number }).f, e, l);
 }
 
 /** Où flottent ses ronflements : écart à l'axe et hauteur au-dessus du sol */
 export const MUSEAU = [24, 32] as const;
 
-function enToile(g: Grille): HTMLCanvasElement {
-  const t = document.createElement('canvas');
+function enToile(g: Grille, t = document.createElement('canvas')): HTMLCanvasElement {
   t.width = LARGEUR;
   t.height = HAUTEUR;
   const c = t.getContext('2d')!;
@@ -42,9 +43,17 @@ function enToile(g: Grille): HTMLCanvasElement {
   return t;
 }
 
+let brouillon: HTMLCanvasElement | null = null;
+/** Une posture de passage, entre deux poses : redessinée à chaque image, jamais gardée. */
+export function passage(q: Squelette, p: Pose, l: Look): HTMLCanvasElement {
+  brouillon ??= document.createElement('canvas');
+  return enToile(peint(q, regardDe(p), ESPECES[l.compagnon], l), brouillon);
+}
+
 /** Les poses déjà dessinées, par tenue : on ne garde que les dernières essayées */
 const garde = new Map<string, Map<string, HTMLCanvasElement>>();
 const TENUES_GARDEES = 10; // un salon plein en montre huit
+const POSES_GARDEES = 260;
 
 /** Planche d'une pose, dessinée à la première demande. */
 export function planche(pose: Pose, look: Look): HTMLCanvasElement {
@@ -59,6 +68,8 @@ export function planche(pose: Pose, look: Look): HTMLCanvasElement {
   let t = poses.get(cle);
   if (!t) {
     t = enToile(dessine(pose, look));
+    // l'attente invente sans cesse de nouvelles poses : les plus anciennes cèdent la place
+    if (poses.size > POSES_GARDEES) poses.delete(poses.keys().next().value!);
     poses.set(cle, t);
   }
   return t;
@@ -76,17 +87,12 @@ export function vignette(ou: Emplacement, id: string): HTMLCanvasElement {
     plein.width = LARGEUR;
     plein.height = HAUTEUR;
     const c = plein.getContext('2d')!;
-    const e = id as Look['effet'];
-    for (const plan of ['fond', 'devant'] as const) dessineEffet(c, e, 46, 74, 1.42, false, plan);
+    vignetteEffet(c, id as Look['effet']);
   } else {
-    const g = new Grille();
-    if (ou === 'compagnon')
-      g.pose(dessine({ type: 'couche', tete: 1, regard: 'ouvert', queue: 3, souffle: 0, oreille: false }, { ...LOOK_DEFAUT, compagnon: id as Look['compagnon'], tenue: 'aucune' }));
+    let g = new Grille();
+    if (ou === 'compagnon') g = dessine({ type: 'pose', tete: 2, regard: 'ouvert', queue: 6, souffle: 0, oreille: false }, { ...LOOK_DEFAUT, compagnon: id as Look['compagnon'], tenue: 'aucune' });
     else if (ou === 'chapeau') coiffe(g, id as Look['chapeau'], 44, 30, 0);
-    else {
-      tenueDerriere(g, id as Look['tenue'], 44, 30, 0);
-      tenueDevant(g, id as Look['tenue'], 44, 30, 0, false);
-    }
+    else g = mannequin(id as Look['tenue']);
     plein = enToile(g);
   }
   // rogne aux pixels peints
@@ -98,8 +104,7 @@ export function vignette(ou: Emplacement, id: string): HTMLCanvasElement {
       [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
     }
   // un compagnon se reconnaît à sa tête : le buste suffit, et il tient en plus grand
-  if (ou === 'effet' && x1 >= 0) [x0, y0, x1, y1] = [24, 34, 67, 75];
-  if (ou === 'compagnon') [x0, y1] = [Math.max(x0, x1 - 47), Math.min(y1, y0 + 47)];
+  if (ou === 'compagnon') [x0, y1] = [Math.max(x0, x1 - 43), Math.min(y1, y0 + 43)];
   const t = document.createElement('canvas');
   t.width = Math.max(1, x1 - x0 + 1);
   t.height = Math.max(1, y1 - y0 + 1);

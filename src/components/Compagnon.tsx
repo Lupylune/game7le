@@ -1,39 +1,66 @@
 import { useEffect, useRef } from 'react';
 import { dessineEffet } from '../lib/accessoires';
-import { planche, vignette, type Emplacement, type Look } from '../lib/compagnon';
-import { AXE, HAUTEUR, LARGEUR, SEMELLE, type Pose } from '../lib/grille';
+import { passage, planche, vignette, type Emplacement, type Look } from '../lib/compagnon';
+import { ASSISE, AXE, BATTEMENT, FOULEE, HAUTEUR, LARGEUR, SEMELLE, TOUPIE, type Pose } from '../lib/grille';
+import { combine, squelette, type Squelette } from '../lib/renard';
 
 export type Allure = 'repos' | 'course' | 'victoire' | 'defaite';
 
-function poseDe(a: Allure, s: number): Pose {
-  if (a === 'course') return { type: 'court', f: Math.floor(s * 14) % 8 };
-  if (a === 'defaite') return { type: 'aplati', f: Math.floor(s * 3) % 2 };
-  const i = Math.floor(s * 8);
-  const clin = i % 40 === 0;
-  return {
-    type: 'couche', tete: 1, regard: a === 'victoire' ? 'rit' : clin ? 'ferme' : 'ouvert',
-    queue: Math.floor(i / 2) % 12, souffle: (i >> 3) % 2, oreille: i % 47 < 2,
-  };
+/** Ce qu'il fait au temps `s` ; `u` : depuis qu'il a pris cette allure */
+function poseDe(a: Allure, s: number, u: number): Pose {
+  if (a === 'course') return { type: 'court', f: Math.floor(s / 0.042) % FOULEE, a: 1 };
+  const i = Math.floor(s * 8), respire = (periode: number) => Math.round((1 - Math.cos((s / periode) * Math.PI * 2)) * 2) / 4;
+  const queue = (parSeconde: number) => Math.floor(s * parSeconde * BATTEMENT) % BATTEMENT;
+  if (a === 'defaite') return { type: 'pose', tete: Math.max(0, Math.round((1 - u / 0.5) * 32) / 16), regard: 'pleure', queue: 6, souffle: u > 0.6 ? respire(1.1) : 0, oreille: false };
+  if (a === 'victoire') {
+    // deux tours après sa queue, puis il savoure ; et il recommence
+    const v = u % 5.2;
+    if (v < 0.13 || (v >= 0.98 && v < 1.04)) return { type: 'ramasse' };
+    if (v < 0.98) return { type: 'toupie', f: (2 + Math.floor(((v - 0.13) / 0.425) * TOUPIE)) % TOUPIE };
+    if (v < 1.48) return { type: 'assoit', f: Math.min(ASSISE - 1, Math.floor((0.25 + (0.75 * (v - 1.04)) / 0.44) * ASSISE)), regard: 'rit' };
+    const clin = v > 2.4 && v < 2.7;
+    return { type: 'pose', tete: 2, regard: clin ? 'clin' : 'rit', queue: queue(1.5), souffle: respire(0.9), oreille: clin };
+  }
+  return { type: 'pose', tete: 2, regard: i % 29 === 7 || i % 67 === 3 ? 'ferme' : 'ouvert', queue: queue(0.33), souffle: respire(2.8), oreille: i % 47 < 2 };
 }
+
+const FONDU_S = 0.17;
 
 /** Le compagnon habillé, animé sur place ; `zoom` : pixels d'écran par pixel dessiné. */
 export function Portrait({ look, allure = 'repos', zoom = 2 }: { look: Look; allure?: Allure; zoom?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const montre = useRef<Squelette | null>(null);
+  const depuis = useRef({ allure, s: 0 });
   useEffect(() => {
     const c = ref.current!.getContext('2d')!;
     const calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let ecart: Squelette | null = null, change = 0, action = montre.current ? '' : '-';
     const dessine = (s: number) => {
       const court = allure === 'course';
+      if (depuis.current.allure !== allure || !depuis.current.s) depuis.current = { allure, s };
+      const pose = poseDe(allure, s, s - depuis.current.s), q = squelette(pose);
+      // d'une allure à l'autre, comme dans le décor : l'écart fond, rien ne saute
+      if (q && montre.current && action !== pose.type && action !== '-') {
+        ecart = combine(montre.current, q, (a, b) => a - b);
+        change = s;
+      }
+      action = pose.type;
+      const u = (s - change) / FONDU_S, reste = 1 - u * u * u * (10 - 15 * u + 6 * u * u);
+      const vu = q && ecart && u < 1 && !calme ? combine(q, ecart, (a, b) => a + b * reste) : null;
+      montre.current = vu ?? q;
       c.clearRect(0, 0, LARGEUR, HAUTEUR);
       dessineEffet(c, look.effet, AXE, SEMELLE, s, court, 'fond');
       c.fillStyle = '#0a0a1455';
       c.fillRect(AXE - 24, SEMELLE, 46, 2);
-      c.drawImage(planche(poseDe(allure, s), look), 0, 0);
+      c.drawImage(vu ? passage(vu, pose, look) : planche(pose, look), 0, 0);
       dessineEffet(c, look.effet, AXE, SEMELLE, s, court, 'devant');
     };
-    dessine(1.42);
-    if (calme) return;
-    const id = window.setInterval(() => dessine(performance.now() / 1000), 1000 / 14);
+    if (calme) {
+      depuis.current = { allure, s: 1 };
+      return dessine(allure === 'victoire' ? 3 : 2.4);
+    }
+    dessine(performance.now() / 1000);
+    const id = window.setInterval(() => dessine(performance.now() / 1000), 1000 / 30);
     return () => clearInterval(id);
   }, [look, allure]);
   return <canvas ref={ref} width={LARGEUR} height={HAUTEUR} className="pixels" style={{ width: LARGEUR * zoom, height: HAUTEUR * zoom }} aria-hidden />;
