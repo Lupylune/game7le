@@ -229,6 +229,11 @@ html {
 .scene canvas {
   max-width: none;
   image-rendering: pixelated;
+  opacity: 0;
+  transition: opacity 0.35s var(--ease-fluide);
+}
+.scene canvas.peinte {
+  opacity: 1;
 }
 .scene-voile {
   position: absolute;

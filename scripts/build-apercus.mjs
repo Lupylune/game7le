@@ -434,6 +434,7 @@ const JEUX = {
   rafale: {
     cadre: '.raf-scene',
     fixe: 0.42,
+    leger: true,
     // les plus parlants d'abord : la graine dont les premiers gestes sont variés
     graine: () => {
       const gen = (n) => () => S.genRafale(S.seededRng(`entrainement:rafale:${n}`));
@@ -721,8 +722,11 @@ async function filmeMaquette() {
   return { images, reussi: 'maquette' };
 }
 
-/** `net` : sans perte, pour des aplats où la compression laisserait des traînées. */
-function monte(id, images, part = 0.6, net = false) {
+/**
+ * `net` : sans perte, pour des aplats où la compression laisserait des traînées. `leger` : à la taille
+ * d'affichage, quand toute l'image change sans arrêt (Rafale pèserait 8 Mo).
+ */
+function monte(id, images, part = 0.6, net = false, leger = false) {
   const dossier = join(tmp, id);
   mkdirSync(dossier);
   // les images identiques se fondent en une seule, plus longue
@@ -737,8 +741,8 @@ function monte(id, images, part = 0.6, net = false) {
   writeFileSync(join(dossier, 'liste.txt'), `${liste.join('\n')}\nfile '${fin}'\n`);
   const cadre = (k) => `scale=${L * k}:${H * k}:flags=lanczos`;
   const ff = (...a) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...a]);
-  ff('-f', 'concat', '-safe', '0', '-i', join(dossier, 'liste.txt'), '-vf', cadre(NET), '-fps_mode', 'vfr',
-    '-c:v', 'libwebp_anim', '-lossless', net ? '1' : '0', '-q:v', '72', '-compression_level', '6', '-loop', '0', join(SORTIE, `${id}.webp`));
+  ff('-f', 'concat', '-safe', '0', '-i', join(dossier, 'liste.txt'), '-vf', cadre(leger ? 1 : NET), '-fps_mode', 'vfr',
+    '-c:v', 'libwebp_anim', '-lossless', net ? '1' : '0', '-q:v', leger ? '60' : '72', '-compression_level', '6', '-loop', '0', join(SORTIE, `${id}.webp`));
   const fixe = join(dossier, `${String(Math.floor(gardees.length * part)).padStart(4, '0')}.png`);
   ff('-i', fixe, '-vf', cadre(1), '-frames:v', '1', '-c:v', 'libwebp', '-q:v', '80', join(SORTIE, `${id}-fixe.webp`));
   return { n: gardees.length, s: images.at(-1).t / 1000 + TENUE_S, ko: Math.round(readFileSync(join(SORTIE, `${id}.webp`)).length / 1024) };
@@ -749,7 +753,7 @@ for (const [id, j] of Object.entries(JEUX)) {
   if (voulus.length && !voulus.includes(id)) continue;
   if (LANGUE === 'en' && !AVEC_TEXTE.includes(id)) continue;
   const { images, reussi } = j.maquette ? await filmeMaquette() : await filmeJeu(id, j);
-  const r = monte(LANGUE === 'en' ? `${id}-en` : id, images, j.fixe, j.maquette);
+  const r = monte(LANGUE === 'en' ? `${id}-en` : id, images, j.fixe, j.maquette, j.leger);
   console.log(`${id.padEnd(11)} ${reussi.trim().padEnd(11)} ${r.n} images, ${r.s.toFixed(1)} s, ${r.ko} ko`);
 }
 await nav.close();

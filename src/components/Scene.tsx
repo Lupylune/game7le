@@ -4,14 +4,17 @@ import { dit } from '../lib/langue';
 import { cadrePhare, taillePixel } from '../lib/paysage';
 import { cadre, ecouteCadre, Metteur, posePage } from '../lib/voyage';
 
+/** Entre deux images du décor, quand rien ne court : 25 par seconde */
+const CADENCE_MS = 38;
+
 /**
  * Décor en pixels, monté une fois par le Layout, derrière toute l'app. L'accueil
  * montre le lac ; un run fait traverser au renard un lieu par épreuve.
  *
- * Deux cadences : 60 images/s quand le renard court et que le monde défile, 8 le
+ * Deux cadences : 60 images/s quand le renard court et que le monde défile, 25 le
  * reste du temps, épreuves comprises — il attend à côté du plateau, le décor vit.
- * À 8 images/s sur un canvas de quelques centaines de pixels de large, le coût
- * est négligeable devant un jeu chronométré. Sous `prefers-reduced-motion`,
+ * Les images du décor sont gardées (`lib/scene.ts`) : les reposer coûte un dixième
+ * de milliseconde, négligeable devant un jeu chronométré. Sous `prefers-reduced-motion`,
  * chaque lieu est montré fixe.
  *
  * Au bord du lac, le phare mène aux statistiques : un lien posé sur le dessin, sous
@@ -37,6 +40,7 @@ export default function Scene() {
     let hauteur = 0;
     let dernier = 0;
     let raf = 0;
+    let premier = true;
 
     const prepare = () => {
       largeur = window.innerWidth;
@@ -51,15 +55,20 @@ export default function Scene() {
       const p = cadrePhare(L, H);
       setPhare({ left: p.x * taille, top: p.y * taille, width: p.l * taille, height: p.h * taille });
       metteur = new Metteur(c, L, H);
-      metteur.dessine(performance.now(), calme.matches);
+      // au premier affichage, le lieu se peint par petites tranches, puis apparaît ;
+      // ensuite (la fenêtre a changé de taille), d'un coup
+      metteur.dessine(performance.now(), calme.matches || !premier);
+      premier = false;
+      if (metteur.montre) toile.classList.add('peinte');
     };
     const boucle = (t: number) => {
       raf = requestAnimationFrame(boucle);
       if (calme.matches) return;
       const vif = metteur.enMouvement(t);
-      if (!vif && t - dernier < 125) return;
+      if (!vif && t - dernier < CADENCE_MS) return;
       dernier = t;
       metteur.dessine(t, false);
+      if (metteur.montre) toile.classList.add('peinte');
     };
     const maj = () => {
       setVoile(cadre().voile);

@@ -333,16 +333,21 @@ One low-resolution canvas scaled up with `image-rendering: pixelated` sits behin
 per épreuve, 8 (`SANCTUAIRE`) the dawn shrine with the chest. Épreuve `n` is played in place `n + 1`;
 a fox runs there during the transition that precedes it (and sleeps by the fire on the home page). No image assets, all seeded.
 
-- `paysage.ts` — each `Lieu` is a palette plus painters for transparent planes (`ciel`, `loin`,
-  `milieu`, `sol`), repainted every five minutes. Planes overflow the screen (`Gabarit.M` / `MS`) and
-  their reliefs sink or dissolve in that margin, which is what makes two places join seamlessly.
-  To add one: append to `CONTREES` **and** to `AIRS` in `son.ts` (same order).
+- `lieux/*.ts` — one file per place, drawn in the coordinates of a 480-wide mock-up whose ground is at `SOL` (194).
+  A place is a list of layers put on a plane (`ciel`, `loin`, `milieu`, `sol`, `air`): `fixe()` is painted once,
+  `boucle()` is `n` images played over `s` seconds, `vif()` is drawn live each frame (a few points: fireflies, glints).
+  Prefer a small `boucle` to a big `vif`: this runs next to timed games. `foyer` is what must stay in view on a phone.
+  To add one: append to `LIEUX` (`lieux/index.ts`), `NOMS_LIEUX` (`paysage.ts`) **and** `AIRS` (`son.ts`), same order.
+- `scene.ts` is the engine (`Decor`: prepares the images, then draws planes with parallax) and publishes what a painter
+  reads: `AV`/`TR` (progress of the loop), `jour`/`soir`/`nuit`, and the visible box `GAUCHE`…`BAS`, since screens are not
+  all 480×270. `pinceau.ts` holds the brushes (`Calque`: clouds, rock, conifers, `frondaison` for foliage…).
+- Images are painted in a Web Worker (`peintre.ts`, asked by `atelier.ts`), so painters must never touch the page; without
+  a worker the page paints them bit by bit. `Metteur` prepares the next place ahead of the fox's run.
+- `paysage.ts` keeps sizes, names and the few positions others need (`feuX`, `coffreX`, `cadrePhare`).
 - `heure.ts` — there is no light/dark theme: `momentPresent()` turns the device's clock (and season,
   for a sun in the middle of France) into shares of `jour` / `couchant` / `nuit` plus the sun's or
-  moon's progress along its arc. Each `Lieu` gives three skies (same number of colours) and is painted
-  through a common lighting (`eclairage()`, applied inside `px`), tuned by `Lieu.lumiere`; colours in
-  `LUEURS` (windows, lava, lanterns) are never dimmed. The lake has three full palettes instead. Never
-  draw a sun, moon or stars in a place: `peintPlans()` does. A change of hour waits for the end of a run
+  moon's progress along its arc. Places pick their colours with
+  `choix(day, sunset, night)` and light them with `lum()`; `ciel()` and `astre()` draw sky, stars, sun and moon. A change of hour waits for the end of a run
   between places.
 - **The companion** (« le renard » in code, whoever it is) is a `Look`: companion, hat, outfit, effect
   (`compagnon.ts`: `planche(pose, look)`, cached for the last few looks). Everything is made of `Forme`
@@ -364,8 +369,7 @@ a fox runs there during the transition that precedes it (and sleeps by the fire 
 - `voyage.ts` — pages declare a `Cadre` (place, fox, veil, optional `trajet`) with `poseCadre()`;
   `null` hands back to the page default. `Metteur` draws it, each plane scrolling at its own speed.
   The next place is painted during the verdict pause so nothing hitches mid-scroll.
-- `Scene.tsx` — 60 fps while the fox runs or reacts to a win (4 s) or a loss (8 s), 8 fps otherwise **including during an épreuve** (idle fox,
-  `Lieu.vivant` and `Lieu.air`; keep `vivant` cheap, it runs next to a timed game), static under
+- `Scene.tsx` — 60 fps while the fox runs or reacts to a win (4 s) or a loss (8 s), about 25 fps otherwise **including during an épreuve**, static under
   `prefers-reduced-motion`.
 
 There is no footer: every page is reached from the home tiles, the top bar or, for `/statistiques`, by clicking the
@@ -618,7 +622,7 @@ ahead, `echo` after the verdict, `continu` for what never stops (steam, tea); al
 stay mute. `amb` is the scenery's clock: it runs through orders and verdicts, use it for idle motion and `t` for what
 is played. In `dessine`, a loss by time out reaches `u >= 0` too: check `issue`, not `u`.
 
-Drawing is a 320×220 canvas, same pixel size as the site's scenery: `decors.ts` reuses the journey's places at frozen
+Drawing is a 320×220 canvas, same pixel size as the site's scenery: `decors.ts` reuses the journey's places (`Decor`) at frozen
 hours (negative `Moment.cle`) plus interiors, `objets.ts` the objects. Both are painted by `src/lib/matiere.ts`: a shape,
 one light from the top left, a hue-shifted ramp (`RAMPES`) and the scenery's Bayer dithering, then an ink outline. Every
 drawing is made once on first use and cached (`dessin(key, …)`: the key must name every parameter). The animal in the

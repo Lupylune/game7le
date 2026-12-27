@@ -4,7 +4,7 @@
  */
 import type { Moment } from '../../lib/heure';
 import { bruit, dessin, ENCRE, Pate, RAMPES as T, trame, veines, type Rampe } from '../../lib/matiere';
-import { animeLieu, dessineAir, airDuLieu, gabarit, peintPlans, type Air } from '../../lib/paysage';
+import { decor as decorDuLieu, gabarit, rangLieu, type Decor } from '../../lib/paysage';
 
 type Ctx = CanvasRenderingContext2D;
 export const [LP, HP] = [320, 220];
@@ -18,37 +18,65 @@ const MOMENTS: Record<string, Moment> = {
   nuit: { cle: -3, jour: 0, couchant: 0, nuit: 1, matin: false, astre: 'lune', course: 0.7 },
   aurore: { cle: -4, jour: 0.35, couchant: 0.65, nuit: 0, matin: true, astre: 'soleil', course: 0.12 },
 };
-const LIEUX = ['lac', 'foret', 'moulins', 'desert', 'iles', 'givre', 'braise', 'citadelle', 'aube'];
 
 interface Fond {
   fond: HTMLCanvasElement;
-  anime?: (c: Ctx, image: number) => void;
+  /** Tout le lieu, vivant ; `t` en secondes */
+  anime?: (c: Ctx, t: number) => void;
   /** Le même lieu, vu en courant : `x` pixels parcourus */
-  defile?: (c: Ctx, image: number, x: number) => void;
+  defile?: (c: Ctx, t: number, x: number) => void;
 }
 
-function dehors(lieu: string, heure: string): Fond {
-  const i = LIEUX.indexOf(lieu);
-  const m = MOMENTS[heure];
-  const p = peintPlans(i, G, m);
-  const fond = document.createElement('canvas');
-  [fond.width, fond.height] = [LP, HP];
-  const c = fond.getContext('2d')!;
-  c.drawImage(p.ciel, 0, 0);
-  c.drawImage(p.loin, -G.M, 0);
-  c.drawImage(p.milieu, -G.M, 0);
-  c.drawImage(p.sol, -G.MS, 0);
-  const air: Air = airDuLieu(i, m);
+/** Tous les lieux où l'on joue dehors */
+const DEHORS = ['aube/jour', 'braise/nuit', 'citadelle/soir', 'desert/soir', 'foret/jour', 'givre/jour', 'iles/aurore', 'iles/jour', 'lac/jour', 'lac/nuit', 'lac/soir', 'moulins/jour', 'moulins/soir'];
+const lieux = new Map<string, Decor>();
+function lieuDe(nom: string): Decor {
+  let l = lieux.get(nom);
+  if (!l) {
+    const [lieu, heure] = nom.split('/');
+    lieux.set(nom, (l = decorDuLieu(rangLieu(lieu), G, MOMENTS[heure])));
+  }
+  return l;
+}
+let montre: Decor | null = null;
+/** Peint d'avance, à côté, ceux qui serviront peut-être ; un seul à la fois garde ses images animées */
+function anticipe(l?: Decor) {
+  if (l && l !== montre) {
+    montre?.oublie();
+    montre = l;
+  }
+  const nom = DEHORS.find((n) => !lieuDe(n).pret);
+  if (nom) lieuDe(nom).avance(3, false);
+  else l?.avance(3);
+}
+
+function dehors(nom: string): Fond {
+  const l = lieuDe(nom);
+  l.avance(Infinity);
+  const toile = () => {
+    const t = document.createElement('canvas');
+    [t.width, t.height] = [LP, HP];
+    return t;
+  };
+  const [fond, terre] = [toile(), toile()];
+  const anime = (d: Ctx, t: number) => {
+    anticipe(l);
+    for (const p of ['ciel', 'loin', 'milieu', 'sol', 'air'] as const) l.dessine(d, p, 0, t);
+  };
+  for (const p of ['ciel', 'loin', 'milieu', 'sol', 'air'] as const) l.dessine(fond.getContext('2d')!, p, 0, 5);
   return {
     fond,
-    defile: (d, image, x) => {
+    anime,
+    defile: (d, t, x) => {
       // les lointains ont une marge de chaque côté, le sol se répète en miroir
       const M = G.M / 2;
-      const [a, b] = [Math.round(Math.max(-M, M - x * 0.035)), Math.round(Math.max(-M, M - x * 0.08))];
-      d.drawImage(p.ciel, 0, 0);
-      d.drawImage(p.loin, a - G.M, 0);
-      d.drawImage(p.milieu, b - G.M, 0);
-      animeLieu(i, m, d, G, image, a, b, -9999);
+      anticipe(l);
+      l.dessine(d, 'ciel', 0, t);
+      l.dessine(d, 'loin', Math.max(-M, M - x * 0.035), t);
+      l.dessine(d, 'milieu', Math.max(-M, M - x * 0.08), t);
+      const s = terre.getContext('2d')!;
+      s.clearRect(0, 0, LP, HP);
+      l.dessine(s, 'sol', 0, t);
       const k = Math.round(x) % (2 * LP);
       for (let n = 0; n < 3; n++) {
         const o = n * LP - k;
@@ -56,14 +84,10 @@ function dehors(lieu: string, heure: string): Fond {
         d.save();
         d.translate(o + (n % 2 ? LP : 0), 0);
         if (n % 2) d.scale(-1, 1);
-        d.drawImage(p.sol, G.MS, 0, LP, HP, 0, 0, LP, HP);
+        d.drawImage(terre, 0, 0);
         d.restore();
       }
-      dessineAir(d, G, air, image, x);
-    },
-    anime: (d, image) => {
-      animeLieu(i, m, d, G, image, 0, 0, 0);
-      dessineAir(d, G, air, image, 0);
+      l.dessine(d, 'air', -x, t);
     },
   };
 }
@@ -206,16 +230,17 @@ export function decor(nom: string): Fond {
   let f = fonds.get(nom);
   if (!f) {
     const [lieu, heure] = nom.split('/');
-    f = heure ? dehors(lieu, heure) : { fond: dessin(`decor:${nom}`, LP, HP, INTERIEURS[lieu]) };
+    f = heure ? dehors(nom) : { fond: dessin(`decor:${nom}`, LP, HP, INTERIEURS[lieu]) };
     fonds.set(nom, f);
   }
   return f;
 }
 export function poseDecor(c: Ctx, nom: string, t: number, defile?: number) {
   const f = decor(nom);
-  if (defile !== undefined && f.defile) return f.defile(c, Math.floor(t / 125) + 40, defile);
-  c.drawImage(f.fond, 0, 0);
-  f.anime?.(c, Math.floor(t / 125) + 40);
+  if (!f.anime) anticipe();
+  if (defile !== undefined && f.defile) return f.defile(c, t / 1000 + 5, defile);
+  if (f.anime) f.anime(c, t / 1000 + 5);
+  else c.drawImage(f.fond, 0, 0);
 }
 
 const lueurs = new Map<string, HTMLCanvasElement>();

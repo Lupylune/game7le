@@ -9,7 +9,7 @@ import { aerien, cadence, dureeFete, MANIE, squelette } from './allures';
 import { LOOK_DEFAUT, MUSEAU, passage, planche, type Look } from './compagnon';
 import { ARRET, ASSISE, AXE, BATTEMENT, DERAPE, EBROUE, FOULEE, HAUTEUR, LARGEUR, RECUL, SEMELLE, TEMPS_FETE, TOUPIE, type Pose, type Regard } from './grille';
 import { momentPresent, type Moment } from './heure';
-import { airDuLieu, animeLieu, dessineAir, dessineCoffre, FEU_X, gabarit, peintPlans, SANCTUAIRE, type Gabarit, type Plans } from './paysage';
+import { coffreX, decor, dessineCoffre, feuX, gabarit, SANCTUAIRE, type Decor, type Gabarit } from './paysage';
 import { combine, type Squelette } from './renard';
 import type { Verdict } from './verdicts';
 
@@ -113,7 +113,7 @@ const ENSEMBLE_MS = 2500;
 const ENTREE_MS = 750;
 /** Sur ces derniers pixels, il pile et dérape */
 const ENTREE_FREIN = 34;
-/** Images de décor (lucioles, ailes de moulin…) par seconde */
+/** Images par seconde du compagnon au repos et de ses effets */
 const IPS = 8;
 
 /** Au-delà, le renard se calme et la scène repasse à la cadence du décor. */
@@ -204,7 +204,12 @@ export class Metteur {
   private c: CanvasRenderingContext2D;
   private g: Gabarit;
   private moment: Moment = momentPresent();
-  private plans = new Map<number, Plans>();
+  private decors = new Map<number, Decor>();
+  /** Le dernier lieu montré, tant que celui qu'on demande n'est pas prêt */
+  montre: Decor | null = null;
+  /** Le même lieu à la nouvelle heure, qui se peint sans se presser */
+  private suivant: Decor | null = null;
+  private suivantDe = -1;
   /** Où était le renard à l'image précédente, et quand */
   private x: number | null = null;
   private quand = 0;
@@ -234,17 +239,19 @@ export class Metteur {
     this.g = gabarit(L, H);
   }
 
-  /** Peint un lieu d'avance (10 à 40 ms) ; on ne garde que ceux qui servent. */
-  prepare(i: number, garde: number[] = []) {
-    for (const k of this.plans.keys()) if (k !== i && !garde.includes(k)) this.plans.delete(k);
-    if (!this.plans.has(i)) this.plans.set(i, peintPlans(i, this.g, this.moment));
-    return this.plans.get(i)!;
+  /** Un lieu, tout ce qui est fixe étant peint ; `ms` : seulement de quoi avancer, rend `null` s'il manque encore quelque chose */
+  private lieu(i: number, garde: number[], ms: number, boucles: boolean): Decor | null {
+    for (const k of this.decors.keys()) if (k !== i && !garde.includes(k)) this.decors.delete(k);
+    let d = this.decors.get(i);
+    if (!d) this.decors.set(i, (d = decor(i, this.g, this.moment)));
+    return d.avance(ms, boucles) ? d : null;
   }
 
   /** Quelque chose bouge-t-il au-delà du décor (course, défilement) ? */
   enMouvement(maintenant: number): boolean {
     const k = courant();
     const t = maintenant - depuis;
+    if (!this.decors.get(k.lieu)?.pret) return true;
     if (this.sien.ecart || maintenant - this.arret < BASCULE_MS + ASSOIT_MS + RETOMBE_MS) return true;
     if (k.trajet && t < k.trajet.duree + 300) return true;
     if (this.rivalCourt) return true;
@@ -257,11 +264,19 @@ export class Metteur {
     const { c, g } = this;
     const { L, sol, M, MS } = g;
     const k = courant();
-    // l'heure a tourné : on repeint, mais jamais au milieu d'une course
+    // l'heure a tourné : le lieu se repeint à côté, et prend la place quand il est prêt
     const m = momentPresent();
-    if (m !== this.moment && !this.enMouvement(maintenant)) {
+    const calme = !this.enMouvement(maintenant);
+    if (m !== this.moment && calme) {
       this.moment = m;
-      this.plans.clear();
+      this.suivant = decor(k.lieu, g, m);
+      this.suivantDe = k.lieu;
+      for (const i of this.decors.keys()) if (i !== k.lieu) this.decors.delete(i);
+    }
+    if (this.suivantDe !== k.lieu) this.suivant = null;
+    if (this.suivant && (fige ? this.suivant.avance(Infinity) : calme && this.suivant.avance(5))) {
+      this.decors.set(k.lieu, this.suivant);
+      this.suivant = null;
     }
     const t = fige ? 1e7 : Math.max(0, maintenant - depuis);
     const image = fige ? 0 : Math.floor((maintenant / 1000) * IPS);
@@ -272,9 +287,16 @@ export class Metteur {
     const p = tr ? defile(brut, FREIN_MS / (tr.duree - tr.delai)) : 0;
     this.dt = fige ? 0 : Math.min(130, maintenant - this.quand);
     this.maintenant = maintenant;
-    const a = this.prepare(k.lieu, tr ? [tr.vers] : []);
-    // Le lieu suivant se peint pendant la pause du verdict, quand rien ne défile
-    const b = tr && (tr.delai === 0 || t > 200) ? this.prepare(tr.vers, [k.lieu]) : null;
+    // Le lieu où l'on est, puis de quoi partir vers le suivant, puis ce qui bouge. Ce qui
+    // manquerait encore au moment de partir est peint d'un coup.
+    const suite = tr ? tr.vers : Math.min(SANCTUAIRE, k.lieu + 1);
+    const pret = this.lieu(k.lieu, [suite], fige || p > 0 ? Infinity : 6, false);
+    if (pret) this.montre = pret;
+    const b = pret && !fige ? this.lieu(suite, [k.lieu], p > 0 ? Infinity : 6, false) : null;
+    if (b && !(tr && p > 0)) (tr ? b : pret!).avance(4);
+    // en attendant, on reste devant le lieu d'avant
+    const a = pret ?? this.montre;
+    if (!a) return;
 
     // Chaque plan a sa distance : plus il est proche, plus il file
     const dLoin = L + M;
@@ -284,32 +306,29 @@ export class Metteur {
 
     c.imageSmoothingEnabled = false;
     c.globalAlpha = 1;
-    c.drawImage(a.ciel, 0, 0);
+    const s = fige ? 40 : maintenant / 1000;
+    const presse = p > 0 && p < 1;
+    a.dessine(c, 'ciel', 0, s, presse);
     if (b && p > 0) {
       c.globalAlpha = Math.min(1, Math.max(0, (p - 0.2) / 0.6));
-      c.drawImage(b.ciel, 0, 0);
+      b.dessine(c, 'ciel', 0, s, presse);
       c.globalAlpha = 1;
     }
-    const plan = (n: 'loin' | 'milieu' | 'sol', d: number, marge: number) => {
-      if (p < 1) c.drawImage(a[n], x(d) - marge, 0);
-      if (b && p > 0) c.drawImage(b[n], x(d) + d - marge, 0);
-    };
-    plan('loin', dLoin, M);
-    plan('milieu', dMilieu, M);
-    plan('sol', dSol, MS);
-    if (p < 1) animeLieu(k.lieu, this.moment, c, g, image, x(dLoin), x(dMilieu), x(dSol));
-    if (b && tr && p > 0) animeLieu(tr.vers, this.moment, c, g, image, x(dLoin) + dLoin, x(dMilieu) + dMilieu, x(dSol) + dSol);
+    for (const [n, d] of [['loin', dLoin], ['milieu', dMilieu], ['sol', dSol]] as const) {
+      if (p < 1) a.dessine(c, n, x(d), s, presse);
+      if (b && p > 0) b.dessine(c, n, x(d) + d, s, presse);
+    }
 
     const arrive = !!tr && brut === 1;
     const ici = arrive ? tr.vers : k.lieu;
-    const xCoffre = Math.round(L * 0.76);
+    const xCoffre = coffreX(L);
     if (ici === SANCTUAIRE || tr?.vers === SANCTUAIRE)
       dessineCoffre(c, xCoffre + (arrive || !tr ? 0 : x(dSol) + dSol), sol, ici === SANCTUAIRE, image);
 
     if (rivaux.length || this.pistes.size) this.rivaux(k, brut, x(dSol), dSol, image, fige, maintenant);
     this.renard(k, t, brut, arrive, image, fige, maintenant);
 
-    dessineAir(c, g, airDuLieu(p > 0.5 && tr ? tr.vers : k.lieu, this.moment), image, p * dMilieu);
+    (p > 0.5 && b ? b : a).dessine(c, 'air', x(dMilieu), s);
   }
 
   /** `glisse` : décalage du sol du lieu courant ; le suivant est `dSol` plus loin. */
@@ -402,7 +421,7 @@ export class Metteur {
     this.quand = maintenant;
     if (k.renard === 'dort') {
       this.x = null;
-      this.dort(Math.round(L * FEU_X) - 49, sol + 3, fige ? 0 : image);
+      this.dort(feuX(L) - 49, sol + 3, fige ? 0 : image);
       return;
     }
     // assez à gauche pour que sa tête, couchée, dépasse des plus larges plateaux
