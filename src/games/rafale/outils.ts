@@ -3,7 +3,9 @@
  * temps que la page leur prête, et de quoi dessiner sur la scène.
  */
 import type { BruitJeu } from '../../lib/bruitages';
-import { LOOK_DEFAUT, planche } from '../../lib/compagnon';
+import { dessineEffet } from '../../lib/accessoires';
+import { squelette } from '../../lib/allures';
+import { LOOK_DEFAUT, planche, type Look } from '../../lib/compagnon';
 import { AXE, BATTEMENT, FOULEE, RECUL, SEMELLE, type Pose } from '../../lib/grille';
 import { ENCRE } from '../../lib/matiere';
 import type { RNG } from '../../lib/rng';
@@ -103,10 +105,20 @@ export function poussiere(c: Ctx, x: number, y: number, u: number, l = 26, teint
 export const secoue = (u: number) => (u < 0 || u > 300 ? 0 : Math.round(Math.sin(u / 16) * 5 * (1 - u / 300)));
 /** Retombée élastique : dépasse un peu, puis se cale (de 0 à 1) */
 export const rebond = (v: number) => (v >= 1 ? 1 : v <= 0 ? 0 : 1 + 2.7 * (v - 1) ** 3 + 1.7 * (v - 1) ** 2);
-/** Le renard, pattes posées en (x, y) */
-export function renard(c: Ctx, p: Pose, x: number, y: number, saut = 0) {
-  ombreSol(c, x, y, saut ? 20 : 26, saut ? 0.25 : 0.4);
-  c.drawImage(planche(p, LOOK_DEFAUT), Math.round(x - AXE - RECUL), Math.round(y - SEMELLE - saut));
+let look = LOOK_DEFAUT;
+/** Le compagnon qui joue dans les scènes, habillé : celui du joueur */
+export const porte = (l: Look) => void (look = l);
+/** Le compagnon du joueur, pattes posées en (x, y) */
+export function avatar(c: Ctx, p: Pose, x: number, y: number, saut = 0) {
+  // bonds, vols et longues queues : son squelette dit de combien il s'écarte de sa place
+  const q = squelette(p, look.compagnon);
+  const monte = Math.round(saut + (q?.haut ?? 0));
+  const dessin = Math.round(x + (q?.cote ?? 0));
+  const [pied, s, vite] = [Math.round(y - saut * 0.7), amb / 1000, p.type === 'court'];
+  ombreSol(c, x, y, monte > 6 ? 20 : 26, monte > 6 ? 0.25 : 0.4);
+  dessineEffet(c, look.effet, Math.round(x), pied, s, vite, 'fond');
+  c.drawImage(planche(p, look), dessin - AXE - RECUL, Math.round(y) - SEMELLE - monte);
+  dessineEffet(c, look.effet, Math.round(x), pied, s, vite, 'devant');
 }
 export const court = (t: number): Pose => ({ type: 'court', f: Math.floor(t / 42) % FOULEE, a: 1 });
 export const APLATI: Pose = { type: 'pose', tete: 0, regard: 'pleure', queue: 6, souffle: 0, oreille: false };

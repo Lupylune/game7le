@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import Sprite from '../components/Sprite';
+import { lisLook } from '../lib/compagnon';
 import { dit } from '../lib/langue';
 import { ENCRE } from '../lib/matiere';
 import { airEpreuve, joueEpreuve } from '../lib/son';
+import { loadSettings } from '../lib/storage';
 import { finale, lancement, phrase, verdict as jingle } from './rafale/air';
 import { HP, LP } from './rafale/decors';
-import { brancheBruits, genRafale, H, L, LANCEMENT_C, regleAmbiance, VERDICT_C, type Geste, type Issue } from './rafale/microjeux';
+import { brancheBruits, genRafale, H, L, LANCEMENT_C, porte, regleAmbiance, VERDICT_C, type Geste, type Issue } from './rafale/microjeux';
 import type { GameProps } from './types';
 
 /**
@@ -45,7 +47,7 @@ function iris(c: CanvasRenderingContext2D, v: number) {
   }
 }
 
-export default function Rafale({ rng, difficile, onAdjust, onDone }: GameProps) {
+export default function Rafale({ rng, difficile, look, onAdjust, onDone }: GameProps) {
   const manches = useMemo(() => genRafale(rng, difficile), [rng, difficile]);
   const [vue, setVue] = useState({ i: 0, phase: 'consigne' as Phase, issue: null as Issue | null, vies: VIES });
   const toileRef = useRef<HTMLCanvasElement>(null);
@@ -68,6 +70,7 @@ export default function Rafale({ rng, difficile, onAdjust, onDone }: GameProps) 
     const naissance = debut;
     let sonnes = 0; // bruits prévus déjà partis
     let grainA = 0;
+    porte(lisLook(look ?? loadSettings().apparence));
     brancheBruits((b, k) => joueEpreuve('rafale', b, k));
 
     const temps = () => performance.now() - debut;
@@ -201,7 +204,7 @@ export default function Rafale({ rng, difficile, onAdjust, onDone }: GameProps) 
       window.removeEventListener('keydown', touche);
       window.removeEventListener('keyup', touche);
     };
-  }, [manches, difficile]);
+  }, [manches, difficile, look]);
 
   const geste = (g: Geste) => (e: PointerEvent<HTMLCanvasElement>) => {
     if (!e.isPrimary || (g === 'bas' && e.button !== 0) || (g === 'bouge' && e.buttons === 0)) return;

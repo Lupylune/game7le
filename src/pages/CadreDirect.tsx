@@ -23,6 +23,7 @@ export interface Direct {
 interface Plus {
   difficile?: boolean;
   regles?: number;
+  look?: string;
   onFin?: (r: GameResult) => void;
 }
 
@@ -110,7 +111,7 @@ export default function CadreDirect() {
   );
 }
 
-function Plateau({ graine, id, langue, onAdjust, difficile = false, regles, onFin }: Epreuve) {
+function Plateau({ graine, id, langue, onAdjust, difficile = false, regles, look, onFin }: Epreuve) {
   const jeu = JEU_PAR_ID.get(id)!;
   const rng = useMemo(() => seededRng(graine), [graine]);
   const finiRef = useRef(false);
@@ -120,5 +121,5 @@ function Plateau({ graine, id, langue, onAdjust, difficile = false, regles, onFi
     if (r.adjustMs !== 0) onAdjust(r.adjustMs, r.adjustMs < 0 ? dit('Bonus !', 'Bonus!') : dit('Pénalité', 'Penalty'));
     onFin?.(r);
   };
-  return <jeu.Component rng={rng} difficile={difficile} regles={regles} langue={langue} onAdjust={onAdjust} onDone={onDone} />;
+  return <jeu.Component rng={rng} difficile={difficile} regles={regles} look={look} langue={langue} onAdjust={onAdjust} onDone={onDone} />;
 }

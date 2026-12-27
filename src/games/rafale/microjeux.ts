@@ -22,9 +22,9 @@ import { pick, shuffle, type RNG } from '../../lib/rng';
 import { HP, LP, lueur, poseDecor, SOLP } from './decors';
 import * as O from './objets';
 import { SUITE } from './suite';
-import { APLATI, PIED, amb, assis, borne, boule, court, doux, emet, entre, gerbe, ombreSol, pose, poussiere, pres, px, rebond, renard, secoue, L, H, type Fabrique, type Micro } from './outils';
+import { APLATI, PIED, amb, assis, borne, boule, court, doux, emet, entre, gerbe, ombreSol, pose, poussiere, pres, px, rebond, avatar, secoue, L, H, type Fabrique, type Micro } from './outils';
 
-export { brancheBruits, H, L, regleAmbiance, type Geste, type Issue } from './outils';
+export { brancheBruits, H, L, porte, regleAmbiance, type Geste, type Issue } from './outils';
 
 /* ===== Les micro-jeux ===== */
 
@@ -62,22 +62,32 @@ const bougies: Fabrique = (rng, _d, dur) => {
   const n = dur ? 6 : 4;
   const allume = rng() < 0.45; // ou l'inverse : tout est noir, on fait la lumière
   const b = Array.from({ length: n }, (_, i) => ({
-    x: Math.round(((i + 0.5) * L) / n), y: Math.round(entre(rng, 34, 64)), faite: -1,
+    x: Math.round(((i + 0.5) * L) / n), y: Math.round(entre(rng, 34, 64)), faite: Infinity, // quand elle a été mise comme il faut
   }));
+  // certaines sont déjà comme il faut, d'aucune à toutes sauf une
+  for (const k of shuffle(rng, b).slice(0, Math.floor(rng() * n))) k.faite = -9999;
+  let avant: [number, number] | null = null;
   return {
     mot: allume ? dit('Allumez !', 'Light them up!') : dit('Éteignez !', 'Put them out!'),
     fin: 'perdu',
     geste(g, x, y, t) {
-      if (g === 'haut') return;
-      for (const c of b) if (c.faite < 0 && Math.abs(x - c.x) < Math.min(15, L / n / 2) && Math.abs(y - c.y + 4) < 19) {
-        c.faite = t;
-        emet(allume ? 'embrase' : 'pfff');
+      if (g === 'haut') return void (avant = null);
+      // tout le trajet compte : un balayage rapide n'en saute aucune
+      const [x0, y0] = avant ?? [x, y];
+      avant = [x, y];
+      const pas = Math.ceil(Math.hypot(x - x0, y - y0) / 4) || 1;
+      for (let k = 1; k <= pas; k++) {
+        const [p, q] = [x0 + ((x - x0) * k) / pas, y0 + ((y - y0) * k) / pas];
+        for (const c of b) if (c.faite === Infinity && Math.abs(p - c.x) < Math.min(15, L / n / 2) && Math.abs(q - c.y + 4) < 19) {
+          c.faite = t;
+          emet(allume ? 'embrase' : 'pfff');
+        }
       }
-      if (b.every((c) => c.faite >= 0)) return 'gagne';
+      if (b.every((c) => c.faite < Infinity)) return 'gagne';
     },
     dessine(c, t, u) {
       poseDecor(c, 'grotte', amb);
-      const brule = (k: (typeof b)[number]) => k.faite < 0 !== allume;
+      const brule = (k: (typeof b)[number]) => (k.faite === Infinity) !== allume;
       const allumees = b.filter(brule).length;
       px(c, `rgba(10,6,24,${0.46 * (1 - allumees / n)})`, 0, 0, LP, HP);
       for (const [i, k] of b.entries()) {
@@ -192,7 +202,7 @@ const esquive: Fabrique = (rng, d) => {
       const x = 2 * (col[bouge.de] + (col[place] - col[bouge.de]) * e);
       const tt = t + Math.max(0, u);
       poseDecor(c, 'braise/nuit', amb);
-      renard(c, issue === 'perdu' ? APLATI : e < 1 ? court(t) : assis(u >= 0 ? 'rit' : 'ouvert', amb), x, PIED, u >= 0 && issue === 'gagne' ? Math.abs(Math.sin(u / 95)) * 10 : 0);
+      avatar(c, issue === 'perdu' ? APLATI : e < 1 ? court(t) : assis(u >= 0 ? 'rit' : 'ouvert', amb), x, PIED, u >= 0 && issue === 'gagne' ? Math.abs(Math.sin(u / 95)) * 10 : 0);
       for (const [i, v] of vagues.entries())
         for (const [k, a] of col.entries()) {
           if (k === v.sur) continue;
@@ -266,7 +276,7 @@ const saut: Fabrique = (rng, d, dur) => {
         ombreSol(c, x, PIED + 2, 18);
         pose(c, O.buche(((Math.floor((k - tt) / 45) % 12) + 12) % 12), x, PIED - 16);
       }
-      renard(c, issue === 'perdu' ? APLATI : court(haut ? 0 : amb), X, PIED, issue === 'perdu' ? 0 : haut);
+      avatar(c, issue === 'perdu' ? APLATI : court(haut ? 0 : amb), X, PIED, issue === 'perdu' ? 0 : haut);
       poussiere(c, X - 8, PIED + 1, haut || issue === 'perdu' ? -1 : tt - depart - EN_AIR, 24, '#fff4f8');
       if (issue === 'perdu') poussiere(c, X + 20, PIED, u, 34, '#fff4f8');
       if (!haut && issue !== 'perdu') for (let i = 0; i < 4; i++) px(c, '#fff4f8', X - 34 - i * 7 - ((amb / 14 + i * 5) % 9), PIED - 1 - ((i * 3) % 5), 4 - i / 2, 3);
@@ -548,14 +558,14 @@ const ordre: Fabrique = (rng, _d, dur) => {
   const n = dur ? 5 : 4;
   const cases = shuffle(rng, [0, 1, 2, 3, 4, 5]).slice(0, n);
   const p = cases.map((c) => [28 + (c % 3) * 52 + entre(rng, -8, 8), 30 + Math.floor(c / 3) * 50 + entre(rng, -7, 7)] as const);
-  // à rebours, la première dalle à fouler porte le plus grand nombre
-  const rebours = rng() < 0.45;
-  const chiffre = (i: number) => (rebours ? n - i : i + 1);
+  // à l'envers, la première dalle à fouler porte le plus grand nombre
+  const inverse = rng() < 0.45;
+  const chiffre = (i: number) => (inverse ? n - i : i + 1);
   let fait = 0;
   let faux = -1;
   let dernier = -999;
   return {
-    mot: rebours ? dit('À rebours !', 'Count down!') : dit('Dans l’ordre !', 'In order!'),
+    mot: inverse ? dit('Ordre inverse !', 'Reverse order!') : dit('Dans l’ordre !', 'In order!'),
     fin: 'perdu',
     etape: () => fait,
     geste(g, x, y, t) {
@@ -567,7 +577,7 @@ const ordre: Fabrique = (rng, _d, dur) => {
         return 'perdu';
       }
       dernier = t;
-      emet('dalle', [1, 1.122, 1.26, 1.498, 2][rebours ? n - 1 - fait : fait]);
+      emet('dalle', [1, 1.122, 1.26, 1.498, 2][inverse ? n - 1 - fait : fait]);
       if (++fait === n) return 'gagne';
     },
     dessine(c, t, u, issue) {
@@ -645,7 +655,7 @@ const buee: Fabrique = (rng, _d, dur) => {
     },
     dessine(c, _t, u, issue) {
       poseDecor(c, 'givre/jour', amb);
-      renard(c, assis(issue === 'gagne' ? 'rit' : 'ouvert', amb), x0, PIED, issue === 'gagne' ? Math.abs(Math.sin(u / 95)) * 10 : 0);
+      avatar(c, assis(issue === 'gagne' ? 'rit' : 'ouvert', amb), x0, PIED, issue === 'gagne' ? Math.abs(Math.sin(u / 95)) * 10 : 0);
       if (!voile) {
         voile = document.createElement('canvas');
         [voile.width, voile.height] = [LP, HP];
@@ -1066,7 +1076,7 @@ const tente: Fabrique = (rng, _d, dur) => {
     },
     dessine(c, _t, u, issue) {
       poseDecor(c, 'lac/soir', amb);
-      if (!ferme) renard(c, assis(issue === 'gagne' ? 'rit' : 'ouvert', amb), x0, PIED, issue === 'gagne' ? Math.abs(Math.sin(u / 95)) * 10 : 0);
+      if (!ferme) avatar(c, assis(issue === 'gagne' ? 'rit' : 'ouvert', amb), x0, PIED, issue === 'gagne' ? Math.abs(Math.sin(u / 95)) * 10 : 0);
       const s = O.tente();
       const yt = y * 2 - (ferme && issue === 'gagne' ? 40 * doux(u / 140) : 0);
       const large = issue === 'gagne' && !ferme ? 1 + (u / 190) ** 2 * 2 : 1;

@@ -93,6 +93,7 @@ export default function VueDirect({
           f.langue,
           Math.max(260, window.innerHeight - AUTOUR_PX),
           (ms, motif) => f.e === montee && setReserve((r) => ({ ms: r.ms + ms, motif })),
+          { look: joueur.look },
         );
       }
       if (f.ev.length > transmis) {
@@ -112,7 +113,7 @@ export default function VueDirect({
       cadre.removeEventListener(CADRE_PRET, onPret);
       recepteur.ferme();
     };
-  }, [code, graine, jeux, joueur.id]);
+  }, [code, graine, jeux, joueur.id, joueur.look]);
 
   // Arrivé (ou parti) : au suivant, s'il en reste
   const court = enCourse(joueur);

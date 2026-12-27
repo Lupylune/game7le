@@ -18,6 +18,8 @@ export interface GameProps {
   /** Relecture d'un run joué sous d'anciennes règles (`REGLES` dans `lib/enregistrement`) ;
    *  absent : les règles actuelles. */
   regles?: number;
+  /** Relecture ou direct : l'apparence du joueur qu'on regarde (jeton) ; absente, la sienne */
+  look?: string;
   /** Signale un ajustement intermédiaire (indice révélé, erreur…) pour le toast et le chrono. */
   onAdjust: (ms: number, label: string) => void;
   /** Termine le jeu. L'ajustement final NE doit PAS réinclure les ajustements intermédiaires. */

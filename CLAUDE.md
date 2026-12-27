@@ -618,7 +618,9 @@ is played. In `dessine`, a loss by time out reaches `u >= 0` too: check `issue`,
 Drawing is a 320×220 canvas, same pixel size as the site's scenery: `decors.ts` reuses the journey's places at frozen
 hours (negative `Moment.cle`) plus interiors, `objets.ts` the objects. Both are painted by `src/lib/matiere.ts`: a shape,
 one light from the top left, a hue-shifted ramp (`RAMPES`) and the scenery's Bayer dithering, then an ink outline. Every
-drawing is made once on first use and cached (`dessin(key, …)`: the key must name every parameter).
+drawing is made once on first use and cached (`dessin(key, …)`: the key must name every parameter). The animal in the
+scenes is the player's own companion, dressed (`avatar()`); in a replay or a live view, that of whoever played
+(`GameProps.look`). It is only a drawing: nothing played may depend on it.
 
 ### Atlas and the third-party imagery (`src/lib/geo.ts`)
 

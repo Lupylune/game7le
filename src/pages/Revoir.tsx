@@ -4,7 +4,7 @@ import { JEU_PAR_ID } from '../games';
 import LecteurRun from '../components/LecteurRun';
 import { estEnregistrement, loadEnregistrement, runFini, type Enregistrement } from '../lib/enregistrement';
 import { lundiStr, todayStr } from '../lib/rng';
-import { fetchEnregistrement } from '../lib/sync';
+import { fetchApparence, fetchEnregistrement } from '../lib/sync';
 import { formatDateFr, formatMs } from '../lib/time';
 import { useHistorique, useHistoriqueDefis } from '../lib/useHistorique';
 import { usePseudo } from '../lib/usePseudo';
@@ -35,14 +35,16 @@ export default function Revoir() {
 
   // undefined : chargement ; null : aucun enregistrement
   const [enr, setEnr] = useState<Enregistrement | null | undefined>(undefined);
+  const [look, setLook] = useState<string>();
   useEffect(() => {
     if (verrouille) return;
     let vivant = true;
     setEnr(undefined);
     const local = moi ? ((fini && runFini(date, defi)) || loadEnregistrement(date, defi)) : null;
     const connu = (id: string) => JEU_PAR_ID.has(id);
-    (local ? Promise.resolve(local) : fetchEnregistrement(pseudo, date, defi)).then((e) => {
+    Promise.all([local ?? fetchEnregistrement(pseudo, date, defi), moi ? undefined : fetchApparence(pseudo)]).then(([e, l]) => {
       if (!vivant) return;
+      setLook(moi ? undefined : (l ?? ''));
       setEnr(estEnregistrement(e, connu) && e.date === date && e.defi === defi ? e : null);
     });
     return () => {
@@ -85,7 +87,7 @@ export default function Revoir() {
             : dit("Pas d'enregistrement pour ce run : seuls les runs en direct joués depuis l'arrivée de la relecture sont gardés, et au-delà d'un mois, seulement ceux du top 10 du jour.", "No recording for this run: only live runs played since replays were added are kept, and after a month, only those of the day's top 10.")}
         </p>
       ) : (
-        <LecteurRun key={`${pseudo}-${date}-${defi}`} enr={enr} />
+        <LecteurRun key={`${pseudo}-${date}-${defi}`} enr={enr} look={look} />
       )}
     </div>
   );

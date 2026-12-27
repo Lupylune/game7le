@@ -141,6 +141,8 @@ interface PropsEpreuve {
   date: string;
   defi: boolean;
   langue: Langue;
+  /** Apparence de qui a joué ; absente : la nôtre */
+  look?: string;
   enLecture: boolean;
   /** Instant où commencer */
   depart: number;
@@ -193,6 +195,7 @@ function EpreuveCadre({ cadreRef, ...p }: PropsEpreuve & { cadreRef: { current: 
           {
             difficile: defi,
             regles: journal.regles ?? 1,
+            look: pRef.current.look,
             onFin: (r) => {
               resultat = r;
               finiA = direct.position();
@@ -363,7 +366,7 @@ function Bilan({ line, ecart, journal }: { line: GameLine; ecart: boolean; journ
   );
 }
 
-export default function LecteurRun({ enr }: { enr: Enregistrement }) {
+export default function LecteurRun({ enr, look }: { enr: Enregistrement; look?: string }) {
   const [i, setI] = useState(0);
   // Incrémenté pour remonter l'épreuve (recommencer, sauter)
   const [essai, setEssai] = useState(0);
@@ -438,6 +441,7 @@ export default function LecteurRun({ enr }: { enr: Enregistrement }) {
     date: enr.date,
     defi: enr.defi,
     langue,
+    look,
     enLecture,
     depart: departRef.current,
     oRef,
