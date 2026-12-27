@@ -293,7 +293,11 @@ export class Metteur {
     const pret = this.lieu(k.lieu, [suite], fige || p > 0 ? Infinity : 6, false);
     if (pret) this.montre = pret;
     const b = pret && !fige ? this.lieu(suite, [k.lieu], p > 0 ? Infinity : 6, false) : null;
-    if (b && !(tr && p > 0)) (tr ? b : pret!).avance(4);
+    // (pendant qu'on défile, seulement si c'est le fil peintre qui travaille)
+    if (b) {
+      const ici = tr ? b : pret!;
+      if (p === 0 || p === 1 || ici.ailleurs) ici.avance(4);
+    }
     // en attendant, on reste devant le lieu d'avant
     const a = pret ?? this.montre;
     if (!a) return;

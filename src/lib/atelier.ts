@@ -3,8 +3,8 @@ import type { Decoupe } from './pinceau';
 import type { Commande } from './peintre';
 import type { Atelier, Decor } from './scene';
 
-/** Assez pour qu'il ne chôme pas entre deux images, pas plus : ce qui presse passe vite */
-const EN_COURS = 3;
+/** Assez pour qu'il ne chôme pas entre deux images du décor (20 par seconde) : un lieu entier en deux ou trois secondes */
+const EN_COURS = 14;
 
 let guichet: Atelier | null = null;
 export function atelier(): Atelier | null {

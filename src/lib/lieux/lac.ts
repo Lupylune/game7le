@@ -171,7 +171,6 @@ export function lac() {
         }
       }
     },
-    { n: 32, s: 5 },
   );
   boucle(
     'loin',
@@ -191,7 +190,6 @@ export function lac() {
         }
       }
     },
-    { n: 20, s: 3.2 },
   );
   const PX = 384,
     PY = HZ + 19;
@@ -210,7 +208,6 @@ export function lac() {
         }
       }
     },
-    { n: 20, s: 3.6 },
   );
   fixe('milieu', 'îlot', (c) => {
     c.peint(P.pierre, PX - 34, PY - 4, PX + 36, PY + 12, (x, y) => {
@@ -253,7 +250,6 @@ export function lac() {
         }
       }
     },
-    { n: 16, s: 4 },
   );
   fixe('milieu', 'phare', (c) => {
     const y0 = PY - HT;
@@ -351,7 +347,6 @@ export function lac() {
       }
       c.px(P.pierre[1], PX, y - 22, 1, 7);
     },
-    { n: 48, s: 9 },
   );
   boucle(
     'loin',
@@ -370,7 +365,6 @@ export function lac() {
         c.px(col, x + 2, y - ((a > 0.3 && 1) || (a < -0.3 && -1) || 0), 2);
       }
     },
-    { n: 36, s: 4 },
   );
   fixe('sol', 'ponton', (c) => {
     let y = SOL - 13;
@@ -449,7 +443,6 @@ export function lac() {
         c.px(P.terre[4], 169 + i * 0.6, SOL - 17 + sin((i / 10) * pi) * 4 + i * 0.1);
       }
     },
-    { n: 16, s: 4 },
   );
   fixe('sol', 'rive : pins', (c) => {
     const D = voile(P.pins, P.air, 0.16);
@@ -495,7 +488,6 @@ export function lac() {
         }
       }
     },
-    { n: 24, s: 5 },
   );
   fixe(
     'sol',
@@ -570,7 +562,7 @@ export function lac() {
         }
       }
     },
-    { n: 24, s: 1.5, seul: true },
+    { seul: true },
   );
   boucle(
     'sol',
@@ -612,7 +604,6 @@ export function lac() {
       c.rocher(172, 260, 14, 7, [B[0], B[1], P.pierre[0], P.pierre[1]]);
       c.rocher(356, 250, 22, 10, [B[0], B[1], P.pierre[0], P.pierre[1], P.pierre[2]], [B[2], B[3], B[4]]);
     },
-    { n: 24, s: 6 },
   );
   vif(
     'air',
@@ -635,6 +626,5 @@ export function lac() {
         }
       }
     },
-    { s: 9 },
   );
 }

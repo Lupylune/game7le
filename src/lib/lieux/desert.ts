@@ -90,7 +90,6 @@ export function desert() {
         }
       }
     },
-    { n: 16, s: 2.4 },
   );
   const X0 = 322,
     B = SOL + 2,
@@ -230,7 +229,6 @@ export function desert() {
         c.halo(x, YO, 20, '#6ff0e4', 0.35 + 0.65 * v, 0.8);
       }
     },
-    { n: 24, s: 6 },
   );
   fixe('milieu', 'main dressée', (c) => {
     const x = 74;
@@ -407,7 +405,6 @@ export function desert() {
         }
       }
     },
-    { n: 40, s: 9 },
   );
   vif(
     'air',
@@ -424,7 +421,6 @@ export function desert() {
         }
       }
     },
-    { s: 6 },
   );
   vif(
     'air',
@@ -442,7 +438,6 @@ export function desert() {
         voileau(c, x + i, SOL + 7, '#5c3028', 0.4);
       }
     },
-    { s: 12 },
   );
   air('poussière', 26, (c, i, a, b, f) => {
     c.px(mod(i, 3) === 0 ? '#fff4d0' : '#f6d090', mod(a + AV * (1 + mod(i, 2)), 1) * L, 50 + b * 190 + sin(TR + f * 6) * 4);

@@ -238,7 +238,6 @@ export function citadelle() {
         c.halo(q[0], q[1], q[2] ?? 9, '#ffb84c', v * choix(0.4, 0.85, 0.85));
       }
     },
-    { n: 20, s: 3.4 },
   );
   boucle(
     'milieu',
@@ -252,7 +251,6 @@ export function citadelle() {
         }
       }
     },
-    { n: 20, s: 2.4 },
   );
   boucle(
     'loin',
@@ -376,7 +374,7 @@ export function citadelle() {
       c.px(D[0], hx + 6, hy + 2, 8);
       aile(0, 1, D, 0.06);
     },
-    { n: 32, s: 2.6, bouge: (t) => [((t * 13 + 210) % 860) - 260, sin(t * 0.4) * 5] },
+    { bouge: (t) => [((t * 13 + 210) % 860) - 260, sin(t * 0.4) * 5] },
   );
   sol(
     {
@@ -471,7 +469,6 @@ export function citadelle() {
         }
       }
     },
-    { n: 24, s: 3.4 },
   );
   boucle(
     'sol',
@@ -513,7 +510,6 @@ export function citadelle() {
         c.halo(x + 1, SOL - 45, 26, '#b478ff', choix(0.45, 0.95, 0.95) + 0.08 * sin(TR + i));
       }
     },
-    { n: 24, s: 2.6 },
   );
   boucle(
     'sol',
@@ -522,7 +518,6 @@ export function citadelle() {
       graine(5);
       prairie(c, SOL + 4, lum(['#1c2c40', '#2a4450', '#40645c', '#64886c', '#98b484']), 0.45, 5);
     },
-    { n: 24, s: 5 },
   );
   boucle(
     'ciel',
@@ -543,7 +538,6 @@ export function citadelle() {
         c.px(P[0], x + 4, y - a + 1);
       }
     },
-    { n: 36, s: 5 },
   );
   air('feux follets', 34, (c, i, a, b, f) => {
     const p = mod(b + AV, 1);

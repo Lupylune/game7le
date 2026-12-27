@@ -46,7 +46,6 @@ export function givre() {
           }
         }
       },
-      { n: 36, s: 10 },
     );
   }
   fixe(
@@ -146,7 +145,6 @@ export function givre() {
         }
       }
     },
-    { n: 32, s: 6 },
   );
   fixe('milieu', 'grands sapins', (c) => {
     for (const q of [[-4, 74], [20, 96], [44, 66], [66, 46], [118, 34], [404, 40], [428, 78], [454, 104], [480, 82]] as const) {
@@ -218,7 +216,6 @@ export function givre() {
       c.halo(212, SOL - 10, 16, '#ffc868', choix(0.3, 0.3, 0.8));
       c.halo(238, SOL - 10, 16, '#ffc868', choix(0.3, 0.3, 0.8));
     },
-    { n: 32, s: 5 },
   );
   fixe('milieu', 'bonshommes de neige', (c) => {
     for (const q of ([[276, 1], [88, 0.8]] as const)) {
@@ -302,7 +299,6 @@ export function givre() {
         }
       }
     },
-    { s: 6 },
   );
   air('neige', 120, (c, i, a, b, f) => {
     const v = 1 + mod(i, 2);

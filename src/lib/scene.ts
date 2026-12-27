@@ -63,9 +63,6 @@ export let ASY = 0;
 
 type Peintre<C> = (c: C) => void;
 interface Options {
-  /** Durée d'un tour, en secondes, et nombre d'images */
-  s?: number;
-  n?: number;
   /** Ne se répète pas le long du chemin */
   seul?: boolean;
   /** Se débrouille seul de toute la largeur (un terrain, un relief) */
@@ -88,6 +85,11 @@ interface Feuille extends Options {
   attendues?: Set<number>;
 }
 
+/** Tout ce qui bouge suit la même mesure, celle des maquettes : 20 images par seconde, une boucle toutes les 2,4 s */
+export const PAR_S = 20;
+const IMAGES = 48;
+export const BOUCLE_S = IMAGES / PAR_S;
+
 let decor: Decor;
 export function fixe(plan: Plan, nom: string, f: Peintre<Calque>, o: Options = {}) {
   const avant = decor.feuilles.at(-1);
@@ -96,11 +98,10 @@ export function fixe(plan: Plan, nom: string, f: Peintre<Calque>, o: Options = {
   else decor.feuilles.push({ plan, genre: 'fixe', peintres: [{ nom, f, ...o }], images: [undefined], fait: 0, ...o });
 }
 export function boucle(plan: Plan, nom: string, f: Peintre<Calque>, o: Options = {}) {
-  const n = o.n ?? 24;
-  decor.feuilles.push({ s: 4, plan, genre: 'boucle', peintres: [{ nom, f, ...o }], images: Array(n).fill(undefined), fait: 0, ...o, n });
+  decor.feuilles.push({ plan, genre: 'boucle', peintres: [{ nom, f, ...o }], images: Array(IMAGES).fill(undefined), fait: 0, ...o });
 }
 export function vif(plan: Plan, nom: string, f: Peintre<Support>, o: Options = {}) {
-  decor.feuilles.push({ s: 6, plan, genre: 'vif', peintres: [{ nom, f, ...o }], images: [], fait: 0, ...o });
+  decor.feuilles.push({ plan, genre: 'vif', peintres: [{ nom, f, ...o }], images: [], fait: 0, ...o });
 }
 
 const octets = new TextEncoder();
@@ -142,6 +143,11 @@ export class Decor {
     this.oy = g.sol - SOL;
     this.regle('ciel');
     l.peint();
+  }
+
+  /** Ses images se peignent-elles hors de la page ? */
+  get ailleurs(): boolean {
+    return !!this.atelier?.ouvert;
   }
 
   /** Un point de la maquette, à l'écran */
@@ -300,7 +306,7 @@ export class Decor {
       if (q.plan !== plan) continue;
       if (q.genre === 'vif') {
         this.regle(plan);
-        AV = (t / q.s!) % 1;
+        AV = (t / BOUCLE_S) % 1;
         TR = AV * 2 * pi;
         const e = new Ecran(c);
         e.ox = ox + Math.round(dx);
@@ -313,7 +319,7 @@ export class Decor {
       let k = 0;
       if (q.genre === 'boucle') {
         const n = q.images.length;
-        k = floor(((t / q.s!) % 1) * n);
+        k = floor(t * PAR_S + 1e-6) % n;
         if (q.images[k] === undefined) {
           // à défaut, l'image la plus proche déjà peinte
           let j = presse || this.atelier?.ouvert ? 1 : n;
@@ -512,11 +518,11 @@ export function buissons(c: Calque, l: readonly (readonly number[])[], B: Rampe)
   }
 }
 /** Ce qui flotte dans l'air : `f` reçoit le rang du grain et trois tirages à lui */
-export function air(nom: string, nb: number, f: (c: Support, i: number, a: number, b: number, d: number) => void, s = 9) {
+export function air(nom: string, nb: number, f: (c: Support, i: number, a: number, b: number, d: number) => void) {
   vif('air', nom, (c) => {
     graine(3);
     for (let i = 1; i <= nb; i++) f(c, i, rng(), rng(), rng());
-  }, { s });
+  });
 }
 /** Des bouffées qui montent, s'élargissent et s'effacent */
 export function fumee(c: Calque, x: number, y: number, haut: number, r0: number, r1: number, R: Rampe, nb: number, derive: number, force = 1.7) {

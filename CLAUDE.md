@@ -335,7 +335,8 @@ a fox runs there during the transition that precedes it (and sleeps by the fire 
 
 - `lieux/*.ts` — one file per place, drawn in the coordinates of a 480-wide mock-up whose ground is at `SOL` (194).
   A place is a list of layers put on a plane (`ciel`, `loin`, `milieu`, `sol`, `air`): `fixe()` is painted once,
-  `boucle()` is `n` images played over `s` seconds, `vif()` is drawn live each frame (a few points: fireflies, glints).
+  `boucle()` is a loop of 48 images, `vif()` is drawn live each frame (a few points: fireflies, glints). Everything keeps
+  the mock-ups' beat, 20 images a second and 2.4 s a loop (`PAR_S`, `BOUCLE_S`): fewer images or a longer loop looks jerky.
   Prefer a small `boucle` to a big `vif`: this runs next to timed games. `foyer` is what must stay in view on a phone.
   To add one: append to `LIEUX` (`lieux/index.ts`), `NOMS_LIEUX` (`paysage.ts`) **and** `AIRS` (`son.ts`), same order.
 - `scene.ts` is the engine (`Decor`: prepares the images, then draws planes with parallax) and publishes what a painter
@@ -369,7 +370,7 @@ a fox runs there during the transition that precedes it (and sleeps by the fire 
 - `voyage.ts` — pages declare a `Cadre` (place, fox, veil, optional `trajet`) with `poseCadre()`;
   `null` hands back to the page default. `Metteur` draws it, each plane scrolling at its own speed.
   The next place is painted during the verdict pause so nothing hitches mid-scroll.
-- `Scene.tsx` — 60 fps while the fox runs or reacts to a win (4 s) or a loss (8 s), about 25 fps otherwise **including during an épreuve**, static under
+- `Scene.tsx` — 60 fps while the fox runs or reacts to a win (4 s) or a loss (8 s), 20 fps otherwise (`PAR_S`, on the exact beat of the loops) **including during an épreuve**, static under
   `prefers-reduced-motion`.
 
 There is no footer: every page is reached from the home tiles, the top bar or, for `/statistiques`, by clicking the
