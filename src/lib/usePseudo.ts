@@ -20,7 +20,10 @@ export function useChronoVisible(): boolean {
   return useSyncExternalStore(abonne, () => loadSettings().chrono);
 }
 
-/** Le son est-il allumé (haut-parleur de la barre du haut) ? Réactif. */
-export function useSonActif(): boolean {
-  return useSyncExternalStore(abonne, () => loadSettings().son);
+/** Le volume entendu, de 0 (son coupé) à 100. Réactif. */
+export function useVolume(): number {
+  return useSyncExternalStore(abonne, () => {
+    const s = loadSettings();
+    return s.son ? s.volume : 0;
+  });
 }

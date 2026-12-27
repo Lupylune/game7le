@@ -2,23 +2,16 @@ import { useEffect, useRef } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useLueur, useRevelations } from '../lib/finitions';
 import { brancheSon } from '../lib/son';
-import { loadSettings, saveSettings } from '../lib/storage';
-import { usePseudo, useSonActif } from '../lib/usePseudo';
+import { usePseudo } from '../lib/usePseudo';
 import { useApparence } from '../lib/useApparence';
 import { useBadgeEpingle } from '../lib/useBadges';
 import { useVersionPerimee } from '../lib/version';
 import Compte, { BoutonCompte } from './Compte';
+import { MenuLangue, MenuVolume } from './Deroulants';
 import Nouveautes from './Nouveautes';
 import PseudoModal from './PseudoModal';
 import Scene from './Scene';
-import { changeLangue, dit } from '../lib/langue';
-
-function basculeSon() {
-  const s = loadSettings();
-  // rallumer après avoir tout décoché un à un doit bien rendre du son
-  const muet = !s.musique && !s.bruitages;
-  saveSettings({ ...s, son: !s.son, ...(!s.son && muet ? { musique: true, bruitages: true } : {}) });
-}
+import { dit } from '../lib/langue';
 
 export default function Layout() {
   // Charge le badge épinglé au pseudo depuis le serveur dès l'ouverture de
@@ -36,7 +29,6 @@ export default function Layout() {
   const contenuRef = useRef<HTMLElement>(null);
   useRevelations(contenuRef, pathname);
   useLueur();
-  const son = useSonActif();
   const perimee = useVersionPerimee(pathname);
   useEffect(() => brancheSon(), []);
   return (
@@ -57,30 +49,8 @@ export default function Layout() {
               <path d="M4.5 20.5 C5.5 16.5 8.5 14.5 12 14.5 C15.5 14.5 18.5 16.5 19.5 20.5" />
             </svg>
           </Link>
-          <button
-            className="icon-btn"
-            aria-label={dit('Son', 'Sound')}
-            aria-pressed={son}
-            title={son ? dit('Couper le son', 'Mute') : dit('Remettre le son', 'Unmute')}
-            onClick={basculeSon}
-          >
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M4 9.5 V14.5 H7.5 L12 18.5 V5.5 L7.5 9.5 Z" fill="currentColor" />
-              {son ? <path d="M15.5 9 A4.2 4.2 0 0 1 15.5 15 M18.2 6.2 A8.2 8.2 0 0 1 18.2 17.8" /> : <path d="M16 9.5 L21 14.5 M21 9.5 L16 14.5" />}
-            </svg>
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            lang={dit('en', 'fr')}
-            aria-label={dit('English', 'Français')}
-            title={dit('English', 'Français')}
-            onClick={() => changeLangue(dit('en', 'fr'))}
-          >
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M5 21.5 V3.5 C8.5 1.8 11.5 5.2 19.5 3.5 V14 C11.5 15.7 8.5 12.3 5 14" />
-            </svg>
-          </button>
+          <MenuVolume />
+          <MenuLangue />
           <Link to="/parametres" className="icon-btn" aria-label={dit('Paramètres', 'Settings')} title={dit('Paramètres', 'Settings')}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3" />

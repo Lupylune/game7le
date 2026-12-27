@@ -3,7 +3,7 @@ import Mentions from '../components/Mentions';
 import ChampPseudo from '../components/ChampPseudo';
 import { deconnecte } from '../lib/compte';
 import { EV_SETTINGS, loadSettings, resetAll, saveSettings, type Settings } from '../lib/storage';
-import { changeLangue, dit, LANGUE, lisLangue } from '../lib/langue';
+import { changeLangue, dit, LANGUE, LANGUES, lisLangue } from '../lib/langue';
 
 export default function Parametres() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
@@ -79,8 +79,11 @@ export default function Parametres() {
           <span className="hint">{dit('Les mots à trouver changent aussi.', 'The words to find change too.')}</span>
         </label>
         <select id="langue" value={LANGUE} onChange={(e) => changeLangue(lisLangue(e.target.value))}>
-          <option value="fr">Français</option>
-          <option value="en">English</option>
+          {LANGUES.map(([code, nom]) => (
+            <option key={code} value={code}>
+              {nom}
+            </option>
+          ))}
         </select>
       </div>
       <div className="settings-row">

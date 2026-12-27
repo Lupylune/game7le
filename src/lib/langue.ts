@@ -8,6 +8,8 @@
  * reste en français, et se traduit à l'affichage (`lib/noms.ts`).
  */
 export type Langue = 'fr' | 'en';
+/** Chacune sous son propre nom */
+export const LANGUES: [Langue, string][] = [['fr', 'Français'], ['en', 'English']];
 
 const K_LANGUE = 'game7le:langue';
 const estLangue = (l: unknown): l is Langue => l === 'fr' || l === 'en';

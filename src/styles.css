@@ -7105,3 +7105,127 @@ body:has(.run-header) .version-perimee {
     animation: none;
   }
 }
+
+/* ===== Menus de la barre du haut : volume et langue ===== */
+.deroulant {
+  position: relative;
+  display: flex;
+}
+.icon-btn[aria-expanded='true'] {
+  color: var(--accent);
+  border-color: var(--sable);
+}
+.deroulant-panneau {
+  position: absolute;
+  top: calc(100% + var(--sp-2));
+  right: 0;
+  z-index: 1;
+  width: max-content;
+  background: #101a24;
+  border: 2px solid var(--sable);
+  box-shadow: 0 4px 0 #04070b80;
+  transform-origin: top right;
+  animation: panneau-in 0.12s steps(3) both;
+}
+@keyframes panneau-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.menu-volume {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+}
+.menu-volume .icon-btn {
+  flex: none;
+}
+/* Le foyer se lit sur le curseur, pas en cadre autour de la rainure */
+.menu-volume input:focus-visible {
+  outline: none;
+}
+.menu-volume input:focus-visible::-webkit-slider-thumb {
+  border-color: #fff;
+}
+.menu-volume input:focus-visible::-moz-range-thumb {
+  border-color: #fff;
+}
+.menu-volume output {
+  flex: none;
+  min-width: 5ch;
+  padding-right: var(--sp-1);
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* Une rainure et un curseur carrés, au pixel, assez hauts pour le doigt */
+.menu-volume input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 140px;
+  height: 32px;
+  margin: 0;
+  background: linear-gradient(to right, var(--accent) var(--plein), #2b3d4c var(--plein)) center / 100% 8px no-repeat;
+  cursor: pointer;
+}
+.menu-volume input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 24px;
+  background: var(--sable);
+  border: 2px solid var(--trait);
+  box-shadow: inset 0 -3px 0 var(--sable-tranche);
+}
+.menu-volume input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 14px;
+  height: 24px;
+  border-radius: 0;
+  background: var(--sable);
+  border: 2px solid var(--trait);
+  box-shadow: inset 0 -3px 0 var(--sable-tranche);
+}
+.menu-langues {
+  list-style: none;
+  margin: 0;
+  padding: var(--sp-1);
+  min-width: 150px;
+}
+.menu-langues button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 40px;
+  padding: var(--sp-2) var(--sp-3);
+  background: none;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.menu-langues button:hover {
+  background: var(--surface-elevated);
+}
+.menu-langues [aria-current] {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .deroulant-panneau {
+    animation: none;
+  }
+}
+/* Petit écran : calé sur le bord de la barre, sous peine de sortir à gauche */
+@media (max-width: 460px) {
+  .deroulant {
+    position: static;
+  }
+  .deroulant-panneau {
+    top: calc(100% - var(--sp-1));
+    right: var(--sp-2);
+  }
+}
