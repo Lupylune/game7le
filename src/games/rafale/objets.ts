@@ -1,5 +1,5 @@
 /** Les objets des micro-jeux de Rafale, peints avec `lib/matiere`. Tailles en pixels de la scène (320×220). */
-import { bruit, dessin, ENCRE, Pate, RAMPES as T, trame, veines, type Rampe } from '../../lib/matiere';
+import { bruit, dessin, ENCRE, ombre, Pate, RAMPES as T, trame, veines, type Rampe } from '../../lib/matiere';
 
 type Pt = [number, number];
 const TAU = Math.PI * 2;
@@ -666,4 +666,300 @@ export const chassis = () =>
     for (const [x, y, l, h] of [[0, 0, 320, 11], [0, 208, 320, 12], [0, 0, 11, 220], [309, 0, 11, 220]]) p.bloc(x, y, l, h, T.bois, l > h ? veines : (a, b) => veines(b, a), 0.58, 2);
     p.cerne();
     for (const [x, y] of [[5, 5], [314, 5], [5, 214], [314, 214]]) p.boule(x + 0.5, y + 0.5, 2.4, 2.4, T.or);
+  });
+
+/* ===== Troisième fournée (`suite.ts`) ===== */
+
+export const boiteAllumettes = () =>
+  dessin('boite', 208, 112, (p) => {
+    p.poly([[10, 34], [40, 4], [204, 4], [178, 34]], T.rouge, (x, y) => 0.74 - (y - 4) * 0.004 + (bruit(x * 0.3, y * 0.3) - 0.5) * 0.12);
+    p.poly([[178, 34], [204, 4], [204, 74], [178, 106]], T.rouge, (x, y) => 0.24 + (bruit(x * 0.3, y * 0.3) - 0.5) * 0.1);
+    p.cerne();
+    const b = new Pate(208, 112);
+    b.bloc(10, 34, 168, 72, T.rouge, (x, y) => (bruit(x * 0.2, y * 0.2) - 0.5) * 0.1, 0.54, 2);
+    // le grattoir : du grain brun, serré
+    b.peint((x, y) => 0.42 + (bruit(x * 1.3, y * 1.3) - 0.5) * 0.7 + ((Math.floor(x + y) % 5) === 0 ? 0.12 : 0), T.terre, [16, 48, 172, 90]);
+    b.r(16, 46, 156, 2, '#fbd35a');
+    b.r(16, 90, 156, 2, '#fbd35a');
+    b.cerne();
+    p.pose(b);
+    p.pose(petiteEtoile(9), 108, 8);
+  });
+function petiteEtoile(r: number) {
+  const p = new Pate(r * 2 + 4, r * 2 + 4);
+  p.poly(Array.from({ length: 10 }, (_, i): Pt => {
+    const [a, k] = [(i / 10) * TAU - Math.PI / 2, i % 2 ? r * 0.45 : r];
+    return [r + 2 + Math.cos(a) * k, r + 2 + Math.sin(a) * k * 0.7];
+  }), T.or, 0.8);
+  return p.cerne();
+}
+/** L'allumette, tête en bas à gauche en (9, 57) ; `etat` : neuve, brûlée, cassée */
+export const allumette = (etat: 'neuve' | 'brule' | 'cassee') =>
+  dessin(`allumette${etat}`, 72, 68, (p) => {
+    if (etat === 'cassee') p.trait([[12, 54], [32, 42], [38, 30], [62, 6]], 6, T.bois.slice(2));
+    else p.trait([[12, 54], [64, 6]], 6, T.bois.slice(2));
+    p.boule(11, 56, 7, 7, etat === 'brule' ? T.fourrure.slice(0, 4) : T.rouge);
+    p.cerne();
+  });
+
+export const cible = () =>
+  dessin('cible', 34, 104, (p) => {
+    p.boule(17, 52, 15, 50, T.parchemin);
+    const cercles: [number, Rampe][] = [[0.8, T.rouge], [0.6, T.cire], [0.4, T.rouge], [0.2, T.or]];
+    for (const [k, R] of cercles) p.boule(15, 52, 13 * k, 46 * k, R);
+    for (let y = 0; y < 104; y++) for (let x = 0; x < 34; x++) if (p.t[y * 34 + x] && bruit(x * 0.9, y * 0.35) > 0.8) p.p(x, y, '#b58a52');
+    p.cerne();
+  });
+export const arc = (tendu: boolean) =>
+  dessin(`arc${tendu}`, 52, 124, (p) => {
+    const f = tendu ? 14 : 8;
+    const pts = Array.from({ length: 17 }, (_, i): Pt => {
+      const v = (i / 16) * 2 - 1;
+      return [26 + (1 - v * v) * f + (Math.abs(v) > 0.86 ? 4 : 0), 62 + v * (tendu ? 52 : 56)];
+    });
+    p.trait(pts, 7, T.bois);
+    p.tube(26 + f - 5, 50, 10, 24, T.cuivre);
+    p.cerne();
+    const [h, b] = [pts[0], pts[16]];
+    p.trait(tendu ? [h, [5, 62], b] : [h, b], 1.6, ['#d8b890', '#fdf4d8']);
+  });
+export const flechette = () =>
+  dessin('flechette', 82, 18, (p) => {
+    p.tube(10, 7, 60, 4, T.bois.slice(1), true);
+    p.poly([[66, 2], [80, 9], [66, 16]], T.fer, (_x, y) => (y < 9 ? 0.85 : 0.45));
+    for (const [y, s] of [[9, -1], [9, 1]]) p.poly([[4, y], [20, y], [12, y + 8 * s], [0, y + 8 * s]], T.rouge, s < 0 ? 0.75 : 0.45);
+    p.cerne();
+  });
+
+export const pied = () =>
+  dessin('piedBalance', 76, 128, (p) => {
+    p.tube(34, 10, 8, 104, T.or);
+    for (const y of [30, 62, 94]) p.boule(38, y, 7, 4, T.or);
+    p.boule(38, 9, 7, 7, T.or);
+    p.boule(38, 118, 34, 9, T.or).tube(4, 116, 68, 6, T.or);
+    p.cerne();
+  });
+/** Le fléau, penché de `a` pixels de chaque côté */
+export const fleau = (a: number) =>
+  dessin(`fleau${a}`, 204, 64, (p) => {
+    p.trait([[10, 32 + a], [56, 30 + a * 0.5], [102, 32], [148, 30 - a * 0.5], [194, 32 - a]], 7, T.or);
+    p.boule(10, 32 + a, 5, 5, T.or).boule(194, 32 - a, 5, 5, T.or);
+    p.boule(102, 32, 9, 9, T.cuivre);
+    p.cerne();
+  });
+export const plateau = () =>
+  dessin('plateauB', 92, 62, (p) => {
+    for (const x of [8, 84]) p.trait([[46, 2], [x, 44]], 1.8, T.fer.slice(2));
+    p.peint((x, y) => {
+      const v = (y - 44) / 14;
+      const l = 43 * Math.sqrt(Math.max(0, 1 - v * v));
+      return v < 0 || v > 1 || Math.abs(x - 46) > l ? null : 0.7 - v * 0.4 - ((x - 46) / 43) * 0.2 + (v < 0.18 ? 0.25 : 0);
+    }, T.or);
+    p.cerne();
+  });
+export const poids = (v: number, choix: Etat = 'neutre') =>
+  dessin(`poids${v}${choix}`, 48, 54, (p) => {
+    p.trait([[17, 14], [17, 7], [24, 4], [31, 7], [31, 14]], 4, T.fer);
+    p.cerne();
+    const b = new Pate(48, 54);
+    const R = choix === 'bon' ? T.vert : choix === 'faux' ? T.rouge : T.fer;
+    b.peint((x, y) => {
+      const k = (y - 12) / 38;
+      const l = 14 + k * 8;
+      return k < 0 || k > 1 || Math.abs(x - 24) > l ? null : 0.44 - ((x - 24) / 22) * 0.34 + (k < 0.08 ? 0.3 : k > 0.93 ? -0.2 : 0);
+    }, R);
+    b.cerne();
+    chiffre(b, v, 24, 32, 3, '#fff8e0', '#1b1d2c');
+    p.pose(b);
+  });
+
+export const anneauFil = (avant: boolean) =>
+  dessin(`anneauL${avant}`, 44, 74, (p) => {
+    // un anneau vu de biais : la moitié arrière passe derrière le fil
+    p.peint((x, y) => {
+      const d = Math.hypot((x - 22) / 12, (y - 26) / 22);
+      if (d > 1 || d < 0.68 || avant !== x > 22) return null;
+      return 0.72 - (x - 14) * 0.014 - (y - 12) * 0.012;
+    }, T.or);
+    if (avant) p.tube(18, 47, 9, 25, T.rouge).tube(16, 46, 13, 5, T.fer);
+    p.cerne();
+  });
+
+export const globe = () =>
+  dessin('globe', 148, 168, (p) => {
+    p.tube(30, 126, 88, 26, T.bois, false, (x, y) => veines(x, y) * 0.8);
+    p.tube(22, 146, 104, 14, T.bois, false, (x, y) => veines(x, y));
+    p.bloc(54, 131, 40, 14, T.or, undefined, 0.62, 1);
+    for (let k = 0; k < 4; k++) p.r(60 + k * 8, 136, 5, 3, '#8a4a1e');
+    p.cerne();
+  });
+/** L'intérieur de la boule : un ciel d'hiver, une maison, des sapins */
+export const globeDedans = () =>
+  dessin('globeDedans', 124, 124, (p) => {
+    const dans = (x: number, y: number) => Math.hypot(x - 62, y - 62) < 58;
+    p.peint((x, y) => (dans(x, y) ? 0.1 + (y / 124) * 0.8 : null), ['#1c2950', '#2c4070', '#4a6498', '#7fa8c4', '#b8d6e4']);
+    p.peint((x, y) => (dans(x, y) && y > 88 - Math.sin(x * 0.05) * 5 ? 0.95 - (y - 88) * 0.02 + (bruit(x * 0.3, y * 0.5) - 0.5) * 0.2 : null), ['#7fa8c4', '#b8d6e4', '#e4f2f8', '#ffffff']);
+    const b = new Pate(124, 124);
+    for (const [x, y, h] of [[28, 92, 34], [92, 94, 42], [102, 98, 26]])
+      for (let k = 0; k < 3; k++) b.poly([[x, y - h + k * h * 0.22], [x + 6 + k * 4, y - h * 0.62 + k * h * 0.24], [x - 6 - k * 4, y - h * 0.62 + k * h * 0.24]], T.vert.slice(0, 5), (a, c) => (c < y - h + k * h * 0.22 + 5 ? 1.2 : a < x ? 0.6 : 0.3));
+    b.bloc(46, 70, 32, 24, T.bois, veines, 0.55, 1);
+    b.poly([[40, 72], [62, 50], [84, 72]], ['#7fa8c4', '#b8d6e4', '#e4f2f8', '#ffffff'], (x) => (x < 62 ? 1 : 0.6));
+    b.tube(70, 50, 6, 12, T.rouge);
+    b.r(52, 78, 8, 8, '#ffd86a');
+    b.r(66, 80, 7, 14, '#4a2420');
+    b.cerne('#16204a');
+    p.pose(b);
+  });
+/** Le verre par-dessus : un reflet et un bord */
+export const globeVerre = () =>
+  dessin('globeVerre', 130, 130, (p) => {
+    for (let y = 0; y < 130; y++)
+      for (let x = 0; x < 130; x++) {
+        const d = Math.hypot(x - 64.5, y - 64.5);
+        if (d > 62.5) continue;
+        if (d > 61) p.p(x, y, ENCRE);
+        else if (d > 57) p.p(x, y, x + y < 118 ? '#eaffff' : '#7fb4c8');
+        else if (Math.hypot((x - 38) / 11, (y - 36) / 17) < 1 && Math.hypot((x - 43) / 12, (y - 41) / 18) > 1) p.p(x, y, '#ffffff');
+        else if (d > 52 && x > 78 && y > 78 && trame(x, y) > 0.5) p.p(x, y, '#cfeaf2');
+      }
+  });
+
+/** La pièce de puzzle, en blanc : un pochoir. Ses tenons dépassent de 10. */
+export const pochoir = () =>
+  dessin('pochoir', 92, 92, (p) => {
+    p.peint((x, y) => {
+      const dans = x > 12 && x < 80 && y > 12 && y < 80;
+      const t = (a: number, b: number) => Math.hypot(x - a, y - b) < 9.5;
+      return ((dans && !t(46, 75) && !t(17, 46)) || t(46, 10) || t(82, 46)) ? 1 : null;
+    }, ['#ffffff']);
+  });
+/** Son liseré : clair en haut à gauche, d'encre dehors */
+export const lisere = () =>
+  dessin('lisere', 94, 94, (p) => {
+    const m = new Pate(94, 94);
+    m.peint((x, y) => {
+      const dans = x > 13 && x < 81 && y > 13 && y < 81;
+      const t = (a: number, b: number) => Math.hypot(x - a, y - b) < 9.5;
+      return ((dans && !t(47, 76) && !t(18, 47)) || t(47, 11) || t(83, 47)) ? 1 : null;
+    }, ['#ffffff']);
+    const plein = (x: number, y: number) => x >= 0 && y >= 0 && x < 94 && y < 94 && !!m.t[y * 94 + x];
+    for (let y = 0; y < 94; y++)
+      for (let x = 0; x < 94; x++) {
+        if (plein(x, y)) {
+          if (!plein(x - 1, y) || !plein(x, y - 1)) p.p(x, y, '#fff8e0');
+          else if (!plein(x + 1, y) || !plein(x, y + 1)) p.p(x, y, '#5a3522');
+        } else if (plein(x - 1, y) || plein(x + 1, y) || plein(x, y - 1) || plein(x, y + 1)) p.p(x, y, ENCRE);
+      }
+  });
+
+export const fraise = (mure: boolean) =>
+  dessin(`fraise${mure}`, 38, 42, (p) => {
+    const R: Rampe = mure ? T.rouge : ['#5f7a4a', '#8fae62', '#bcd08a', '#dce6b4', '#f4f6dc'];
+    p.peint((x, y) => {
+      const v = (y - 10) / 28;
+      const l = 15 * Math.sqrt(Math.max(0, 1 - v ** 1.9)) * Math.min(1, 0.72 + v * 1.4);
+      if (v < 0 || v > 1 || Math.abs(x - 19) > l) return null;
+      return 0.52 - ((x - 19) / 15) * 0.34 - v * 0.14 + (Math.hypot(x - 12, y - 17) < 3 ? 0.4 : 0);
+    }, R);
+    for (const [x, y] of [[12, 22], [19, 18], [26, 22], [15, 28], [23, 28], [19, 34], [19, 25]]) {
+      p.r(x, y, 2, 2, mure ? '#fbd35a' : '#8fae62');
+      p.p(x + 1, y + 2, mure ? '#6e1a2e' : '#5f7a4a');
+    }
+    for (let k = 0; k < 5; k++) {
+      const a = Math.PI * (0.05 + k * 0.225);
+      p.poly([[19 - 3, 9], [19 + 3, 9], [19 + Math.cos(a) * 14, 9 + Math.sin(a) * 7]], T.vert, 0.75 - k * 0.1);
+    }
+    p.trait([[19, 9], [20, 2]], 3, T.vert);
+    p.cerne();
+  });
+/** Un mur de feuilles, où pousse ce qu'on cueille */
+export const buisson = () =>
+  dessin('buisson', 320, 200, (p) => {
+    for (let pass = 0; pass < 3; pass++)
+      for (let i = 0; i < 70; i++) {
+        const x = ((i * 71 + pass * 29) % 344) - 12;
+        const y = 24 + ((i * 47 + pass * 13) % 180);
+        if (y < 34 + Math.sin(x * 0.03) * 12 + pass * 4) continue;
+        const a = bruit(i * 1.7, pass) * 3.14;
+        const [cs, sn] = [Math.cos(a), Math.sin(a)];
+        p.peint((m, n) => {
+          const [u, v] = [((m - x) * cs + (n - y) * sn) / 15, (-(m - x) * sn + (n - y) * cs) / (8 - Math.abs(((m - x) * cs + (n - y) * sn) / 15) * 5)];
+          if (u * u + v * v > 1) return null;
+          return 0.12 + pass * 0.17 + (Math.abs(v) < 0.12 ? 0.22 : 0) - v * 0.12 - (y / 200) * 0.1 + (Math.abs((u * 6 + Math.abs(v) * 2) % 1) < 0.2 ? -0.07 : 0);
+        }, T.vert, [x - 16, y - 16, x + 16, y + 16]);
+      }
+    // rien ne doit rester à jour sous les premières feuilles
+    p.peint((x, y) => (!p.t[Math.floor(y) * 320 + Math.floor(x)] && y > 52 + Math.sin(x * 0.03) * 12 ? 0.1 + bruit(x * 0.2, y * 0.2) * 0.2 : null), T.vert);
+    p.cerne('#0c2426');
+  });
+
+const LANTERNES: Rampe[] = [T.rouge, T.or, T.vert, T.bleu];
+export const lanterne = (n: number, allumee: boolean) =>
+  dessin(`lanterne${n}${allumee}`, 58, 84, (p) => {
+    p.trait([[29, 1], [29, 14]], 3, T.fer);
+    p.tube(17, 12, 24, 7, T.bois);
+    p.tube(19, 62, 20, 6, T.bois);
+    p.trait([[29, 68], [29, 80]], 3, T.or);
+    p.cerne();
+    const b = new Pate(58, 84);
+    const R = LANTERNES[n];
+    b.peint((x, y) => {
+      const v = (y - 40) / 23;
+      const l = 25 * Math.sqrt(Math.max(0, 1 - v * v * 0.72));
+      const u = (x - 29) / l;
+      if (Math.abs(v) > 1 || Math.abs(u) > 1) return null;
+      const cote = Math.abs((Math.asin(u) * 4) % 1) < 0.14 ? -0.14 : 0;
+      return allumee ? 1.02 - Math.hypot(u, v) * 0.42 + cote * 0.6 : 0.26 - u * 0.16 - v * 0.08 + cote;
+    }, R);
+    b.cerne();
+    // un signe par lanterne, pour qui confond les couleurs
+    const t = allumee ? '#5a1a24' : R[4];
+    if (n === 0) for (let j = -5; j <= 5; j++) b.r(29 - (5 - Math.abs(j)), 40 + j, 2 * (5 - Math.abs(j)) + 1, 1, t);
+    if (n === 1) b.r(24, 35, 11, 11, t);
+    if (n === 2) for (let j = 0; j < 10; j++) b.r(29 - j / 2, 35 + j, j + 1, 1, t);
+    if (n === 3) { b.r(27, 34, 4, 13, t); b.r(23, 38, 12, 4, t); }
+    p.pose(b);
+  });
+
+export const avion = (monte: number) =>
+  dessin(`avion${monte}`, 62, 46, (p) => {
+    const d = monte * 6;
+    p.poly([[4, 16 + d], [58, 22 - d], [22, 32 + d * 0.4]], T.cire, 0.62);
+    p.poly([[22, 32 + d * 0.4], [58, 22 - d], [28, 42 + d * 0.4]], T.parchemin, 0.3);
+    p.cerne();
+    const b = new Pate(62, 46);
+    b.poly([[2, 12 + d], [58, 22 - d], [20, 26 + d * 0.6]], T.cire, (x) => 1.02 - (x - 4) * 0.003);
+    b.trait([[14, 17 + d * 0.8], [40, 20 - d * 0.4]], 2, T.rouge);
+    b.cerne();
+    p.pose(b);
+  });
+/** Une colonne de marbre, `h` de haut ; son chapiteau est du côté de l'ouverture */
+export const colonne = (h: number, pendue: boolean) =>
+  dessin(`colonne${h}${pendue}`, 44, h + 2, (p) => {
+    p.tube(8, 0, 28, h, ['#6a5888', '#9a86b0', '#c8b8d4', '#ece4f0', '#ffffff'], false, (x, y) => (Math.floor(x - 8) % 7 < 2 ? -0.16 : 0) + (bruit(x * 0.3, y * 0.08) - 0.5) * 0.12);
+    const y0 = pendue ? h - 14 : 2;
+    p.bloc(2, y0, 40, 12, T.or, undefined, 0.62, 2);
+    p.cerne();
+  });
+/** Le creux laissé par la pièce, et son ombre portée */
+const decoupe = (cle: string, teintes: Rampe) =>
+  dessin(cle, 94, 94, (p) => {
+    const plein = (x: number, y: number) => {
+      const t = (a: number, b: number) => Math.hypot(x - a, y - b) < 9.5;
+      return (x > 13 && x < 81 && y > 13 && y < 81 && !t(47, 76) && !t(18, 47)) || t(47, 11) || t(83, 47);
+    };
+    p.peint((x, y) => (plein(x, y) ? (!plein(x, y - 5) || !plein(x - 5, y) ? 0 : 0.7 + (bruit(x * 0.3, y * 0.3) - 0.5) * 0.4) : null), teintes);
+    p.cerne();
+  });
+export const trou = () => decoupe('trou', ['#0c1218', '#1d2733', '#283644', '#364858']);
+export const ombrePiece = () => {
+  const s = decoupe('trou', ['#0c1218', '#1d2733', '#283644', '#364858']);
+  return ombre('ombrePiece', s, 'rgba(8,6,20,.45)');
+};
+/** Le cadre doré du tableau */
+export const passePartout = () =>
+  dessin('passePartout', 320, 220, (p) => {
+    for (const [x, y, l, h] of [[0, 0, 320, 9], [0, 211, 320, 9], [0, 0, 9, 220], [311, 0, 9, 220]]) p.bloc(x, y, l, h, T.or, (a, b) => (Math.floor((l > h ? a : b) / 4) % 3 === 0 ? -0.12 : 0.04), 0.56, 2);
+    p.cerne();
+    for (const [x, y] of [[4, 4], [315, 4], [4, 215], [315, 215]]) p.boule(x + 0.5, y + 0.5, 4, 4, T.cuivre);
   });

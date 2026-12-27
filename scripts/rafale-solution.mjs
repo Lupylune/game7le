@@ -31,6 +31,11 @@ export function resout(gen, i, t0 = 350) {
   for (let y = 12; y < 108; y += 8) for (let x = 6; x < 158; x += 8) grille.push([x, y]);
   // ne rien faire, taper une fois, glisser, frotter, marteler
   if (bon([])) return [];
+  const guide = gen()[i].micro.guide?.();
+  if (guide) {
+    const g = trait(guide, t0);
+    return bon(g) || null;
+  }
   // le milieu de la première fenêtre qui marche : une souris n'est pas à la milliseconde
   const instants = [];
   for (let t = t0; t < d; t += 20) {
@@ -90,10 +95,27 @@ export function resout(gen, i, t0 = 350) {
   }
   // une suite de touches, d'étape en étape
   const { etape } = gen()[i].micro;
-  if (!etape) return null;
+  if (etape) for (const depart of [t0, d * 0.5]) {
+    const g = parEtapes(gen, i, grille, depart, depart === t0 ? 260 : d * 0.14);
+    if (g) return g;
+  }
+  // tenir, lâcher, tenir encore : on passe une porte, puis la suivante
+  const tenir = (a, b) => [['bas', 80, 55, a], ['haut', 80, 55, b]];
+  for (const pas of [90, 45])
+    for (let a = 30; a < d * 0.6; a += pas)
+      for (let b = a + 60; b < d * 0.7; b += pas) {
+        const [, fin] = joue(gen, i, tenir(a, b));
+        if (fin < d * 0.6) continue;
+        if (bon(tenir(a, b))) return tenir(a, b);
+        for (let e = b + 60; e < d * 0.9; e += pas) for (let f = e + 60; f < d; f += pas) if (bon([...tenir(a, b), ...tenir(e, f)])) return [...tenir(a, b), ...tenir(e, f)];
+      }
+  return null;
+}
+function parEtapes(gen, i, grille, t0, pas) {
+  const bon = (g) => joue(gen, i, g)[0] === 'gagne' && g;
   const g = [];
   for (let n = 0; n < 8; n++) {
-    const t = t0 + n * 260;
+    const t = t0 + n * pas;
     const p = grille.filter((q) => {
       const { micro } = gen()[i];
       let v;

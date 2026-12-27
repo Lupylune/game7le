@@ -595,7 +595,7 @@ it.
 
 ### Rafale (`src/games/Rafale.tsx`, `src/games/rafale/`)
 
-WarioWare's gameplay with our own art: ten micro-games in a row (fifteen on the challenge) out of 25, each one order and
+WarioWare's gameplay with our own art: ten micro-games in a row (fifteen on the challenge) out of 35 (`microjeux.ts`, `suite.ts`), each one order and
 at most three seconds, four lives, +5 s per miss, −20 s (−30) for reaching the
 end, +30 s when out. Daily from 2026-12-29, weekly from Monday 2027-01-04. `genRafale()` shuffles `TOUS` and builds each
 micro-game before play: **adding, removing or reordering one rewrites past draws**. A `Micro` is a small state machine:
@@ -603,7 +603,7 @@ micro-game before play: **adding, removing or reordering one rewrites past draws
 one), `pas(t)` returns what time alone decides *with the exact instant it happened*, never the frame that noticed it.
 That, chaining phases on planned instants, reading drags at the recorder's pace and positions to the thousandth, is what
 makes a replay end the same. `scripts/rafale-solution.mjs` finds winning gestures for any draw by trial (used to film
-the preview); a micro-game it can't solve needs a new kind of attempt there.
+the preview); a micro-game it can't solve needs a new kind of attempt there, or a `guide()` (the path to draw).
 
 Everything is in time with the music (`air.ts`): 4 eighth notes of order, 16 of play, 3 of verdict, the eighth note
 shrinking twice (`RYTHME`, daily 184 / 162 / 140 ms). The song has eight phrases, one per micro-game, a tone higher at

@@ -86,7 +86,7 @@ Pokédle toutes générations en 12 essais, Ricochet en solutions de 8 à 9 coup
 | 15 | Atlas | panorama 360° + carte, à la GeoGuessr | pool de grandes villes + Mapillary, cibles pré-résolues au build, repli en photo fixe (seule épreuve à exiger le réseau) | — |
 | 16 | Tempo | reproduire 5 durées de mémoire | durées tirées au sort, restitution par appui maintenu | sorti du pool le 2026-09-14 |
 | 17 | Ricochet | Ricochet Robots 16×16 | plateau physique transcrit (12 quadrants), BFS complet, solution optimale de 6 à 8 coups | 8 à 9 coups |
-| 18 | Rafale | dix micro-jeux de 3 s à la chaîne, quatre vies | 25 micro-jeux maison (attraper, couper, pêcher…), dix tirés par jour, rythme qui monte | 15 micro-jeux, plus rapides |
+| 18 | Rafale | dix micro-jeux de 3 s à la chaîne, quatre vies | 35 micro-jeux maison (attraper, couper, pêcher…), dix tirés par jour, rythme qui monte | 15 micro-jeux, plus rapides |
 
 Les jeux à solution cachée proposent un bouton **« Vérifier »** (les cases fausses clignotent en
 rouge ~2 s, +5 s) plutôt qu'un bouton qui révèle la réponse — Sudoku, Paire, Nonogramme, Croisés,

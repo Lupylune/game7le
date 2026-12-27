@@ -332,6 +332,48 @@ export const BRUITS_JEU = {
     choc(c, s, t, 290, 2.5, 0.14, 0.024);
     choc(c, s, t + 0.07, 340, 2.5, 0.05, 0.016);
   },
+  gratte: (c, s, t) => frappe(c, s, t, { type: 'highpass', f: 2600 * varie(), duree: 0.07, vol: 0.13, attaque: 0.015 }),
+  embrase: (c, s, t) => {
+    frappe(c, s, t, { type: 'highpass', f: 3000, vers: 900, duree: 0.13, vol: 0.3, attaque: 0.01 });
+    frappe(c, s, t + 0.05, { type: 'bandpass', f: 300, vers: 1100, q: 0.8, duree: 0.34, vol: 0.4, attaque: 0.08 });
+    grains(c, s, t + 0.2, 6, 0.3, 2600, 0.07);
+  },
+  decoche: (c, s, t) => {
+    sonne(c, s, { onde: 'triangle', f: 210, vers: 145, t, duree: 0.12, vol: 0.2, attaque: 0.001, fin: 0.04 });
+    frappe(c, s, t, { type: 'bandpass', f: 1400, vers: 4200, q: 1.4, duree: 0.13, vol: 0.2, attaque: 0.03 });
+  },
+  plante: (c, s, t) => {
+    choc(c, s, t, 230, 2.6, 0.2, 0.022);
+    frappe(c, s, t, { type: 'lowpass', f: 1400, duree: 0.05, vol: 0.24 });
+    for (let n = 0; n < 5; n++) sonne(c, s, { onde: 'triangle', f: 340, t: t + 0.03 + n * 0.028, duree: 0.012, vol: 0.055 * (1 - n / 6), attaque: 0.002 });
+  },
+  poids: (c, s, t) => {
+    choc(c, s, t, 470 * varie(0.04), 2.76, 0.12, 0.08);
+    sonne(c, s, { onde: 'sine', f: 140, vers: 80, t, duree: 0.05, vol: 0.18, attaque: 0.001 });
+  },
+  fil: (c, s, t, k = 1) => choc(c, s, t, 1400 * k, 2.4, 0.022, 0.025),
+  decharge: (c, s, t) => {
+    for (let n = 0; n < 11; n++) sonne(c, s, { onde: 'carree', f: n % 2 ? 118 : 1650 * varie(0.35), t: t + n * 0.02, duree: 0.016, vol: 0.075 });
+    frappe(c, s, t, { type: 'highpass', f: 3800, duree: 0.24, vol: 0.13 });
+  },
+  secoue: (c, s, t, k = 1) => {
+    frappe(c, s, t, { type: 'bandpass', f: 820 * k, vers: 1500 * k, q: 1.2, duree: 0.1, vol: 0.26, attaque: 0.03 });
+    grains(c, s, t, 6, 0.1, 3400, 0.07);
+  },
+  emboite: (c, s, t) => {
+    choc(c, s, t, 700, 2.2, 0.13, 0.014);
+    choc(c, s, t + 0.05, 1050, 2.2, 0.09, 0.03);
+  },
+  cueille: (c, s, t, k = 1) => {
+    sonne(c, s, { onde: 'sine', f: 420 * k, vers: 760 * k, t, duree: 0.055, vol: 0.13, attaque: 0.004 });
+    grains(c, s, t, 3, 0.05, 2300, 0.1);
+  },
+  lanterne: (c, s, t, k = 1) => {
+    choc(c, s, t, 440 * k, 2, 0.1, 0.13);
+    sonne(c, s, { onde: 'triangle', f: 220 * k, t, duree: 0.09, vol: 0.09, attaque: 0.004, fin: 0.06 });
+  },
+  plane: (c, s, t, k = 1) => frappe(c, s, t, { type: 'bandpass', f: 520 * k, vers: 700 * k, q: 1.6, duree: 0.15, vol: 0.1, attaque: 0.06 }),
+  franchit: (c, s, t, k = 1) => sonne(c, s, { onde: 'carree', f: 784 * k, vers: 1046 * k, t, duree: 0.09, vol: 0.06, attaque: 0.006 }),
 } satisfies Record<string, Recette>;
 
 export type BruitJeu = keyof typeof BRUITS_JEU;
