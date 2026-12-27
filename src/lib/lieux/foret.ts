@@ -75,6 +75,7 @@ export function foret() {
         }
       }
     },
+    { n: 16, s: 8 },
   );
   const GRANDS = [[38, 15], [148, 12], [352, 13], [446, 18]];
   fixe('milieu', 'grands arbres', (c) => {
@@ -160,6 +161,7 @@ export function foret() {
         c.halo(q[0] + s * l * 0.5, q[1], 15, '#5fe8c8', w * choix(0.5, 1, 1), 0.8);
       }
     },
+    { n: 20, s: 7 },
   );
   fixe('milieu', 'canopée', (c) => {
     const V = voile(FEUILLE, AIR, 0.26);
@@ -202,6 +204,7 @@ export function foret() {
         }
       });
     },
+    { n: 20, s: 6 },
   );
   const champignon = (c: Calque, x: number, bas: number, h: number, l: number, R: Rampe, taches: number[][]) => {
     c.colonne(
@@ -294,6 +297,7 @@ export function foret() {
         c.halo(x + 9, SOL - 10, 17 + sin(TR * 2), '#ffc460', choix(0.3, 0.75, 0.75));
       }
     },
+    { n: 12, s: 3 },
   );
   sol(
     {
@@ -347,6 +351,7 @@ export function foret() {
         }
       }
     },
+    { n: 24, s: 5 },
   );
   boucle(
     'sol',
@@ -370,6 +375,7 @@ export function foret() {
         c.halo(q[0], q[1] - q[2], q[3] * 0.9, '#5fe8c8', 0.4 + 0.15 * sin(TR + q[0]));
       }
     },
+    { n: 24, s: 6 },
   );
   air('lucioles', 46, (c, i, a, b, f) => {
     const x = a * L + sin(TR + f * 6.3) * 9,

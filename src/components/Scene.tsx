@@ -2,16 +2,17 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { Link, useLocation } from 'react-router-dom';
 import { dit } from '../lib/langue';
 import { cadrePhare, taillePixel } from '../lib/paysage';
-import { PAR_S } from '../lib/scene';
 import { cadre, ecouteCadre, Metteur, posePage } from '../lib/voyage';
+
+/** Entre deux images du décor, quand rien ne court : 25 par seconde */
+const CADENCE_MS = 38;
 
 /**
  * Décor en pixels, monté une fois par le Layout, derrière toute l'app. L'accueil
  * montre le lac ; un run fait traverser au renard un lieu par épreuve.
  *
- * Deux cadences : 60 images/s quand le renard court et que le monde défile, 20 le
- * reste du temps, épreuves comprises : celle du décor (`PAR_S`), sur ses temps exacts,
- * pour que chaque image dure autant que les autres.
+ * Deux cadences : 60 images/s quand le renard court et que le monde défile, 25 le
+ * reste du temps, épreuves comprises — il attend à côté du plateau, le décor vit.
  * Les images du décor sont gardées (`lib/scene.ts`) : les reposer coûte un dixième
  * de milliseconde, négligeable devant un jeu chronométré. Sous `prefers-reduced-motion`,
  * chaque lieu est montré fixe.
@@ -64,9 +65,8 @@ export default function Scene() {
       raf = requestAnimationFrame(boucle);
       if (calme.matches) return;
       const vif = metteur.enMouvement(t);
-      const rang = Math.floor((t / 1000) * PAR_S + 1e-6);
-      if (!vif && rang === dernier) return;
-      dernier = rang;
+      if (!vif && t - dernier < CADENCE_MS) return;
+      dernier = t;
       metteur.dessine(t, false);
       if (metteur.montre) toile.classList.add('peinte');
     };

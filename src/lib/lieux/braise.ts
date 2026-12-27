@@ -64,6 +64,7 @@ export function braise() {
         );
       }
     },
+    { n: 40, s: 7 },
   );
   fixe('loin', 'volcans lointains', (c) => {
     c.massif(SOL - 2, 66, 58, voile(ROC, AIR, 0.5), { min: 0.35, raide: 0.95 });
@@ -137,6 +138,7 @@ export function braise() {
         c.px(p < 0.5 ? LAVE[5] : LAVE[3], x, y, mod(i, 3) === 0 ? 2 : 1, mod(i, 3) === 0 ? 2 : 1);
       }
     },
+    { n: 36, s: 3.6 },
   );
   // orgues de basalte : des fûts serrés, coupés net
   const orgues = (c: Calque, x: number, l: number, h: number, V: number, s: number) => {
@@ -229,6 +231,7 @@ export function braise() {
         c.halo(x, SOL - 9, 24, '#ff6a20', 0.42 + 0.08 * sin(TR + x), 0.8);
       }
     },
+    { n: 40, s: 8 },
   );
   fixe('sol', 'arbres calcinés', (c) => {
     const B = [ROC[0], ROC[1], ROC[2], ROC[3]];
@@ -296,6 +299,7 @@ export function braise() {
         c.halo(q[0], SOL - q[1] * 0.2, 15, '#ff7a2a', 0.35 + 0.15 * sin(TR + i));
       }
     },
+    { n: 16, s: 3 },
   );
   sol({
     herbe: CEN,
@@ -333,6 +337,7 @@ export function braise() {
         }
       }
     },
+    { n: 24, s: 5 },
   );
   fixe('sol', 'premier plan', (c) => {
     for (const q of [[8, 30, 46], [30, 20, 26], [236, 18, 20], [258, 14, 15], [452, 26, 34], [474, 34, 54]] as const) {

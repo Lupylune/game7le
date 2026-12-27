@@ -74,6 +74,7 @@ export function aube() {
       }
       c.halo(240, 118, 150, '#fff4b8', 0.7 + 0.06 * sin(TR), 0.8);
     },
+    { n: 8, s: 12 },
   );
   fixe(
     'ciel',
@@ -272,6 +273,7 @@ export function aube() {
         voileau(c, X - 87 + (hache(i, 6) - 0.5) * 40 + sin(p * 6 + i) * 2, SOL - 5 - p * 34, '#c8fff0', 1 - p);
       }
     },
+    { n: 24, s: 4 },
   );
   boucle(
     'milieu',
@@ -287,6 +289,7 @@ export function aube() {
       });
       c.halo(X + 1, SOL - 16, 36, '#ffdc70', 0.75 + 0.12 * sin(TR));
     },
+    { n: 12, s: 4 },
   );
   boucle(
     'milieu',
@@ -299,6 +302,7 @@ export function aube() {
         c.halo(q[0] + 3, q[1] + 4, 11, '#58f0d8', v * choix(0.5, 0.5, 0.8));
       }
     },
+    { n: 24, s: 5 },
   );
   const FOND = [[62, 44, 60, 22, 0.16], [150, 34, 56, 24, 0.18], [240, 40, 62, 26, 0.2], [330, 34, 58, 24, 0.18], [420, 46, 62, 22, 0.16]];
   const MASSES = [
@@ -348,6 +352,7 @@ export function aube() {
         }
       }
     },
+    { n: 24, s: 6 },
   );
   boucle(
     'milieu',
@@ -370,6 +375,7 @@ export function aube() {
         }
       });
     },
+    { n: 20, s: 6 },
   );
   // les neuf mondes : un par lieu du voyage
   boucle(
@@ -416,6 +422,7 @@ export function aube() {
         }
       }
     },
+    { n: 24, s: 6 },
   );
   boucle(
     'milieu',
@@ -500,6 +507,7 @@ export function aube() {
         );
       }
     },
+    { n: 40, s: 7 },
   );
   fixe('sol', 'pierres levées', (c) => {
     const stele = (x: number, h: number, l: number, runes: number[], pen: number) => {
@@ -553,6 +561,7 @@ export function aube() {
           c.halo(q[0], SOL - q[1], 24, '#58f0d8', 0.4 + 0.15 * sin(TR + i));
         }
       },
+      { n: 12, s: 5 },
     );
   }
   sol({ herbe: PRE, chemin: MARBRE, paves: true, bas: lum(['#1c2c2c', '#2a4434', '#446438', '#6c8a40', '#a0ac50']), cailloux: MARBRE });
@@ -567,6 +576,7 @@ export function aube() {
         fleur(c, x, y, lum([['#ffffff', '#ffa8bc', '#ffd84c', '#c8b0f8'][mod(i, 4)]], 0.6)[0], mod(i, 4) === 2 ? '#e08c24' : '#ffd84c');
       }
     },
+    { n: 24, s: 5 },
   );
   boucle(
     'sol',
@@ -593,6 +603,7 @@ export function aube() {
       c.rocher(120, 258, 26, 11, voile(MARBRE, B[0], 0.5), [B[2], B[3], B[4]]);
       c.rocher(366, 254, 20, 9, voile(MARBRE, B[0], 0.5), [B[2], B[3], B[4]]);
     },
+    { n: 24, s: 6 },
   );
   air('feuilles qui tombent', 44, (c, i, a, b, f) => {
     const p = mod(b + AV * (1 + mod(i, 2)), 1);

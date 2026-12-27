@@ -1,5 +1,5 @@
-import { sin, floor, abs, max, min, mod, rangs, graine, rng, pi, trame, hache, bruit, voile, encre, roche, maconnerie, type Calque } from '../pinceau';
-import { BOUCLE_S, L, SOL, AV, TR, BAS, fixe, boucle, choix, lum, voileau, ciel, astre, sol, souffle, brin, prairie, fleur, air } from '../scene';
+import { sin, floor, abs, max, min, mod, rangs, graine, rng, trame, hache, bruit, voile, encre, roche, maconnerie, type Calque } from '../pinceau';
+import { L, SOL, AV, TR, BAS, fixe, boucle, choix, lum, voileau, ciel, astre, sol, souffle, brin, prairie, fleur, air } from '../scene';
 
 export function iles() {
   const NU = choix(
@@ -34,15 +34,13 @@ export function iles() {
     },
     { derive: 1.6 },
   );
-  const tour = (t: number) => (t / BOUCLE_S) * 2 * pi;
-  /** Un banc de nuages qui va et vient */
-  const berce = (f: number, a: number) => (t: number): [number, number] => [sin(tour(t) + f) * a, 0];
   fixe('loin', 'grands nuages', (c) => {
     graine(21);
-    c.cumulus(-30, 170, 150, 70, voile(NU, AIR, 0.22));
-    c.cumulus(330, 172, 170, 86, voile(NU, AIR, 0.22));
-    c.cumulus(170, 176, 120, 40, voile(NU, AIR, 0.3));
-  }, { bouge: berce(0, 1.2) });
+    const d = 0;
+    c.cumulus(-30 + d, 170, 150, 70, voile(NU, AIR, 0.22));
+    c.cumulus(330 + d, 172, 170, 86, voile(NU, AIR, 0.22));
+    c.cumulus(170 + d, 176, 120, 40, voile(NU, AIR, 0.3));
+  });
   // une île : la roche se défait vers le bas en pointes, l'herbe déborde
   const ile = (c: Calque, x: number, y: number, l: number, h: number, V: number, s: number) => {
     const R = voile(ROC, AIR, V),
@@ -75,7 +73,7 @@ export function iles() {
   // les îles flottent, chacune à son heure ; `t` en secondes
   const flotte =
     (i: number, a = 1.4) =>
-    (t: number): [number, number] => [0, floor(sin(tour(t) + i * 1.9) * a + 0.5)];
+    (t: number): [number, number] => [0, floor(sin(t * 0.9 + i * 1.9) * a + 0.5)];
   for (const pair of [0, 1])
    fixe('loin', 'îles lointaines', (c) => {
     for (const [i, q] of rangs([[60, 62, 46], [176, 44, 34], [298, 74, 40], [446, 58, 50], [132, 106, 26], [352, 34, 24]] as const)) {
@@ -109,11 +107,14 @@ export function iles() {
       }
     }
   }, { bouge: flotte(3 + pair * 2, 1) });
-  for (const k of [1, 2])
-    fixe('loin', 'mer de nuages', (c) => {
+  fixe('loin', 'mer de nuages', (c) => {
+    for (let k = 1; k <= 2; k++) {
       graine(40 + k);
-      for (let i = -1; i <= 7; i++) c.cumulus(i * 70 - 10 + (k - 1) * 33, SOL + 4, 92, 46 - k * 11, voile(NU, AIR, k === 1 ? 0.3 : 0.06));
-    }, { bouge: berce(k * 2, k + 0.5) });
+      for (let i = -1; i <= 7; i++) {
+        c.cumulus(i * 70 - 10 + (k - 1) * 33, SOL + 4, 92, 46 - k * 11, voile(NU, AIR, k === 1 ? 0.3 : 0.06));
+      }
+    }
+  });
   const cascade = (c: Calque, x: number, y: number, l: number, bas: number) => {
     for (let Y = y; Y <= bas; Y++) {
       const p = (Y - y) / (bas - y);
@@ -177,8 +178,8 @@ export function iles() {
         PRE,
       );
     }, { bouge });
-    boucle('milieu', 'cascade', (c) => { cascade(c, 128, y - 2, 8, SOL + 4); }, { bouge });
-    boucle('milieu', 'cerisier', (c) => { cime(c, 82, y - 3, 58); }, { bouge });
+    boucle('milieu', 'cascade', (c) => { cascade(c, 128, y - 2, 8, SOL + 4); }, { n: 32, s: 2.6, bouge });
+    boucle('milieu', 'cerisier', (c) => { cime(c, 82, y - 3, 58); }, { n: 20, s: 6, bouge });
   }
   {
     // l'île au temple
@@ -227,8 +228,8 @@ export function iles() {
         PRE,
       );
     }, { bouge });
-    boucle('milieu', 'cascade', (c) => { cascade(c, 396, y - 2, 10, SOL + 4); }, { bouge });
-    boucle('milieu', 'cerisier', (c) => { cime(c, 410, y - 3, 34); }, { bouge });
+    boucle('milieu', 'cascade', (c) => { cascade(c, 396, y - 2, 10, SOL + 4); }, { n: 32, s: 2.6, bouge });
+    boucle('milieu', 'cerisier', (c) => { cime(c, 410, y - 3, 34); }, { n: 20, s: 6, bouge });
   }
   {
     // la petite, tout en haut
@@ -238,8 +239,8 @@ export function iles() {
       ile(c, 232, y, 56, 46, 0.12, 29);
       tronc(c, 224, y - 3, 36);
     }, { bouge });
-    boucle('milieu', 'cascade', (c) => { cascade(c, 246, y - 2, 5, 158); }, { bouge });
-    boucle('milieu', 'cerisier', (c) => { cime(c, 224, y - 3, 36); }, { bouge });
+    boucle('milieu', 'cascade', (c) => { cascade(c, 246, y - 2, 5, 158); }, { n: 32, s: 2.6, bouge });
+    boucle('milieu', 'cerisier', (c) => { cime(c, 224, y - 3, 36); }, { n: 20, s: 6, bouge });
   }
   fixe('milieu', 'pierres en suspens', (c) => {
       for (const q of [[170, 116, 9], [184, 124, 6], [268, 98, 8], [282, 104, 5], [196, 108, 4]] as const) {
@@ -264,6 +265,7 @@ export function iles() {
         }
       }
     },
+    { n: 24, s: 3 },
   );
   fixe('sol', 'arches', (c) => {
     for (const [i, x] of rangs([8, 150, 270, 428] as const)) {
@@ -325,6 +327,7 @@ export function iles() {
         c.halo(X, Y + 5, 18, '#ffd070', choix(0.3, 0.6, 0.9));
       }
     },
+    { n: 20, s: 4 },
   );
   sol(
     {
@@ -356,13 +359,14 @@ export function iles() {
         fleur(c, X, Y, lum([['#ffffff', '#f8a8c4', '#a0b0f4'][mod(i, 3)]], 0.6)[0]);
       }
     },
+    { n: 24, s: 5 },
   );
   fixe('sol', 'nuées du bas', (c) => {
     graine(61);
     for (let i = -1; i <= 6; i++) {
-      c.cumulus(i * 82 - 6, BAS + 5, 104, 30, voile(NU, lum(['#4c4484'])[0], 0.5));
+      c.cumulus(i * 82 - 6 + sin(TR + i) * 2, BAS + 5, 104, 30, voile(NU, lum(['#4c4484'])[0], 0.5));
     }
-  }, { bouge: berce(1, 2) });
+  });
   air('pétales', 34, (c, i, a, b, f) => {
     const p = AV * (1 + mod(i, 2));
     let x = mod(a + p, 1) * (L + 40) - 20 + sin(TR * 2 + f * 6) * 7,

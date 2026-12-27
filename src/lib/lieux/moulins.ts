@@ -104,6 +104,7 @@ export function moulins() {
         }
       }
     },
+    { n: 20, s: 3 },
   );
   const MO = [[66, 1.16, 0], [372, 1.5, 1.1], [156, 0.74, 2.2], [446, 0.7, 0.6]];
   const hautMoulin = (q: readonly number[]) => {
@@ -230,7 +231,7 @@ export function moulins() {
         }
         c.boule(x, y, 3 * k, 3 * k, BX, () => 0.1);
         c.px('#ffd23f', x - 1, y - 1, 1, 1);
-    });
+    }, { n: 40, s: 5 + i * 0.4 });
   fixe('milieu', 'chaumières', (c) => {
     for (const [i, q] of rangs([[104, 30], [206, 26], [318, 25], [418, 28]] as const)) {
       let x = q[0],
@@ -305,6 +306,7 @@ export function moulins() {
         fumee(c, q[0] + 2, SOL - 39, 44, 2, 7, voile(NU, '#8c8c98', 0.25), 7, 20, 1.25);
       }
     },
+    { n: 32, s: 5 },
   );
   sol({ herbe: BLE, chemin: TERRE, bas: lum(['#16281f', '#1e3a2a', '#2c5434', '#44743c', '#669648']), cailloux: PIERRE });
   boucle(
@@ -323,6 +325,7 @@ export function moulins() {
         }
       }
     },
+    { n: 24, s: 5 },
   );
   fixe('sol', 'clôture et meules', (c) => {
     for (const x0 of [118, 324] as const) {
@@ -375,6 +378,7 @@ export function moulins() {
         c.px(lum([mele(k, '#ffffff', 0.4)], 0.7)[0], X - 1, Y - 1);
       }
     },
+    { n: 24, s: 5 },
   );
   boucle(
     'sol',
@@ -402,6 +406,7 @@ export function moulins() {
       c.rocher(188, 256, 26, 11, voile(PIERRE, B[0], 0.45), [B[2], B[3], B[4]]);
       c.rocher(346, 262, 18, 9, voile(PIERRE, B[0], 0.45), [B[2], B[3], B[4]]);
     },
+    { n: 24, s: 6 },
   );
   air('pétales et papillons', 26, (c, i, a, b, f) => {
     if (i <= 5 && !nuit) {
