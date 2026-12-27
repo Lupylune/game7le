@@ -1,5 +1,6 @@
 /**
- * Les autres airs du lac : l'accueil les joue à tour de rôle avec celui de `partitions.ts`.
+ * D'autres airs pour le lac. L'accueil tire son thème du jour dans `ACCUEIL` (`son.ts`) : celui de
+ * `partitions.ts` ou `THE`. Les trois autres attendent en réserve, sans peser sur le site.
  * Tous écrits pour Game7le (`orchestre.ts` dit comment les lire).
  */
 import type { Arrangement } from './orchestre';

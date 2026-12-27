@@ -412,9 +412,6 @@ export function deplie(a: Arrangement): Evenement[][] {
   return pas;
 }
 
-/** Sa longueur, en doubles croches */
-export const longueur = (a: Arrangement) => a.parties.reduce((n, p) => n + p.grille.split('|').length, 0) * (a.mesure ?? 16);
-
 const scenes = new WeakMap<AudioNode, Map<number, AudioNode>>();
 const deplies = new Map<Arrangement, Evenement[][]>();
 /** Joue la double croche numéro `pas` à l'instant `t`. */
